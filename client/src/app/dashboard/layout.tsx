@@ -4,7 +4,7 @@ import { signOut } from "@/app/(auth)/actions";
 import { getCurrentUser } from "@/lib/auth";
 import { getMyStore, getProfile, initials } from "@/lib/data";
 import { ActiveSidebarNav, ActiveTabBar, SidebarNav, TabBar } from "@/components/dashboard/nav";
-import { LogoutIcon } from "@/components/dashboard/icons";
+import { DownloadIcon, LogoutIcon } from "@/components/dashboard/icons";
 
 function Wordmark() {
   return (
@@ -74,7 +74,14 @@ async function AccountCard() {
           <p className="truncate text-xs text-dust">{store?.name ?? "No store yet"}</p>
         </div>
       </div>
-      <form action={signOut} className="mt-2">
+      <Link
+        href="/library"
+        className="mt-2 flex h-9 w-full items-center gap-2 rounded-xl px-2 text-sm font-medium text-dust transition-colors hover:bg-sand/60 hover:text-ink"
+      >
+        <DownloadIcon width={16} height={16} />
+        My purchases
+      </Link>
+      <form action={signOut}>
         <button
           type="submit"
           className="flex h-9 w-full items-center gap-2 rounded-xl px-2 text-sm font-medium text-dust transition-colors hover:bg-sand/60 hover:text-ink"

@@ -3,7 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { getSupabaseConfig } from "./config";
 
 // Pages that need a signed-in user
-const PROTECTED_PREFIXES = ["/dashboard", "/reset-password"];
+const PROTECTED_PREFIXES = ["/dashboard", "/reset-password", "/library"];
 // Pages a signed-in user has no reason to see
 const AUTH_PAGES = ["/login", "/signup"];
 

@@ -4,6 +4,7 @@ import { db } from "../db/index.js";
 import { productFiles, products, stores, type Product, type ProductFile } from "../db/schema.js";
 import { HttpError } from "../lib/errors.js";
 import { slugify } from "../lib/slug.js";
+import { productHasOrders } from "./orders.js";
 import {
   BUCKETS, COVER_MAX_BYTES, COVER_TYPES, isBlockedFile, productFileMaxBytes, safeFileName, storage,
 } from "../lib/storage.js";
@@ -140,7 +141,14 @@ export async function updateProduct(
 
 export async function deleteProduct(ownerId: string, productId: string) {
   const product = await getOwnedProduct(ownerId, productId);
-  // Once orders exist, products with sales must be archived instead of deleted.
+  // Buyers keep their files forever, so a product with orders stays (orders.product_id is restrict).
+  if (await productHasOrders(productId)) {
+    throw new HttpError(
+      409,
+      "People have this product, so it can't be deleted: they still need their files. Unpublish it to hide it from your store.",
+      "has_orders",
+    );
+  }
   const files = await db.select().from(productFiles).where(eq(productFiles.productId, productId));
   await db.delete(products).where(eq(products.id, productId)); // product_files cascade
   await removeObjects(BUCKETS.files, files.map((f) => f.storagePath));
@@ -230,8 +238,8 @@ export async function deleteFile(ownerId: string, productId: string, fileId: str
   const files = await activeFiles(productId);
   const file = files.find((f) => f.id === fileId);
   if (!file) throw new HttpError(404, "File not found", "not_found");
-  if (product.status === "published" && files.length === 1) {
-    throw new HttpError(409, "This is the product's only file. Upload another one first, or unpublish the product.", "last_file");
+  if (files.length === 1 && (product.status === "published" || (await productHasOrders(productId)))) {
+    throw new HttpError(409, "This is the product's only file. Upload another one first.", "last_file");
   }
   await db.delete(productFiles).where(eq(productFiles.id, fileId));
   await removeObjects(BUCKETS.files, [file.storagePath]);

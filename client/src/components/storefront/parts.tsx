@@ -41,7 +41,16 @@ export function StoreMark({ store, size = "lg" }: { store: PublicStore; size?: "
 }
 
 /** Square cover, or a typographic placeholder in the store palette. */
-export function Cover({ product, className = "" }: { product: Pick<PublicProduct, "title" | "coverImageUrl">; className?: string }) {
+export function Cover({
+  product,
+  className = "",
+  size = "lg",
+}: {
+  product: Pick<PublicProduct, "title" | "coverImageUrl">;
+  className?: string;
+  /** sm: a small thumbnail, showing only the first letter */
+  size?: "sm" | "lg";
+}) {
   if (product.coverImageUrl) {
     return (
       // Covers live on Supabase's public bucket; next/image would need the project host configured
@@ -54,10 +63,18 @@ export function Cover({ product, className = "" }: { product: Pick<PublicProduct
       aria-hidden="true"
       className={`relative flex aspect-square w-full items-end overflow-hidden bg-[linear-gradient(155deg,#1a3a63_0%,#2c5f93_55%,#8fb3dc_120%)] p-5 ${className}`}
     >
-      <span className="font-display absolute -right-3 -top-6 text-[9rem] font-medium leading-none text-frost/10">
-        {product.title.trim().charAt(0).toUpperCase()}
-      </span>
-      <span className="font-display relative line-clamp-3 text-2xl font-medium leading-tight text-frost">{product.title}</span>
+      {size === "sm" ? (
+        <span className="font-display absolute inset-0 flex items-center justify-center text-5xl font-medium text-frost/90">
+          {product.title.trim().charAt(0).toUpperCase()}
+        </span>
+      ) : (
+        <>
+          <span className="font-display absolute -right-3 -top-6 text-[9rem] font-medium leading-none text-frost/10">
+            {product.title.trim().charAt(0).toUpperCase()}
+          </span>
+          <span className="font-display relative line-clamp-3 text-2xl font-medium leading-tight text-frost">{product.title}</span>
+        </>
+      )}
     </div>
   );
 }

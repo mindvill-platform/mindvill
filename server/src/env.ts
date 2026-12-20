@@ -29,6 +29,16 @@ export const env = {
   // Server-only key for Supabase Storage (secret key, or the legacy service_role key).
   // Optional at startup so the rest of the API runs without it; uploads need it.
   supabaseSecretKey: process.env.SUPABASE_SECRET_KEY || undefined,
+  // Where buyers' links point (download pages, library). Defaults to the first CLIENT_URL.
+  siteUrl: (process.env.SITE_URL || (process.env.CLIENT_URL ?? "http://localhost:3000").split(",")[0]!)
+    .trim()
+    .replace(/\/+$/, ""),
+  // Emails (receipts) go through Resend. Without a key, emails are logged instead of sent,
+  // and sellers share the download link themselves (WhatsApp, copy link).
+  resendApiKey: process.env.RESEND_API_KEY || undefined,
+  emailFrom: process.env.EMAIL_FROM || "Mindvill <receipts@mindvill.com>",
+  // Downloads allowed per order in 24 hours, so a leaked link can't be shared widely.
+  maxDownloadsPerDay: Number(process.env.MAX_DOWNLOADS_PER_DAY ?? 30),
   // Largest product file in MB. Supabase's Free plan caps uploads at 50 MB.
   maxProductFileMb: Number(process.env.MAX_PRODUCT_FILE_MB ?? 50),
 };

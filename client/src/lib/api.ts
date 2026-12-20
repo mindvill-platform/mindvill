@@ -111,3 +111,33 @@ export type ProductDetail = Product & {
   limits: { maxFileMb: number; maxFiles: number };
 };
 export type ProductSummary = Product & { fileCount: number };
+
+export type OrderStatus = "pending" | "paid" | "refunded" | "revoked";
+export type Order = {
+  id: string;
+  productId: string;
+  productTitle: string;
+  buyerEmail: string;
+  buyerName: string | null;
+  amount: number; // kobo
+  currency: string;
+  status: OrderStatus;
+  source: "checkout" | "manual";
+  note: string | null;
+  paidAt: string | null;
+  createdAt: string;
+  downloadCount: number;
+  /** The buyer's download link, while they have access */
+  downloadUrl: string | null;
+};
+export type OrdersResponse = { orders: Order[]; totals: { paidCount: number; paidAmount: number } };
+
+export type LibraryPurchase = {
+  id: string;
+  accessToken: string;
+  paidAt: string | null;
+  amount: number;
+  currency: string;
+  product: { title: string; coverImageUrl: string | null };
+  store: { name: string; slug: string };
+};
