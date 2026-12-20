@@ -22,6 +22,13 @@
       "when": 1797312230897,
       "tag": "0002_product_cover_path",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1797786776525,
+      "tag": "0003_orders_and_downloads",
+      "breakpoints": true
     }
   ]
 }

@@ -10,6 +10,10 @@ import { relations } from "drizzle-orm";
 // ---------- Enums ----------
 export const kycStatus = pgEnum("kyc_status", ["unverified", "pending", "verified", "rejected"]);
 export const productStatus = pgEnum("product_status", ["draft", "published", "archived"]);
+// paid: the buyer has access. refunded / revoked: access removed. pending: waiting for payment.
+export const orderStatus = pgEnum("order_status", ["pending", "paid", "refunded", "revoked"]);
+// checkout: paid through Mindvill. manual: the seller gave access (paid by transfer, a gift, a reviewer…)
+export const orderSource = pgEnum("order_source", ["checkout", "manual"]);
 
 // ---------- Shared columns ----------
 const timestamps = {
@@ -76,6 +80,38 @@ export const productFiles = pgTable("product_files", {
   ...timestamps,
 }, (t) => [index("product_files_product_idx").on(t.productId)]).enableRLS();
 
+// ---------- Orders (one product per order) ----------
+export const orders = pgTable("orders", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  storeId: uuid("store_id").notNull().references(() => stores.id, { onDelete: "restrict" }),
+  // restrict: a product with orders is archived, never deleted, so buyers keep their files
+  productId: uuid("product_id").notNull().references(() => products.id, { onDelete: "restrict" }),
+  buyerEmail: text("buyer_email").notNull(), // lowercased; the library matches on it
+  buyerName: text("buyer_name"),
+  amount: integer("amount").notNull(), // kobo actually paid (0 for gifts)
+  currency: text("currency").default("NGN").notNull(),
+  status: orderStatus("status").default("pending").notNull(),
+  source: orderSource("source").notNull(),
+  // The secret in the buyer's download link: mindvill.com/download/<token>
+  accessToken: text("access_token").notNull().unique(),
+  paymentReference: text("payment_reference").unique(), // provider reference, once checkout exists
+  note: text("note"), // seller's private note on manual orders
+  paidAt: timestamp("paid_at", { withTimezone: true }),
+  ...timestamps,
+}, (t) => [
+  index("orders_store_created_idx").on(t.storeId, t.createdAt),
+  index("orders_buyer_email_idx").on(t.buyerEmail),
+  index("orders_product_idx").on(t.productId),
+]).enableRLS();
+
+// ---------- Downloads (one row per file download, for limits and disputes) ----------
+export const downloads = pgTable("downloads", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  orderId: uuid("order_id").notNull().references(() => orders.id, { onDelete: "cascade" }),
+  fileId: uuid("file_id").references(() => productFiles.id, { onDelete: "set null" }),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+}, (t) => [index("downloads_order_created_idx").on(t.orderId, t.createdAt)]).enableRLS();
+
 // ---------- Relations (for db.query.* with nested results) ----------
 export const profilesRelations = relations(profiles, ({ many }) => ({ stores: many(stores) }));
 export const storesRelations = relations(stores, ({ one, many }) => ({
@@ -96,3 +132,4 @@ export type Store = typeof stores.$inferSelect;
 export type Product = typeof products.$inferSelect;
 export type NewProduct = typeof products.$inferInsert;
 export type ProductFile = typeof productFiles.$inferSelect;
+export type Order = typeof orders.$inferSelect;

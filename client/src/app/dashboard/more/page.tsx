@@ -4,7 +4,7 @@ import Link from "next/link";
 import { signOut } from "@/app/(auth)/actions";
 import { getCurrentUser } from "@/lib/auth";
 import { getMyStore, getProfile, initials } from "@/lib/data";
-import { ArrowIcon, LogoutIcon, StoreIcon } from "@/components/dashboard/icons";
+import { ArrowIcon, DownloadIcon, LogoutIcon, StoreIcon } from "@/components/dashboard/icons";
 
 export const metadata: Metadata = { title: "More" };
 
@@ -20,6 +20,13 @@ export default function MorePage() {
           <Link href="/dashboard/store" className="flex items-center gap-4 px-5 py-4 hover:bg-sand/40">
             <StoreIcon className="text-forest" />
             <span className="flex-1 font-medium">Store settings</span>
+            <ArrowIcon width={17} height={17} className="text-dust" />
+          </Link>
+        </li>
+        <li className="border-t border-sand">
+          <Link href="/library" className="flex items-center gap-4 px-5 py-4 hover:bg-sand/40">
+            <DownloadIcon className="text-forest" />
+            <span className="flex-1 font-medium">My purchases</span>
             <ArrowIcon width={17} height={17} className="text-dust" />
           </Link>
         </li>
