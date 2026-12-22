@@ -13,6 +13,11 @@ export default function SignupPage() {
       <p className="mt-1 text-sm text-neutral-500">Free to join. You only pay when you make a sale.</p>
       <div className="mt-6 space-y-5">
         <GoogleButton next="/dashboard" label="Sign up with Google" />
+        <p className="-mt-2 text-center text-xs text-neutral-500">
+          With Google, you&apos;ll be asked to accept the{" "}
+          <Link href="/legal/terms" className="underline">terms</Link> and{" "}
+          <Link href="/legal/privacy" className="underline">privacy policy</Link> before you start.
+        </p>
         <Divider />
         <SignupForm />
       </div>

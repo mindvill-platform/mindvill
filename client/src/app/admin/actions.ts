@@ -15,6 +15,8 @@ const ACTIONS = {
   "product.unblock": (id: string) => `/admin/products/${id}/unblock`,
   "order.hold": (id: string) => `/admin/orders/${id}/hold`,
   "order.release": (id: string) => `/admin/orders/${id}/release`,
+  "report.dismiss": (id: string) => `/admin/reports/${id}/dismiss`,
+  "report.action": (id: string) => `/admin/reports/${id}/take-down`,
 } as const;
 export type AdminAction = keyof typeof ACTIONS;
 

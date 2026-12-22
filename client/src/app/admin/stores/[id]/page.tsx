@@ -5,6 +5,8 @@ import { getCurrentUser } from "@/lib/auth";
 import { adminDate, adminFetch, type AdminStoreDetail } from "@/lib/admin";
 import { storePath } from "@/lib/site";
 import { AuditList, Badge, Card, Empty, Skeleton } from "../../parts";
+import { LEGAL_DOCS } from "@/content/legal";
+import { LEGAL_VERSIONS, type LegalKey } from "@/lib/legal";
 import { OrderRow, ProductRow } from "../../row-parts";
 import { ReasonAction } from "../../reason-action";
 
@@ -83,6 +85,23 @@ async function StoreDetail({ params }: Pick<PageProps<"/admin/stores/[id]">, "pa
           <div><dt className="text-dust">Joined</dt><dd>{adminDate.format(new Date(owner.createdAt))}</dd></div>
           {owner.role === "admin" && <div><dt className="text-dust">Role</dt><dd>Admin</dd></div>}
         </dl>
+        <h3 className="mt-5 text-sm font-semibold">Legal acceptances</h3>
+        {data.legal.length === 0 ? (
+          <p className="mt-1 text-sm text-dust">None recorded yet. They&apos;re asked to accept the next time they open the dashboard.</p>
+        ) : (
+          <ul className="mt-1 space-y-0.5 text-sm">
+            {data.legal.map((a, i) => (
+              <li key={i}>
+                <span className="font-medium">{LEGAL_DOCS[a.document as LegalKey]?.title ?? a.document}</span>{" "}
+                <span className="text-dust">
+                  version {a.version}
+                  {a.version !== LEGAL_VERSIONS[a.document as LegalKey] ? " (older)" : ""} · {a.context === "signup" ? "at signup" : a.context === "update" ? "accepted later" : "at checkout"} ·{" "}
+                  {adminDate.format(new Date(a.acceptedAt))}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
       </Card>
 
       <section>

@@ -7,6 +7,7 @@ import { ActiveSidebarNav, ActiveTabBar, SidebarNav, TabBar } from "@/components
 import { DownloadIcon, LogoutIcon, StoreIcon } from "@/components/dashboard/icons";
 import { brand } from "@/lib/brand";
 import { HoldBanner } from "@/components/dashboard/hold-banner";
+import { TermsGate } from "@/components/legal/terms-gate";
 
 function Wordmark() {
   return (
@@ -49,6 +50,9 @@ export default function DashboardLayout({ children }: LayoutProps<"/dashboard">)
         <main className="mx-auto w-full max-w-6xl flex-1 px-4 pb-32 pt-2 sm:px-6 lg:px-10 lg:pb-14 lg:pt-10">
           <Suspense fallback={null}>
             <HoldBanner />
+          </Suspense>
+          <Suspense fallback={null}>
+            <TermsGate />
           </Suspense>
           {children}
         </main>

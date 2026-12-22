@@ -4,6 +4,7 @@ import type { PublicProduct, PublicStore } from "@/lib/storefront";
 import { formatNaira } from "@/lib/money";
 import { brand } from "@/lib/brand";
 import { productPath } from "@/lib/site";
+import { LegalLinks } from "@/components/legal/legal-links";
 
 export function StorefrontShell({ children }: { children: ReactNode }) {
   return (
@@ -20,6 +21,7 @@ export function StorefrontShell({ children }: { children: ReactNode }) {
           <Link href="/signup" className="font-semibold text-harbour hover:text-navy">
             Start your own digital business →
           </Link>
+          <LegalLinks className="w-full text-xs" linkClass="hover:text-navy" />
         </div>
       </footer>
     </div>

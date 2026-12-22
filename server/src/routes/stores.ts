@@ -2,6 +2,8 @@ import { Router } from "express";
 import { z } from "zod";
 import { requireAuth, getAuth } from "../middleware/auth.js";
 import { getOrCreateProfile } from "../services/profiles.js";
+import { requireCurrentTerms } from "../services/legal.js";
+import { ipHash, userAgent } from "../lib/legal.js";
 import { createStore, getStoreByOwner, isSlugTaken, updateStore } from "../services/stores.js";
 import { slugProblem, SLUG_MAX } from "../lib/slug.js";
 import { HttpError } from "../lib/errors.js";
@@ -51,6 +53,8 @@ storesRouter.post("/", async (req, res) => {
   const auth = getAuth(req);
   const input = storeSchema.parse(req.body ?? {});
   await getOrCreateProfile(auth); // the store row references the profile
+  // Opening a store makes you a seller: the creator terms must be accepted first (Addendum A §12)
+  await requireCurrentTerms(auth, { ipHash: ipHash(req), userAgent: userAgent(req) });
   const store = await createStore(auth.id, input);
   res.status(201).json({ store });
 });

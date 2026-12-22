@@ -52,6 +52,7 @@ async function OverviewData() {
           href="/admin/support?overdue=1"
           note={data.support.overduePayout ? `${data.support.overduePayout} about payouts` : undefined}
         />
+        <Stat label="Product reports to review" value={data.reports.open} href="/admin/reports" />
       </div>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-4">
         <Stat label="Stores on hold" value={data.stores.held} href="/admin/stores?held=1" />

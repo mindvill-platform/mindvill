@@ -9,6 +9,8 @@ import { HttpError } from "../lib/errors.js";
 import { listAudit, recordAudit, type Actor } from "./audit.js";
 import { clearSettingsCache, settingDef, settingProblem } from "./settings.js";
 import { supportMetrics } from "./support.js";
+import { acceptanceHistory } from "./legal.js";
+import { openReportCount } from "./reports.js";
 
 const PAGE = 100;
 
@@ -48,6 +50,7 @@ export async function overview() {
     products: productCounts ?? { total: 0, published: 0, blocked: 0 },
     orders: orderCounts ?? { paid: 0, paidAmount: 0, held: 0 },
     support: (await supportMetrics()).queue,
+    reports: { open: await openReportCount() },
     recentActions: await listAudit({ limit: 8 }),
   };
 }
@@ -118,6 +121,7 @@ export async function getStoreDetail(storeId: string) {
     products: productRows,
     orders: await listOrders({ storeId }),
     audit: await listAudit({ targetType: "store", targetId: storeId, limit: 20 }),
+    legal: await acceptanceHistory(owner.id),
   };
 }
 

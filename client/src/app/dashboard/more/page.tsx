@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { LegalLinks } from "@/components/legal/legal-links";
 import { signOut } from "@/app/(auth)/actions";
 import { getCurrentUser } from "@/lib/auth";
 import { getMyStore, getProfile, initials } from "@/lib/data";
@@ -46,6 +47,7 @@ export default function MorePage() {
           </form>
         </li>
       </ul>
+      <LegalLinks className="justify-center px-2 text-sm text-dust" linkClass="hover:text-ink" />
     </div>
   );
 }
