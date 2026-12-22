@@ -4,7 +4,7 @@ import { db } from "../db/index.js";
 import { downloads, orders, productFiles, products, profiles, stores, type Order } from "../db/schema.js";
 import { env } from "../env.js";
 import { HttpError } from "../lib/errors.js";
-import { escapeHtml, formatNaira, sendEmail } from "../lib/email.js";
+import { escapeHtml, formatNaira, sendEmail, type Email } from "../lib/email.js";
 
 /** 32 random bytes: the secret in <site>/download/<token>. */
 export function newAccessToken() {
@@ -48,6 +48,7 @@ function sellerView(order: Order, productTitle: string, downloadCount: number) {
     downloadUrl: order.status === "paid" ? downloadUrl(order.accessToken) : null,
     heldAt: order.heldAt,
     holdReason: order.holdReason,
+    imported: order.importId !== null,
   };
 }
 
@@ -63,11 +64,23 @@ export async function sendDeliveryEmail(orderId: string) {
     .innerJoin(profiles, eq(stores.ownerId, profiles.id))
     .where(eq(orders.id, orderId));
   if (!row || row.order.status !== "paid") return false;
+  return sendEmail(deliveryEmail(row));
+}
+
+/**
+ * The "your download is ready" email. With `moved`, it says the store has moved to the
+ * platform, for customers brought over by a CSV import.
+ */
+export function deliveryEmail(row: { order: Order; product: { title: string }; store: { name: string }; sellerEmail: string }, moved = false): Email {
   const { order, product, store } = row;
 
   const link = downloadUrl(order.accessToken);
   const hello = order.buyerName ? `Hi ${order.buyerName.split(" ")[0]},` : "Hi,";
-  const paid = order.amount > 0 ? `You paid ${formatNaira(order.amount)}.` : "";
+  const paid = moved
+    ? `${store.name} has moved their store to ${env.brandName}, and your earlier purchase came with them. No need to pay again.`
+    : order.amount > 0
+      ? `You paid ${formatNaira(order.amount)}.`
+      : "";
   const text = [
     hello,
     "",
@@ -97,13 +110,13 @@ export async function sendDeliveryEmail(orderId: string) {
   <p style="font-size:12px;color:#4a6585;margin:24px 0 0">Sold through ${escapeHtml(env.brandName)}</p>
 </div></body></html>`;
 
-  return sendEmail({
+  return {
     to: order.buyerEmail,
-    subject: `Your download: ${product.title}`,
+    subject: moved ? `${product.title}: your copy is now on ${env.brandName}` : `Your download: ${product.title}`,
     text,
     html,
     replyTo: row.sellerEmail,
-  });
+  };
 }
 
 /**

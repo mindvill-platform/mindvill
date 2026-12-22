@@ -16,7 +16,12 @@ export default function SalesPage() {
     <div className="space-y-6">
       <div className="flex items-center justify-between gap-4">
         <h1 className="font-display text-[2.4rem] font-medium leading-none tracking-tight sm:text-5xl">Sales</h1>
-        <HideAmountsToggle />
+        <div className="flex items-center gap-2">
+          <Link href="/dashboard/import?kind=customers" className="inline-flex h-10 items-center rounded-full border border-sand bg-paper px-4 text-sm font-semibold hover:bg-sand/50">
+            Import customers
+          </Link>
+          <HideAmountsToggle />
+        </div>
       </div>
       <Suspense fallback={<div className="h-96 animate-pulse rounded-[1.75rem] bg-sand/60" />}>
         <Sales />
@@ -119,14 +124,14 @@ function OrderRow({ order }: { order: Order }) {
         </div>
         <div className="shrink-0 text-right">
           <p className="font-semibold">
-            <Amount kobo={order.amount} zero="Gift" />
+            {order.imported ? "Imported" : <Amount kobo={order.amount} zero="Gift" />}
           </p>
           <p className="text-xs text-dust">{dateFormat.format(new Date(order.paidAt ?? order.createdAt))}</p>
         </div>
       </div>
       <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
         <span className="rounded-full bg-sand/70 px-2.5 py-1 font-medium text-ink/80">
-          {order.source === "manual" ? "Added by you" : "Checkout"}
+          {order.imported ? "Imported" : order.source === "manual" ? "Added by you" : "Checkout"}
         </span>
         {order.status === "revoked" && <span className="rounded-full bg-clay/10 px-2.5 py-1 font-medium text-clay">Access removed</span>}
         {order.status === "refunded" && <span className="rounded-full bg-clay/10 px-2.5 py-1 font-medium text-clay">Refunded</span>}

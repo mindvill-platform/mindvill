@@ -36,6 +36,40 @@ export async function sendEmail(email: Email): Promise<boolean> {
   }
 }
 
+/**
+ * Sends many emails with Resend's batch endpoint (up to 100 a call), so an import of 500
+ * customers doesn't run into the per-second limit. Returns how many were accepted.
+ */
+export async function sendEmails(emails: Email[]): Promise<number> {
+  if (!emails.length) return 0;
+  if (!env.resendApiKey) {
+    for (const e of emails) console.info(`[email] RESEND_API_KEY not set, so not sent. To: ${e.to} | ${e.subject}`);
+    return 0;
+  }
+  let sent = 0;
+  for (let i = 0; i < emails.length; i += 100) {
+    const chunk = emails.slice(i, i + 100);
+    try {
+      const res = await fetch("https://api.resend.com/emails/batch", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${env.resendApiKey}`, "Content-Type": "application/json" },
+        body: JSON.stringify(
+          chunk.map((e) => ({
+            from: env.emailFrom, to: [e.to], subject: e.subject, html: e.html, text: e.text,
+            ...(e.replyTo ? { reply_to: e.replyTo } : {}),
+          })),
+        ),
+        signal: AbortSignal.timeout(20_000),
+      });
+      if (res.ok) sent += chunk.length;
+      else console.error(`[email] Resend batch answered ${res.status}: ${(await res.text()).slice(0, 300)}`);
+    } catch (error) {
+      console.error(`[email] Couldn't reach Resend: ${error instanceof Error ? error.message : error}`);
+    }
+  }
+  return sent;
+}
+
 export function escapeHtml(value: string) {
   return value.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 }

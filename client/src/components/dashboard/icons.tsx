@@ -91,3 +91,6 @@ export const LayersIcon = (p: P) => (
 export const ChatIcon = (p: P) => (
   <svg {...base(p)}><path d="M4.5 5.5h15v10h-8l-4.5 3.5v-3.5h-2.5z" /><path d="M8.5 9.5h7M8.5 12.5h4" /></svg>
 );
+export const UploadIcon = (p: P) => (
+  <svg {...base(p)}><path d="M12 15V4.5M7.5 9 12 4.5 16.5 9" /><path d="M4.5 14.5v4h15v-4" /></svg>
+);

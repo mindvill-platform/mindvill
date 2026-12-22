@@ -14,12 +14,17 @@ export default function ProductsPage({ searchParams }: PageProps<"/dashboard/pro
     <div className="space-y-6">
       <div className="flex items-center justify-between gap-4">
         <h1 className="font-display text-[2.4rem] font-medium leading-none tracking-tight sm:text-5xl">Products</h1>
-        <Link
-          href="/dashboard/products/new"
-          className="inline-flex h-11 shrink-0 items-center rounded-full bg-forest px-5 text-sm font-semibold text-cream hover:bg-forest-soft"
-        >
-          New product
-        </Link>
+        <div className="flex items-center gap-2">
+          <Link href="/dashboard/import" className="hidden h-11 shrink-0 items-center rounded-full border border-sand bg-paper px-5 text-sm font-semibold hover:bg-sand/50 sm:inline-flex">
+            Import from CSV
+          </Link>
+          <Link
+            href="/dashboard/products/new"
+            className="inline-flex h-11 shrink-0 items-center rounded-full bg-forest px-5 text-sm font-semibold text-cream hover:bg-forest-soft"
+          >
+            New product
+          </Link>
+        </div>
       </div>
       <Suspense fallback={<ListSkeleton />}>
         <ProductList searchParams={searchParams} />
@@ -79,6 +84,7 @@ async function ProductList({ searchParams }: Pick<PageProps<"/dashboard/products
                   <p className="truncate text-sm font-semibold text-neutral-900">{p.title}</p>
                   <p className="mt-0.5 text-xs text-neutral-500">
                     {p.fileCount} {p.fileCount === 1 ? "file" : "files"}
+                    {p.importId && " · Imported"}
                   </p>
                 </div>
                 <div className="text-right">
