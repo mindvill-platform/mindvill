@@ -39,7 +39,7 @@ export async function createStore(ownerId: string, input: StoreInput): Promise<S
 
 export async function updateStore(
   ownerId: string,
-  changes: { name?: string | undefined; slug?: string | undefined; bio?: string | null | undefined },
+  changes: { name?: string | undefined; slug?: string | undefined; bio?: string | null | undefined; feePayer?: "creator" | "customer" | null | undefined },
 ): Promise<Store> {
   try {
     const [store] = await db.update(stores).set(changes).where(eq(stores.ownerId, ownerId)).returning();

@@ -26,6 +26,8 @@ const storeSchema = z.object({
   bio: z.string().trim().max(300, "Use 300 characters or fewer").nullable().optional()
     .transform((v) => (v ? v : null)),
 });
+// Who pays the platform fee on this store's sales; null goes back to the platform default
+const updateSchema = storeSchema.partial().extend({ feePayer: z.enum(["creator", "customer"]).nullable().optional() }).strict();
 
 // GET /stores/slug-available?slug=ada-books (public, used while typing)
 storesRouter.get("/slug-available", async (req, res) => {
@@ -62,7 +64,7 @@ storesRouter.post("/", async (req, res) => {
 // PATCH /stores/me: update name, link or bio
 storesRouter.patch("/me", async (req, res) => {
   const auth = getAuth(req);
-  const changes = storeSchema.partial().strict().parse(req.body ?? {});
+  const changes = updateSchema.parse(req.body ?? {});
   if (Object.keys(changes).length === 0) throw new HttpError(400, "Nothing to update", "empty_update");
   const store = await updateStore(auth.id, changes);
   res.json({ store });

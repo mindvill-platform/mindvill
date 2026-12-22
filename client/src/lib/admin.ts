@@ -1,7 +1,7 @@
 import "server-only";
 import { notFound } from "next/navigation";
 import {
-  apiFetch, ApiError, type OrderStatus, type ProductStatus, type TicketMessage, type TicketSale, type TicketStatus, type TicketTopic,
+  apiFetch, ApiError, type EarningsTotals, type FeeTerms, type OrderStatus, type ProductStatus, type TicketMessage, type TicketSale, type TicketStatus, type TicketTopic,
 } from "./api";
 import type { ReportReason } from "./reports";
 
@@ -34,7 +34,31 @@ export type Overview = {
   orders: { paid: number; paidAmount: number; held: number };
   support: { unresolved: number; overdue: number; overduePayout: number };
   reports: { open: number };
+  ledger: { transactions: number; balanced: boolean; awaitingSettlement: number; platformFees: number };
   recentActions: AuditEntry[];
+};
+
+export type LedgerAccount =
+  | "provider_clearing" | "creator_awaiting" | "creator_settled" | "creator_recoverable" | "platform_fee_revenue"
+  | "provider_fee_expense" | "fee_waiver_expense" | "refunds_chargebacks" | "referral_payable";
+export type LedgerData = {
+  accounts: { account: LedgerAccount; balance: number; entries: number }[];
+  total: number;
+  transactions: number;
+  journal: {
+    id: string;
+    kind: "sale" | "settlement" | "refund" | "chargeback" | "reversal" | "adjustment";
+    memo: string;
+    reference: string | null;
+    storeId: string | null;
+    storeName: string | null;
+    storeSlug: string | null;
+    orderId: string | null;
+    reversesId: string | null;
+    occurredAt: string;
+    createdAt: string;
+    entries: { account: LedgerAccount; storeId: string | null; amount: number }[];
+  }[];
 };
 
 export type AdminStoreRow = {
@@ -80,12 +104,17 @@ export type AdminOrderRow = {
 };
 
 export type AdminStoreDetail = {
-  store: { id: string; name: string; slug: string; bio: string | null; heldAt: string | null; holdReason: string | null; createdAt: string };
+  store: {
+    id: string; name: string; slug: string; bio: string | null; heldAt: string | null; holdReason: string | null; createdAt: string;
+    feeWaiverUntil: string | null; feeWaiverLimit: number | null;
+  };
   owner: { id: string; email: string; fullName: string | null; phone: string | null; kycStatus: string; role: string; createdAt: string };
   products: AdminProductRow[];
   orders: AdminOrderRow[];
   audit: AuditEntry[];
   legal: { document: string; version: string; context: "signup" | "update" | "checkout"; acceptedAt: string }[];
+  earnings: EarningsTotals;
+  feeTerms: FeeTerms;
 };
 
 export type Setting = {
@@ -113,6 +142,8 @@ const ACTION_LABELS: Record<string, string> = {
   "setting.update": "Changed setting",
   "report.dismiss": "Dismissed a report",
   "report.action": "Acted on a report",
+  "store.fee_waiver": "Set a fee waiver",
+  "store.fee_waiver_end": "Ended a fee waiver",
 };
 export const actionLabel = (action: string) => ACTION_LABELS[action] ?? action;
 

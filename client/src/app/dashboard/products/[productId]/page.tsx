@@ -5,7 +5,7 @@ import type { Metadata } from "next";
 import { apiFetch, ApiError, type ProductDetail } from "@/lib/api";
 import { getCurrentUser } from "@/lib/auth";
 import { koboToInput } from "@/lib/money";
-import { getMyStore } from "@/lib/data";
+import { getFeeTerms, getMyStore } from "@/lib/data";
 import { productUrl } from "@/lib/site";
 import { Alert } from "@/components/ui/alert";
 import { ProductForm } from "../product-form";
@@ -74,7 +74,7 @@ async function ProductEditor({ params, searchParams }: PageProps<"/dashboard/pro
       {isNew && product.files.length === 0 && <Alert tone="success">Product created. Now upload what buyers get, then publish.</Alert>}
 
       <div className="grid gap-6 lg:grid-cols-[1fr_17rem]">
-        <div className="space-y-6">
+        <div className="min-w-0 space-y-6">
           <Card title="Files" subtitle="What buyers download after paying. Kept private until they buy.">
             <FilesUploader productId={product.id} files={product.files} maxMb={product.limits.maxFileMb} />
           </Card>
@@ -84,10 +84,11 @@ async function ProductEditor({ params, searchParams }: PageProps<"/dashboard/pro
               initial={{ title: product.title, price: koboToInput(product.price), description: product.description ?? "" }}
               submitLabel="Save changes"
               pendingLabel="Saving…"
+              fees={await getFeeTerms()}
             />
           </Card>
         </div>
-        <div className="space-y-6">
+        <div className="min-w-0 space-y-6">
           <Card title={product.status === "published" ? "Live" : "Publish"}>
             <PublishPanel productId={product.id} status={product.status} problems={product.publishProblems} />
           </Card>

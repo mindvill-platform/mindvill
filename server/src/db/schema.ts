@@ -2,6 +2,7 @@ import {
   pgTable, uuid, text, integer, bigint, boolean, timestamp, pgEnum, index, uniqueIndex, jsonb,
 } from "drizzle-orm/pg-core";
 import { relations } from "drizzle-orm";
+import type { AnyPgColumn } from "drizzle-orm/pg-core";
 
 // RLS is enabled on every table with no policies. That blocks Supabase's public
 // Data API (the anon key in the browser). The Express server connects with the
@@ -28,6 +29,26 @@ export const reportReason = pgEnum("report_reason", ["copyright", "scam", "prohi
 // CSV import from another platform (Addendum A §11)
 export const importKind = pgEnum("import_kind", ["products", "customers"]);
 export const reportStatus = pgEnum("report_status", ["open", "dismissed", "actioned"]);
+// Who pays the platform fee on a sale (Addendum A §3). customer: added at checkout, the creator gets the full price.
+export const feePayer = pgEnum("fee_payer", ["creator", "customer"]);
+// Where a paid sale's money is (Addendum A §4 and §6). Null for sales that never went through a
+// payment provider (gifts, transfers the seller recorded, imported customers).
+export const settlementStatus = pgEnum("settlement_status", ["awaiting_settlement", "settled", "refunded", "failed", "disputed"]);
+// Ledger accounts (Addendum A §6). store_id is set on the creator accounts, null on platform ones.
+//   provider_clearing        money collected through the payment provider (debit balance)
+//   creator_awaiting         creator earnings not yet in their bank (credit balance)
+//   creator_settled          creator earnings settled to their bank (credit balance)
+//   creator_recoverable      refunds and chargebacks owed back by a creator after settlement (debit balance)
+//   platform_fee_revenue     Mindvill's fee (credit balance)
+//   provider_fee_expense     what the provider charged (debit balance, a platform cost)
+//   fee_waiver_expense       platform fees waived by a launch promotion (debit balance)
+//   refunds_chargebacks      money returned to customers through the provider (credit balance)
+//   referral_payable         referral commission owed (credit balance), once referrals exist
+export const ledgerAccount = pgEnum("ledger_account", [
+  "provider_clearing", "creator_awaiting", "creator_settled", "creator_recoverable", "platform_fee_revenue",
+  "provider_fee_expense", "fee_waiver_expense", "refunds_chargebacks", "referral_payable",
+]);
+export const ledgerKind = pgEnum("ledger_kind", ["sale", "settlement", "refund", "chargeback", "reversal", "adjustment"]);
 
 // ---------- Shared columns ----------
 const timestamps = {
@@ -63,6 +84,12 @@ export const stores = pgTable("stores", {
   // On hold while heldAt is set. Buyers who already paid keep their downloads.
   heldAt: timestamp("held_at", { withTimezone: true }),
   holdReason: text("hold_reason"),
+  // Who pays the platform fee on this store's sales. Null: the platform default (admin setting).
+  feePayer: feePayer("fee_payer"),
+  // Launch promotion (Addendum A §3), set by admin: no platform fee until this time passes, or
+  // until the store's sales through checkout reach feeWaiverLimit (kobo). Both null: no waiver.
+  feeWaiverUntil: timestamp("fee_waiver_until", { withTimezone: true }),
+  feeWaiverLimit: bigint("fee_waiver_limit", { mode: "number" }),
   ...timestamps,
 }, (t) => [
   // One store per seller for now. Drop the unique to allow several later.
@@ -144,6 +171,20 @@ export const orders = pgTable("orders", {
   // Set when the customer came from a CSV import (the "imported" flag). Imported customers get
   // transactional emails only (their download link), never marketing: they didn't agree to it here.
   importId: uuid("import_id").references(() => imports.id, { onDelete: "set null" }),
+  // Money breakdown (Addendum A §6), set when a payment provider confirms the payment. amount is
+  // the gross the customer paid. creatorNet is what the creator gets; the ledger has the entries.
+  listPrice: integer("list_price"),
+  providerFee: integer("provider_fee"),
+  platformFee: integer("platform_fee"), // charged, after any waiver
+  feePayer: feePayer("fee_payer"),
+  feeWaived: boolean("fee_waived"),
+  creatorNet: integer("creator_net"),
+  provider: text("provider"), // monnify, paystack…
+  settlementReference: text("settlement_reference"),
+  settlementStatus: settlementStatus("settlement_status"),
+  expectedSettlementAt: timestamp("expected_settlement_at", { withTimezone: true }),
+  settledAt: timestamp("settled_at", { withTimezone: true }),
+  refundedAt: timestamp("refunded_at", { withTimezone: true }),
   ...timestamps,
 }, (t) => [
   index("orders_store_created_idx").on(t.storeId, t.createdAt),
@@ -253,6 +294,41 @@ export const productReports = pgTable("product_reports", {
   index("product_reports_product_idx").on(t.productId),
 ]).enableRLS();
 
+// ---------- Ledger (Addendum A §6): double-entry and append-only ----------
+// One transaction per money event, with two or more entries that sum to zero (debits positive,
+// credits negative, in kobo). The database refuses unbalanced transactions and any update or
+// delete (triggers in drizzle/0008_ledger.sql): a mistake is corrected with a reversal.
+// idempotencyKey makes a repeated webhook or retry post nothing the second time.
+export const ledgerTransactions = pgTable("ledger_transactions", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  idempotencyKey: text("idempotency_key").notNull().unique(),
+  kind: ledgerKind("kind").notNull(),
+  storeId: uuid("store_id").references(() => stores.id, { onDelete: "restrict" }),
+  orderId: uuid("order_id").references(() => orders.id, { onDelete: "restrict" }),
+  reversesId: uuid("reverses_id").references((): AnyPgColumn => ledgerTransactions.id, { onDelete: "restrict" }),
+  memo: text("memo").notNull(),
+  reference: text("reference"), // provider collection, settlement or refund reference
+  createdBy: uuid("created_by").references(() => profiles.id, { onDelete: "set null" }), // null: the system
+  occurredAt: timestamp("occurred_at", { withTimezone: true }).notNull(), // when it happened at the provider
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+}, (t) => [
+  index("ledger_tx_store_idx").on(t.storeId, t.occurredAt),
+  index("ledger_tx_order_idx").on(t.orderId),
+  uniqueIndex("ledger_tx_reverses_idx").on(t.reversesId), // a transaction is reversed at most once
+]).enableRLS();
+
+export const ledgerEntries = pgTable("ledger_entries", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  transactionId: uuid("transaction_id").notNull().references(() => ledgerTransactions.id, { onDelete: "restrict" }),
+  account: ledgerAccount("account").notNull(),
+  storeId: uuid("store_id").references(() => stores.id, { onDelete: "restrict" }),
+  amount: bigint("amount", { mode: "number" }).notNull(), // kobo: debit > 0, credit < 0, never 0
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+}, (t) => [
+  index("ledger_entries_tx_idx").on(t.transactionId),
+  index("ledger_entries_account_idx").on(t.account, t.storeId),
+]).enableRLS();
+
 // ---------- Relations (for db.query.* with nested results) ----------
 export const profilesRelations = relations(profiles, ({ many }) => ({ stores: many(stores) }));
 export const storesRelations = relations(stores, ({ one, many }) => ({
@@ -280,3 +356,5 @@ export type TicketMessage = typeof ticketMessages.$inferSelect;
 export type LegalAcceptance = typeof legalAcceptances.$inferSelect;
 export type ProductReport = typeof productReports.$inferSelect;
 export type Import = typeof imports.$inferSelect;
+export type LedgerTransaction = typeof ledgerTransactions.$inferSelect;
+export type LedgerEntry = typeof ledgerEntries.$inferSelect;

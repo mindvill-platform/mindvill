@@ -1,6 +1,7 @@
 import "server-only";
 import { brand } from "@/lib/brand";
 import { createClient } from "./supabase/server";
+import type { FeeConfig, FeePayer } from "./fees";
 
 export class ApiError extends Error {
   constructor(
@@ -90,9 +91,45 @@ export type Store = {
   /** Set while an admin has the store on hold; the seller sees holdReason */
   heldAt: string | null;
   holdReason: string | null;
+  /** Who pays the platform fee; null = the platform default */
+  feePayer: FeePayer | null;
+  /** Launch fee waiver set by admin: no platform fee until this time, or until sales reach the limit (kobo) */
+  feeWaiverUntil: string | null;
+  feeWaiverLimit: number | null;
   createdAt: string;
   updatedAt: string;
 };
+
+// ---------- Earnings (the ledger view, Addendum A §4) ----------
+export type FeeTerms = {
+  config: FeeConfig;
+  feePayer: FeePayer;
+  feePayerIsDefault: boolean;
+  waiver: null | { active: boolean; until: string | null; limit: number | null; used: number };
+};
+export type EarningsTotals = { earned: number; awaitingSettlement: number; settled: number; refunded: number; owedBack: number };
+export type SettlementState = "awaiting_settlement" | "settled" | "refunded" | "failed" | "disputed" | "on_hold";
+export type EarningSale = {
+  id: string;
+  productTitle: string;
+  buyerEmail: string;
+  paidAt: string | null;
+  listPrice: number | null;
+  gross: number;
+  platformFee: number | null;
+  feePayer: FeePayer | null;
+  feeWaived: boolean | null;
+  creatorNet: number | null;
+  provider: string | null;
+  reference: string | null;
+  status: SettlementState;
+  holdReason: string | null;
+  expectedSettlementAt: string | null;
+  settledAt: string | null;
+  settlementReference: string | null;
+  refundedAt: string | null;
+};
+export type Wallet = { totals: EarningsTotals; sales: EarningSale[]; terms: FeeTerms; storeHeld: boolean; holdReason: string | null };
 
 export type ProductStatus = "draft" | "published" | "archived";
 

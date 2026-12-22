@@ -57,6 +57,13 @@
       "when": 1797943576540,
       "tag": "0007_csv_import",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1797975949900,
+      "tag": "0008_ledger",
+      "breakpoints": true
     }
   ]
 }

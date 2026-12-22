@@ -5,6 +5,8 @@ import { apiFetch, type Store } from "@/lib/api";
 import { getCurrentUser } from "@/lib/auth";
 import { StoreForm } from "./store-form";
 import { updateStoreAction } from "./actions";
+import { FeePayerForm } from "./fee-payer-form";
+import { getFeeTerms } from "@/lib/data";
 
 export const metadata: Metadata = { title: "Store settings" };
 
@@ -17,6 +19,14 @@ export default function StoreSettingsPage() {
           <EditStoreForm />
         </Suspense>
       </div>
+      <section className="mt-6 rounded-[1.75rem] border border-sand bg-paper p-5 sm:p-6">
+        <h2 className="font-display text-2xl font-medium">Who pays the platform fee</h2>
+        <div className="mt-3">
+          <Suspense fallback={<div className="h-48 animate-pulse rounded-lg bg-neutral-100" />}>
+            <FeeSettings />
+          </Suspense>
+        </div>
+      </section>
     </div>
   );
 }
@@ -33,4 +43,11 @@ async function EditStoreForm() {
       pendingLabel="Saving…"
     />
   );
+}
+
+async function FeeSettings() {
+  await getCurrentUser();
+  const terms = await getFeeTerms();
+  if (!terms) return <p className="text-sm text-neutral-500">Fee settings couldn&apos;t load. Refresh to try again.</p>;
+  return <FeePayerForm terms={terms} />;
 }

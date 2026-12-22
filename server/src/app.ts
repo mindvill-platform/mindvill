@@ -11,6 +11,7 @@ import { adminRouter } from "./routes/admin.js";
 import { supportRouter } from "./routes/support.js";
 import { legalRouter } from "./routes/legal.js";
 import { importsRouter } from "./routes/imports.js";
+import { walletRouter } from "./routes/wallet.js";
 import { errorHandler, notFound } from "./middleware/error.js";
 
 export const app = express();
@@ -41,6 +42,7 @@ app.use("/admin", adminRouter);
 app.use("/support", supportRouter);
 app.use("/legal", legalRouter);
 app.use("/imports", importsRouter);
+app.use("/wallet", walletRouter);
 
 app.use(notFound);
 app.use(errorHandler);
