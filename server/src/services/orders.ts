@@ -46,6 +46,8 @@ function sellerView(order: Order, productTitle: string, downloadCount: number) {
     createdAt: order.createdAt,
     downloadCount,
     downloadUrl: order.status === "paid" ? downloadUrl(order.accessToken) : null,
+    heldAt: order.heldAt,
+    holdReason: order.holdReason,
   };
 }
 
@@ -132,11 +134,13 @@ type ManualOrderInput = {
 /** The seller gives a buyer access: paid by bank transfer, a gift, a reviewer copy… */
 export async function createManualOrder(ownerId: string, input: ManualOrderInput) {
   const store = await requireStore(ownerId);
+  if (store.heldAt) throw new HttpError(403, "Your store is on hold, so new sales are paused. See the reason on your dashboard.", "store_held");
   const [product] = await db
     .select()
     .from(products)
     .where(and(eq(products.id, input.productId), eq(products.storeId, store.id)));
   if (!product) throw new HttpError(404, "Product not found", "not_found");
+  if (product.blockedAt) throw new HttpError(403, "This product was taken down, so it can't be sold. See the reason on the product.", "product_blocked");
   if (product.status === "archived") throw new HttpError(409, "This product is archived", "product_archived");
   const [files] = await db
     .select({ n: count() })

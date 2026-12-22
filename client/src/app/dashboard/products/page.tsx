@@ -83,7 +83,11 @@ async function ProductList({ searchParams }: Pick<PageProps<"/dashboard/products
                 </div>
                 <div className="text-right">
                   <p className="text-sm font-semibold text-neutral-900">{formatNaira(p.price)}</p>
-                  <StatusBadge status={p.status} />
+                  {p.blockedAt ? (
+                    <span className="mt-1 inline-block rounded-full bg-red-50 px-2 py-0.5 text-xs font-medium text-red-700">Taken down</span>
+                  ) : (
+                    <StatusBadge status={p.status} />
+                  )}
                 </div>
               </Link>
             </li>

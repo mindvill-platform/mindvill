@@ -1,10 +1,10 @@
 import { and, asc, desc, eq } from "drizzle-orm";
 import { db } from "../db/index.js";
 import { downloads, orders, productFiles, products, stores } from "../db/schema.js";
-import { env } from "../env.js";
 import { HttpError } from "../lib/errors.js";
 import { BUCKETS, storage } from "../lib/storage.js";
 import { downloadsInLastDay } from "./orders.js";
+import { getSetting } from "./settings.js";
 
 // Buyers reach their files with the secret token from their email, no account needed.
 // Signed-in buyers also see every purchase made with their email in /library.
@@ -39,9 +39,9 @@ export async function getDelivery(token: string) {
   return {
     order: { buyerEmail: order.buyerEmail, buyerName: order.buyerName, amount: order.amount, currency: order.currency, paidAt: order.paidAt },
     store: { name: store.name, slug: store.slug, logoUrl: store.logoUrl },
-    product: { title: product.title, slug: product.slug, coverImageUrl: product.coverImageUrl, description: product.description, isListed: product.status === "published" },
+    product: { title: product.title, slug: product.slug, coverImageUrl: product.coverImageUrl, description: product.description, isListed: product.status === "published" && !product.blockedAt && !store.heldAt },
     files: files.map(({ storagePath: _, ...f }) => f),
-    downloadsLeftToday: Math.max(0, env.maxDownloadsPerDay - (await downloadsInLastDay(order.id))),
+    downloadsLeftToday: Math.max(0, (await getSetting("downloads.maxPerDay")) - (await downloadsInLastDay(order.id))),
   };
 }
 
@@ -51,7 +51,7 @@ export async function createDownload(token: string, fileId: string) {
   const file = (await activeFiles(product.id)).find((f) => f.id === fileId);
   if (!file) throw new HttpError(404, "File not found", "not_found");
 
-  if ((await downloadsInLastDay(order.id)) >= env.maxDownloadsPerDay) {
+  if ((await downloadsInLastDay(order.id)) >= (await getSetting("downloads.maxPerDay"))) {
     throw new HttpError(429, "You've reached today's download limit for this purchase. Please try again tomorrow.", "download_limit");
   }
 

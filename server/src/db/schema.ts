@@ -1,5 +1,5 @@
 import {
-  pgTable, uuid, text, integer, bigint, boolean, timestamp, pgEnum, index, uniqueIndex,
+  pgTable, uuid, text, integer, bigint, boolean, timestamp, pgEnum, index, uniqueIndex, jsonb,
 } from "drizzle-orm/pg-core";
 import { relations } from "drizzle-orm";
 
@@ -14,6 +14,8 @@ export const productStatus = pgEnum("product_status", ["draft", "published", "ar
 export const orderStatus = pgEnum("order_status", ["pending", "paid", "refunded", "revoked"]);
 // checkout: paid through Mindvill. manual: the seller gave access (paid by transfer, a gift, a reviewer…)
 export const orderSource = pgEnum("order_source", ["checkout", "manual"]);
+// admin: can open the admin panel. Granted only with `npm run admin:grant` (never through the API).
+export const platformRole = pgEnum("platform_role", ["user", "admin"]);
 
 // ---------- Shared columns ----------
 const timestamps = {
@@ -32,6 +34,7 @@ export const profiles = pgTable("profiles", {
   fullName: text("full_name"),
   phone: text("phone"),
   kycStatus: kycStatus("kyc_status").default("unverified").notNull(),
+  role: platformRole("role").default("user").notNull(),
   ...timestamps,
 }).enableRLS();
 
@@ -44,6 +47,10 @@ export const stores = pgTable("stores", {
   bio: text("bio"),
   logoUrl: text("logo_url"),
   currency: text("currency").default("NGN").notNull(),
+  // Admin hold (Addendum A §4): the store's public pages are paused and the seller sees the reason.
+  // On hold while heldAt is set. Buyers who already paid keep their downloads.
+  heldAt: timestamp("held_at", { withTimezone: true }),
+  holdReason: text("hold_reason"),
   ...timestamps,
 }, (t) => [
   // One store per seller for now. Drop the unique to allow several later.
@@ -62,6 +69,10 @@ export const products = pgTable("products", {
   coverImageUrl: text("cover_image_url"),   // public URL shown to buyers
   coverImagePath: text("cover_image_path"), // where it lives in the product-covers bucket
   status: productStatus("status").default("draft").notNull(),
+  // Admin takedown (Addendum A §12): hidden from buyers and can't be republished until an admin
+  // restores it. The seller sees the reason. Buyers who already paid keep their downloads.
+  blockedAt: timestamp("blocked_at", { withTimezone: true }),
+  blockReason: text("block_reason"),
   ...timestamps,
 }, (t) => [
   // slug is unique per store; this index also serves "products by store" lookups
@@ -97,6 +108,9 @@ export const orders = pgTable("orders", {
   paymentReference: text("payment_reference").unique(), // provider reference, once checkout exists
   note: text("note"), // seller's private note on manual orders
   paidAt: timestamp("paid_at", { withTimezone: true }),
+  // Admin hold on one sale (Addendum A §4): its settlement waits. The seller sees the reason.
+  heldAt: timestamp("held_at", { withTimezone: true }),
+  holdReason: text("hold_reason"),
   ...timestamps,
 }, (t) => [
   index("orders_store_created_idx").on(t.storeId, t.createdAt),
@@ -111,6 +125,33 @@ export const downloads = pgTable("downloads", {
   fileId: uuid("file_id").references(() => productFiles.id, { onDelete: "set null" }),
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
 }, (t) => [index("downloads_order_created_idx").on(t.orderId, t.createdAt)]).enableRLS();
+
+// ---------- Platform settings (admin-configurable values, Addendum A §3 and §23) ----------
+// One row per setting. Values are checked against server/src/services/settings.ts before saving.
+export const platformSettings = pgTable("platform_settings", {
+  key: text("key").primaryKey(),
+  value: jsonb("value").notNull(),
+  updatedBy: uuid("updated_by").references(() => profiles.id, { onDelete: "set null" }),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+}).enableRLS();
+
+// ---------- Audit log (Addendum A §6): who did what, when and why ----------
+// Append-only: the app never updates or deletes rows. actorEmail is copied so the record
+// survives the admin's account being removed.
+export const auditLog = pgTable("audit_log", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  actorId: uuid("actor_id").references(() => profiles.id, { onDelete: "set null" }),
+  actorEmail: text("actor_email").notNull(),
+  action: text("action").notNull(), // e.g. store.hold, product.block, setting.update
+  targetType: text("target_type").notNull(), // store, product, order, setting
+  targetId: text("target_id").notNull(),
+  reason: text("reason"),
+  details: jsonb("details"), // before/after values
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+}, (t) => [
+  index("audit_log_created_idx").on(t.createdAt),
+  index("audit_log_target_idx").on(t.targetType, t.targetId),
+]).enableRLS();
 
 // ---------- Relations (for db.query.* with nested results) ----------
 export const profilesRelations = relations(profiles, ({ many }) => ({ stores: many(stores) }));
@@ -133,3 +174,4 @@ export type Product = typeof products.$inferSelect;
 export type NewProduct = typeof products.$inferInsert;
 export type ProductFile = typeof productFiles.$inferSelect;
 export type Order = typeof orders.$inferSelect;
+export type AuditEntry = typeof auditLog.$inferSelect;

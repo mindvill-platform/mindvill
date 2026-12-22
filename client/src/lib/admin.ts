@@ -1,0 +1,118 @@
+import "server-only";
+import { notFound } from "next/navigation";
+import { apiFetch, ApiError, type OrderStatus, type ProductStatus } from "./api";
+
+// The admin API answers 404 to anyone who isn't an admin, so a non-admin sees the normal
+// "page not found" and the admin panel isn't advertised.
+export async function adminFetch<T>(path: string, init?: RequestInit): Promise<T> {
+  try {
+    return await apiFetch<T>(`/admin${path}`, init);
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 404) notFound();
+    throw error;
+  }
+}
+
+export type AuditEntry = {
+  id: string;
+  actorEmail: string;
+  action: string;
+  targetType: "store" | "product" | "order" | "setting";
+  targetId: string;
+  reason: string | null;
+  details: Record<string, unknown> | null;
+  createdAt: string;
+};
+
+export type Overview = {
+  users: number;
+  stores: { total: number; held: number; newThisWeek: number };
+  products: { total: number; published: number; blocked: number };
+  orders: { paid: number; paidAmount: number; held: number };
+  recentActions: AuditEntry[];
+};
+
+export type AdminStoreRow = {
+  id: string;
+  name: string;
+  slug: string;
+  heldAt: string | null;
+  holdReason: string | null;
+  createdAt: string;
+  ownerEmail: string;
+  ownerName: string | null;
+  productCount: number;
+  paidOrders: number;
+};
+
+export type AdminProductRow = {
+  id: string;
+  title: string;
+  slug: string;
+  price: number;
+  status: ProductStatus;
+  blockedAt: string | null;
+  blockReason: string | null;
+  createdAt: string;
+  store?: { id: string; name: string; slug: string };
+  fileCount?: number;
+};
+
+export type AdminOrderRow = {
+  id: string;
+  buyerEmail: string;
+  buyerName: string | null;
+  amount: number;
+  currency: string;
+  status: OrderStatus;
+  source: "checkout" | "manual";
+  paidAt: string | null;
+  createdAt: string;
+  heldAt: string | null;
+  holdReason: string | null;
+  product: { id: string; title: string };
+  store: { id: string; name: string; slug: string };
+};
+
+export type AdminStoreDetail = {
+  store: { id: string; name: string; slug: string; bio: string | null; heldAt: string | null; holdReason: string | null; createdAt: string };
+  owner: { id: string; email: string; fullName: string | null; phone: string | null; kycStatus: string; role: string; createdAt: string };
+  products: AdminProductRow[];
+  orders: AdminOrderRow[];
+  audit: AuditEntry[];
+};
+
+export type Setting = {
+  key: string;
+  group: string;
+  label: string;
+  help: string;
+  kind: "percent" | "naira" | "integer" | "choice";
+  min?: number;
+  max?: number;
+  choices?: { value: string; label: string }[];
+  default: number | string;
+  value: number | string;
+  isDefault: boolean;
+  updatedAt: string | null;
+};
+
+const ACTION_LABELS: Record<string, string> = {
+  "store.hold": "Put store on hold",
+  "store.release": "Released store",
+  "product.block": "Took down product",
+  "product.unblock": "Restored product",
+  "order.hold": "Put sale on hold",
+  "order.release": "Released sale",
+  "setting.update": "Changed setting",
+};
+export const actionLabel = (action: string) => ACTION_LABELS[action] ?? action;
+
+export const adminDate = new Intl.DateTimeFormat("en-GB", {
+  timeZone: "Africa/Lagos",
+  day: "numeric",
+  month: "short",
+  year: "numeric",
+  hour: "2-digit",
+  minute: "2-digit",
+});
