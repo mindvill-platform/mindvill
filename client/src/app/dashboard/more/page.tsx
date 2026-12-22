@@ -55,6 +55,11 @@ async function Account() {
         <p className="truncate text-lg font-semibold">{profile.fullName || "Your account"}</p>
         <p className="truncate text-sm text-cream/70">{profile.email}</p>
         <p className="mt-1 text-xs text-cream/55">{store ? store.name : "No store yet"}</p>
+        {profile.role === "admin" && (
+          <Link href="/admin" className="mt-2 inline-flex text-sm font-semibold text-accent-light hover:text-cream">
+            Open admin panel →
+          </Link>
+        )}
       </div>
     </section>
   );

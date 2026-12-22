@@ -1,0 +1,86 @@
+"use server";
+
+import { refresh } from "next/cache";
+import { z } from "zod";
+import { apiFetch, ApiError } from "@/lib/api";
+import { getCurrentUser } from "@/lib/auth";
+import { nairaToKobo } from "@/lib/money";
+
+export type AdminActionResult = { ok: true } | { ok: false; error: string };
+
+const ACTIONS = {
+  "store.hold": (id: string) => `/admin/stores/${id}/hold`,
+  "store.release": (id: string) => `/admin/stores/${id}/release`,
+  "product.block": (id: string) => `/admin/products/${id}/block`,
+  "product.unblock": (id: string) => `/admin/products/${id}/unblock`,
+  "order.hold": (id: string) => `/admin/orders/${id}/hold`,
+  "order.release": (id: string) => `/admin/orders/${id}/release`,
+} as const;
+export type AdminAction = keyof typeof ACTIONS;
+
+const input = z.object({
+  action: z.enum(Object.keys(ACTIONS) as [AdminAction, ...AdminAction[]]),
+  id: z.uuid(),
+  reason: z.string().trim().min(5, "Say why in a few words (at least 5 characters)").max(500, "Use 500 characters or fewer"),
+});
+
+function failure(error: unknown): AdminActionResult {
+  if (error instanceof ApiError) {
+    const first = Object.values(error.fieldErrors)[0]?.[0];
+    return { ok: false, error: first ?? error.message };
+  }
+  console.error(error);
+  return { ok: false, error: "Something went wrong. Please try again." };
+}
+
+/** Hold, release, take down or restore. The server checks the admin role and records the reason. */
+export async function runAdminAction(action: AdminAction, id: string, reason: string): Promise<AdminActionResult> {
+  await getCurrentUser();
+  const parsed = input.safeParse({ action, id, reason });
+  if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Invalid request" };
+  try {
+    await apiFetch(ACTIONS[parsed.data.action](parsed.data.id), {
+      method: "POST",
+      body: JSON.stringify({ reason: parsed.data.reason }),
+    });
+  } catch (error) {
+    return failure(error);
+  }
+  refresh();
+  return { ok: true };
+}
+
+/** values: what was typed, so a rejected form keeps it instead of resetting */
+export type SettingState = { ok?: boolean; error?: string; values?: { value: string; reason: string } };
+
+export async function updateSettingAction(_prev: SettingState, formData: FormData): Promise<SettingState> {
+  await getCurrentUser();
+  const key = String(formData.get("key") ?? "");
+  const kind = String(formData.get("kind") ?? "");
+  const raw = String(formData.get("value") ?? "").trim();
+  const reason = String(formData.get("reason") ?? "").trim();
+
+  const values = { value: raw, reason };
+
+  let value: number | string;
+  if (kind === "choice") value = raw;
+  else if (kind === "naira") {
+    const kobo = nairaToKobo(raw === "" ? "0" : raw);
+    if (kobo === null) return { error: "Enter an amount like 5,000", values };
+    value = kobo;
+  } else {
+    const n = Number(raw.replace(/,/g, ""));
+    if (raw === "" || !Number.isFinite(n)) return { error: "Enter a number", values };
+    value = n;
+  }
+  if (reason.length < 5) return { error: "Say why you're changing it (at least 5 characters)", values };
+
+  try {
+    await apiFetch(`/admin/settings/${encodeURIComponent(key)}`, { method: "PUT", body: JSON.stringify({ value, reason }) });
+  } catch (error) {
+    const result = failure(error);
+    return { error: result.ok ? undefined : result.error, values };
+  }
+  refresh();
+  return { ok: true };
+}

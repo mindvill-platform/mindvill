@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { and, asc, count, desc, eq, like } from "drizzle-orm";
 import { db } from "../db/index.js";
+import { env } from "../env.js";
 import { productFiles, products, stores, type Product, type ProductFile } from "../db/schema.js";
 import { HttpError } from "../lib/errors.js";
 import { slugify } from "../lib/slug.js";
@@ -49,7 +50,11 @@ export async function productDetail(product: Product) {
   return {
     ...product,
     files,
-    publishProblems: publishProblems(product, files.length),
+    // A takedown blocks publishing whatever else is true, so the seller sees it first
+    publishProblems: [
+      ...(product.blockedAt ? [`Taken down by the ${env.brandName} team: ${product.blockReason}`] : []),
+      ...publishProblems(product, files.length),
+    ],
     limits: { maxFileMb: Math.round(productFileMaxBytes() / 1024 / 1024), maxFiles: MAX_FILES_PER_PRODUCT },
   };
 }
@@ -119,6 +124,9 @@ export async function updateProduct(
   const product = await getOwnedProduct(ownerId, productId);
   const next = { ...product, ...Object.fromEntries(Object.entries(changes).filter(([, v]) => v !== undefined)) } as Product;
 
+  if (changes.status === "published" && product.blockedAt) {
+    throw new HttpError(403, "This product was taken down, so it can't be published. See the reason above.", "product_blocked");
+  }
   if (changes.status === "published" || (product.status === "published" && changes.status === undefined)) {
     const problems = publishProblems(next, (await activeFiles(productId)).length);
     if (problems.length) throw new HttpError(400, problems.join(". "), "cannot_publish");

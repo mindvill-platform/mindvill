@@ -2,12 +2,20 @@
 // Links sellers already shared (WhatsApp, Instagram bios, QR codes) must keep working,
 // so the old addresses redirect permanently to the new ones.
 
-// The app's own top-level pages. Anything else with one or two path parts is an old store link.
+// Never redirected: the app's own top-level pages, plus every name stores can't take
+// (mirrors RESERVED in server/src/lib/slug.ts). A new top-level page (like /admin) must be
+// in one of these lists, or the proxy would send it to /creator/<page>.
 const APP_ROUTES = new Set([
-  "auth", "check-email", "creator", "dashboard", "download", "forgot-password", "library",
+  "admin", "auth", "check-email", "creator", "dashboard", "download", "forgot-password", "library",
   "login", "reset-password", "signup",
+  // Reserved store names: pages the app has or will have
+  "about", "account", "api", "app", "billing", "blog", "cart", "checkout", "contact", "creators", "docs",
+  "downloads", "explore", "faq", "help", "home", "legal", "logout", "mindvill", "new", "official", "orders",
+  "pay", "payment", "payments", "payout", "payouts", "pricing", "privacy", "products", "profile", "refund",
+  "refunds", "register", "search", "security", "sell", "settings", "signin", "staff", "status", "store",
+  "stores", "support", "team", "terms", "www", "paystack", "flutterwave", "monnify",
   // Next.js internals and files
-  "_next", "api", "favicon.ico", "robots.txt", "sitemap.xml",
+  "_next", "favicon.ico", "robots.txt", "sitemap.xml",
 ]);
 
 // Same shape the server allows for store and product slugs

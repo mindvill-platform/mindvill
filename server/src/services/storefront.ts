@@ -1,6 +1,7 @@
-// What buyers can see. Only published products, and only fields that are safe to show:
+// What buyers can see. Only published products that no admin took down, from stores that
+// aren't on hold (a held store reads as not found), and only fields that are safe to show:
 // no owner ids, no storage paths, no file names.
-import { and, asc, desc, eq } from "drizzle-orm";
+import { and, asc, desc, eq, isNull } from "drizzle-orm";
 import { db } from "../db/index.js";
 import { productFiles, products, stores } from "../db/schema.js";
 import { HttpError } from "../lib/errors.js";
@@ -17,7 +18,7 @@ const productFields = {
 };
 
 async function findStore(slug: string) {
-  const [store] = await db.select({ id: stores.id, ...storeFields }).from(stores).where(eq(stores.slug, slug)).limit(1);
+  const [store] = await db.select({ id: stores.id, ...storeFields }).from(stores).where(and(eq(stores.slug, slug), isNull(stores.heldAt))).limit(1);
   if (!store) throw new HttpError(404, "Store not found", "not_found");
   return store;
 }
@@ -27,7 +28,7 @@ export async function getStorefront(slug: string) {
   const items = await db
     .select(productFields)
     .from(products)
-    .where(and(eq(products.storeId, id), eq(products.status, "published")))
+    .where(and(eq(products.storeId, id), eq(products.status, "published"), isNull(products.blockedAt)))
     .orderBy(desc(products.createdAt));
   return { store, products: items };
 }
@@ -44,7 +45,7 @@ export async function getStorefrontProduct(storeSlug: string, productSlug: strin
   const [product] = await db
     .select(productFields)
     .from(products)
-    .where(and(eq(products.storeId, id), eq(products.slug, productSlug), eq(products.status, "published")))
+    .where(and(eq(products.storeId, id), eq(products.slug, productSlug), eq(products.status, "published"), isNull(products.blockedAt)))
     .limit(1);
   if (!product) throw new HttpError(404, "Product not found", "not_found");
 
@@ -57,7 +58,7 @@ export async function getStorefrontProduct(storeSlug: string, productSlug: strin
   const more = await db
     .select(productFields)
     .from(products)
-    .where(and(eq(products.storeId, id), eq(products.status, "published")))
+    .where(and(eq(products.storeId, id), eq(products.status, "published"), isNull(products.blockedAt)))
     .orderBy(desc(products.createdAt))
     .limit(5);
 

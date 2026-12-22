@@ -7,6 +7,7 @@ import { getMyProducts } from "@/lib/data";
 import { Amount, HideAmountsToggle } from "@/components/dashboard/amounts";
 import { GiveAccessForm, type GiveableProduct } from "./give-access-form";
 import { OrderActions } from "./order-actions";
+import { brand } from "@/lib/brand";
 
 export const metadata: Metadata = { title: "Sales" };
 
@@ -134,6 +135,11 @@ function OrderRow({ order }: { order: Order }) {
         </span>
         {order.note && <span className="text-dust">· {order.note}</span>}
       </div>
+      {order.heldAt && (
+        <p className="mt-2 rounded-xl bg-clay/10 px-3 py-2 text-sm text-clay">
+          On hold by the {brand.name} team: “{order.holdReason}”. Questions? Email {brand.supportEmail}.
+        </p>
+      )}
       <div className="mt-3">
         <OrderActions order={order} />
       </div>

@@ -29,6 +29,13 @@
       "when": 1797786776525,
       "tag": "0003_orders_and_downloads",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797929996577,
+      "tag": "0004_admin_panel",
+      "breakpoints": true
     }
   ]
 }

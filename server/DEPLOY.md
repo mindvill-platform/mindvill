@@ -37,3 +37,16 @@ Leave out `PORT` and `DIRECT_URL`: Vercel picks the port, and migrations still r
   a signed link, so Vercel's 4.5 MB request limit doesn't affect product files.
 - Client preview deployments have their own URLs. Add one to `CLIENT_URL` if you want it to call
   the production API.
+
+## Admin panel
+
+The admin panel lives at `/admin` on the site. Only accounts with the admin role can open it; everyone else sees "page not found".
+The role can't be given through the website or the API. Give it from your computer, in `server/`:
+
+```bash
+npm run admin:grant -- you@example.com           # make an admin (log in to the site once first)
+npm run admin:grant -- you@example.com --revoke  # take it away
+npm run admin:grant -- --list                    # who is an admin
+```
+
+It uses `DATABASE_URL` from `server/.env`, the same database as production. Every admin action is saved in the audit log with who, when and why.

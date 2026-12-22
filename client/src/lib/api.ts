@@ -74,6 +74,7 @@ export type Profile = {
   fullName: string | null;
   phone: string | null;
   kycStatus: "unverified" | "pending" | "verified" | "rejected";
+  role: "user" | "admin";
   createdAt: string;
   updatedAt: string;
 };
@@ -86,6 +87,9 @@ export type Store = {
   bio: string | null;
   logoUrl: string | null;
   currency: string;
+  /** Set while an admin has the store on hold; the seller sees holdReason */
+  heldAt: string | null;
+  holdReason: string | null;
   createdAt: string;
   updatedAt: string;
 };
@@ -112,6 +116,9 @@ export type Product = {
   currency: string;
   coverImageUrl: string | null;
   status: ProductStatus;
+  /** Set while an admin has taken the product down; the seller sees blockReason */
+  blockedAt: string | null;
+  blockReason: string | null;
   createdAt: string;
   updatedAt: string;
 };
@@ -141,6 +148,9 @@ export type Order = {
   downloadCount: number;
   /** The buyer's download link, while they have access */
   downloadUrl: string | null;
+  /** Set while an admin holds this sale */
+  heldAt: string | null;
+  holdReason: string | null;
 };
 export type OrdersResponse = { orders: Order[]; totals: { paidCount: number; paidAmount: number } };
 

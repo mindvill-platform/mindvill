@@ -4,8 +4,9 @@ import { signOut } from "@/app/(auth)/actions";
 import { getCurrentUser } from "@/lib/auth";
 import { getMyStore, getProfile, initials } from "@/lib/data";
 import { ActiveSidebarNav, ActiveTabBar, SidebarNav, TabBar } from "@/components/dashboard/nav";
-import { DownloadIcon, LogoutIcon } from "@/components/dashboard/icons";
+import { DownloadIcon, LogoutIcon, StoreIcon } from "@/components/dashboard/icons";
 import { brand } from "@/lib/brand";
+import { HoldBanner } from "@/components/dashboard/hold-banner";
 
 function Wordmark() {
   return (
@@ -45,7 +46,12 @@ export default function DashboardLayout({ children }: LayoutProps<"/dashboard">)
           </Suspense>
         </header>
 
-        <main className="mx-auto w-full max-w-6xl flex-1 px-4 pb-32 pt-2 sm:px-6 lg:px-10 lg:pb-14 lg:pt-10">{children}</main>
+        <main className="mx-auto w-full max-w-6xl flex-1 px-4 pb-32 pt-2 sm:px-6 lg:px-10 lg:pb-14 lg:pt-10">
+          <Suspense fallback={null}>
+            <HoldBanner />
+          </Suspense>
+          {children}
+        </main>
       </div>
 
       {/* Phone: bottom tabs, like a banking app */}
@@ -82,6 +88,15 @@ async function AccountCard() {
         <DownloadIcon width={16} height={16} />
         My purchases
       </Link>
+      {profile?.role === "admin" && (
+        <Link
+          href="/admin"
+          className="flex h-9 w-full items-center gap-2 rounded-xl px-2 text-sm font-medium text-dust transition-colors hover:bg-sand/60 hover:text-ink"
+        >
+          <StoreIcon width={16} height={16} />
+          Admin panel
+        </Link>
+      )}
       <form action={signOut}>
         <button
           type="submit"

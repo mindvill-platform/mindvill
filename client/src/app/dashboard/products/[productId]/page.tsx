@@ -14,6 +14,7 @@ import { StatusBadge } from "../status-badge";
 import { CoverUploader } from "./cover-uploader";
 import { FilesUploader } from "./files-uploader";
 import { DeleteProductButton, PublishPanel } from "./publish-panel";
+import { brand } from "@/lib/brand";
 
 export const metadata: Metadata = { title: "Edit product" };
 
@@ -60,6 +61,16 @@ async function ProductEditor({ params, searchParams }: PageProps<"/dashboard/pro
           </a>
         )}
       </div>
+      {product.blockedAt && (
+        <Alert>
+          The {brand.name} team took this product down, so buyers can&apos;t see it and it can&apos;t be published: “{product.blockReason}”.
+          Buyers who already have it keep their downloads. Questions? Email{" "}
+          <a href={`mailto:${brand.supportEmail}`} className="font-semibold underline">
+            {brand.supportEmail}
+          </a>
+          .
+        </Alert>
+      )}
       {isNew && product.files.length === 0 && <Alert tone="success">Product created. Now upload what buyers get, then publish.</Alert>}
 
       <div className="grid gap-6 lg:grid-cols-[1fr_17rem]">
