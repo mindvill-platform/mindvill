@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { brand } from "@/lib/brand";
+import { LegalLinks } from "@/components/legal/legal-links";
 
 export default function AuthLayout({ children }: LayoutProps<"/">) {
   return (
@@ -11,6 +12,7 @@ export default function AuthLayout({ children }: LayoutProps<"/">) {
         {children}
       </main>
       <p className="mt-8 text-center text-xs text-neutral-500">{brand.tagline}.</p>
+      <LegalLinks className="mt-3 justify-center text-xs text-neutral-500" />
     </div>
   );
 }

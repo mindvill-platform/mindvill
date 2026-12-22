@@ -18,7 +18,7 @@ export type SupabaseClaims = JWTPayload & {
   phone?: string;
   role?: string;
   // Set at sign-up (full_name) or by Google (full_name / name)
-  user_metadata?: { full_name?: unknown; name?: unknown };
+  user_metadata?: { full_name?: unknown; name?: unknown; [key: string]: unknown };
 };
 
 /**

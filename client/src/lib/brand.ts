@@ -11,6 +11,11 @@ export const brand = {
    * until then the site makes no speed claim at all.
    */
   payoutPromise: process.env.NEXT_PUBLIC_PAYOUT_PROMISE || "",
+  /**
+   * Who runs the platform, as written in the legal pages: the company's registered name, and
+   * optionally its RC number and address, e.g. "Mindvill Technologies Ltd (RC 1234567), Lagos".
+   */
+  operator: process.env.NEXT_PUBLIC_LEGAL_OPERATOR || process.env.NEXT_PUBLIC_BRAND_NAME || "Mindvill",
   /** Positioning (Addendum A §2): for anyone turning an idea into a digital business, not only courses */
   tagline: "Turn what you know into a digital business",
 };

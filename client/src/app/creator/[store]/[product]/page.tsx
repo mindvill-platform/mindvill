@@ -4,7 +4,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getStorefrontProduct, summary } from "@/lib/storefront";
 import { formatBytes, formatNaira } from "@/lib/money";
-import { productUrl, storePath } from "@/lib/site";
+import { productPath, productUrl, storePath } from "@/lib/site";
 import { Cover, ProductCard, StoreMark, StorefrontShell } from "@/components/storefront/parts";
 import { ShareButton } from "@/components/storefront/share-button";
 import { brand } from "@/lib/brand";
@@ -115,6 +115,12 @@ async function Product({ params }: Pick<PageProps<"/creator/[store]/[product]">,
               <div className="mt-3 whitespace-pre-line text-[1.05rem] leading-relaxed text-navy/90">{product.description}</div>
             </section>
           )}
+
+          <p className="mt-8 text-sm text-slate-ink">
+            <Link href={`${productPath(store.slug, product.slug)}/report`} className="underline-offset-2 hover:text-navy hover:underline">
+              Report this product
+            </Link>
+          </p>
         </div>
       </article>
 

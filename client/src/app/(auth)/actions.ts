@@ -6,6 +6,7 @@ import { z } from "zod";
 import type { AuthError } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
 import { safeNext } from "@/lib/redirect";
+import { LEGAL_VERSIONS, SIGNUP_DOCUMENTS } from "@/lib/legal";
 
 export type FormState = {
   error?: string;
@@ -25,6 +26,7 @@ const signupSchema = z.object({
   fullName: z.string().trim().min(2, "Enter your full name").max(100),
   email,
   password,
+  accept: z.literal("on", "Tick the box to accept the terms and privacy policy"),
 });
 const emailSchema = z.object({ email });
 const newPasswordSchema = z
@@ -102,7 +104,14 @@ export async function signUp(_prev: FormState, formData: FormData): Promise<Form
     password: parsed.data.password,
     options: {
       emailRedirectTo: callbackUrl(await siteOrigin(), "/dashboard"),
-      data: { full_name: parsed.data.fullName }, // the API copies this into the profile
+      data: {
+        full_name: parsed.data.fullName, // the API copies this into the profile
+        // The versions they ticked, and when: the API turns this into their acceptance record
+        legal_acceptance: {
+          versions: Object.fromEntries(SIGNUP_DOCUMENTS.map((doc) => [doc, LEGAL_VERSIONS[doc]])),
+          at: new Date().toISOString(),
+        },
+      },
     },
   });
   if (error) return { error: friendlyError(error), values };

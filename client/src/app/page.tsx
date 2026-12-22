@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { brand } from "@/lib/brand";
+import { LegalLinks } from "@/components/legal/legal-links";
 
 export default function HomePage() {
   return (
@@ -26,6 +27,7 @@ export default function HomePage() {
           Log in
         </Link>
       </div>
+      <LegalLinks className="mt-16 justify-center text-sm text-neutral-500" />
     </main>
   );
 }

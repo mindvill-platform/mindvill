@@ -5,6 +5,7 @@ import { signUp, type FormState } from "../actions";
 import { Field } from "@/components/ui/field";
 import { SubmitButton } from "@/components/ui/button";
 import { Alert } from "@/components/ui/alert";
+import { LegalCheckbox } from "@/components/legal/legal-checkbox";
 
 export function SignupForm() {
   const [state, action] = useActionState<FormState, FormData>(signUp, {});
@@ -40,6 +41,7 @@ export function SignupForm() {
         hint="At least 8 characters."
         errors={state.fieldErrors?.password}
       />
+      <LegalCheckbox errors={state.fieldErrors?.accept} />
       <SubmitButton pendingText="Creating account…">Create account</SubmitButton>
     </form>
   );

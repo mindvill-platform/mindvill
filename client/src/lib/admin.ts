@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import {
   apiFetch, ApiError, type OrderStatus, type ProductStatus, type TicketMessage, type TicketSale, type TicketStatus, type TicketTopic,
 } from "./api";
+import type { ReportReason } from "./reports";
 
 // The admin API answers 404 to anyone who isn't an admin, so a non-admin sees the normal
 // "page not found" and the admin panel isn't advertised.
@@ -32,6 +33,7 @@ export type Overview = {
   products: { total: number; published: number; blocked: number };
   orders: { paid: number; paidAmount: number; held: number };
   support: { unresolved: number; overdue: number; overduePayout: number };
+  reports: { open: number };
   recentActions: AuditEntry[];
 };
 
@@ -83,6 +85,7 @@ export type AdminStoreDetail = {
   products: AdminProductRow[];
   orders: AdminOrderRow[];
   audit: AuditEntry[];
+  legal: { document: string; version: string; context: "signup" | "update" | "checkout"; acceptedAt: string }[];
 };
 
 export type Setting = {
@@ -108,6 +111,8 @@ const ACTION_LABELS: Record<string, string> = {
   "order.hold": "Put sale on hold",
   "order.release": "Released sale",
   "setting.update": "Changed setting",
+  "report.dismiss": "Dismissed a report",
+  "report.action": "Acted on a report",
 };
 export const actionLabel = (action: string) => ACTION_LABELS[action] ?? action;
 
@@ -158,4 +163,18 @@ export type SupportMetrics = {
     ratings: number;
   };
   queue: { unresolved: number; overdue: number; overduePayout: number };
+};
+
+export type AdminReport = {
+  id: string;
+  reason: ReportReason;
+  details: string;
+  reporterEmail: string;
+  status: "open" | "dismissed" | "actioned";
+  createdAt: string;
+  resolvedAt: string | null;
+  resolutionNote: string | null;
+  openOnProduct: number;
+  product: { id: string; title: string; slug: string; blockedAt: string | null };
+  store: { id: string; name: string; slug: string };
 };

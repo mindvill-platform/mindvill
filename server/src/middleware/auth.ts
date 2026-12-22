@@ -6,6 +6,8 @@ export type AuthUser = {
   id: string; // Supabase Auth user id, same as profiles.id
   email: string | undefined;
   name: string | undefined; // from sign-up or Google; used to fill a new profile
+  // What the signup form recorded: { terms: "2026-12-22", … } and when. See services/legal.ts.
+  signupLegal?: { versions: Record<string, string>; at: string } | undefined;
 };
 
 declare global {
@@ -22,11 +24,25 @@ function readBearerToken(header: string | undefined): string | undefined {
   return scheme?.toLowerCase() === "bearer" && token ? token : undefined;
 }
 
-function readName(meta: { full_name?: unknown; name?: unknown } | undefined): string | undefined {
+function readName(meta: Record<string, unknown> | undefined): string | undefined {
   const value = meta?.full_name ?? meta?.name;
   if (typeof value !== "string") return undefined;
   const trimmed = value.trim().slice(0, 100);
   return trimmed || undefined;
+}
+
+function readSignupLegal(meta: Record<string, unknown> | undefined): AuthUser["signupLegal"] {
+  const value = meta?.legal_acceptance as { versions?: unknown; at?: unknown } | undefined;
+  if (!value || typeof value.at !== "string" || !value.versions || typeof value.versions !== "object") return undefined;
+  const versions: Record<string, string> = {};
+  for (const [k, v] of Object.entries(value.versions)) if (typeof v === "string") versions[k] = v;
+  return { versions, at: value.at };
+}
+
+async function readToken(token: string): Promise<AuthUser> {
+  const claims = await verifySupabaseToken(token);
+  const meta = claims.user_metadata as Record<string, unknown> | undefined;
+  return { id: claims.sub, email: claims.email, name: readName(meta), signupLegal: readSignupLegal(meta) };
 }
 
 /** Rejects the request with 401 unless it carries a valid Supabase access token. */
@@ -35,8 +51,7 @@ export const requireAuth: RequestHandler = async (req, _res, next) => {
   if (!token) throw new HttpError(401, "Missing access token", "unauthenticated");
 
   try {
-    const claims = await verifySupabaseToken(token);
-    req.auth = { id: claims.sub, email: claims.email, name: readName(claims.user_metadata) };
+    req.auth = await readToken(token);
   } catch (error) {
     // Expired tokens are routine; anything else is usually a config mismatch
     // (SUPABASE_URL or SUPABASE_JWT_SECRET), so say why in the server log.
@@ -54,3 +69,11 @@ export function getAuth(req: Express.Request): AuthUser {
   if (!req.auth) throw new HttpError(401, "Not signed in", "unauthenticated");
   return req.auth;
 }
+
+/** Signs the user in when the request carries a valid token, and carries on as a guest otherwise. */
+export const optionalAuth: RequestHandler = async (req, _res, next) => {
+  const token = readBearerToken(req.headers.authorization);
+  const user = token ? await readToken(token).catch(() => undefined) : undefined;
+  if (user) req.auth = user;
+  next();
+};

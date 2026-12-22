@@ -20,6 +20,12 @@ export const platformRole = pgEnum("platform_role", ["user", "admin"]);
 export const ticketStatus = pgEnum("ticket_status", ["open", "in_progress", "awaiting_creator", "resolved"]);
 export const ticketTopic = pgEnum("ticket_topic", ["payout", "sale", "product", "account", "other"]);
 export const ticketAuthor = pgEnum("ticket_author", ["creator", "support"]);
+// Legal pages (Addendum A §12). signup: ticked on the signup form. update: accepted a new version
+// (or a first acceptance after Google sign-in). checkout: a buyer at checkout, once it exists.
+export const legalContext = pgEnum("legal_context", ["signup", "update", "checkout"]);
+// "Report this product": why someone reported it, and what the team did
+export const reportReason = pgEnum("report_reason", ["copyright", "scam", "prohibited", "exam_leak", "not_as_described", "other"]);
+export const reportStatus = pgEnum("report_status", ["open", "dismissed", "actioned"]);
 
 // ---------- Shared columns ----------
 const timestamps = {
@@ -190,6 +196,40 @@ export const ticketMessages = pgTable("ticket_messages", {
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
 }, (t) => [index("ticket_messages_ticket_idx").on(t.ticketId, t.createdAt)]).enableRLS();
 
+// Which version of each legal document someone accepted, and when. Rows are only ever added:
+// accepting a new version adds a row, so the history stays.
+export const legalAcceptances = pgTable("legal_acceptances", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  // Empty for a guest buyer at checkout; the email says who it was
+  userId: uuid("user_id").references(() => profiles.id, { onDelete: "cascade" }),
+  email: text("email").notNull(),
+  document: text("document").notNull(), // terms, privacy, refunds… (server/src/lib/legal.ts)
+  version: text("version").notNull(),
+  context: legalContext("context").notNull(),
+  acceptedAt: timestamp("accepted_at", { withTimezone: true }).defaultNow().notNull(),
+  ipHash: text("ip_hash"), // a salted hash, not the address itself
+  userAgent: text("user_agent"),
+}, (t) => [index("legal_acceptances_user_idx").on(t.userId, t.document)]).enableRLS();
+
+export const productReports = pgTable("product_reports", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  productId: uuid("product_id").notNull().references(() => products.id, { onDelete: "cascade" }),
+  storeId: uuid("store_id").notNull().references(() => stores.id, { onDelete: "cascade" }),
+  reason: reportReason("reason").notNull(),
+  details: text("details").notNull(),
+  reporterEmail: text("reporter_email").notNull(),
+  reporterId: uuid("reporter_id").references(() => profiles.id, { onDelete: "set null" }),
+  ipHash: text("ip_hash"),
+  status: reportStatus("status").default("open").notNull(),
+  resolvedBy: uuid("resolved_by").references(() => profiles.id, { onDelete: "set null" }),
+  resolvedAt: timestamp("resolved_at", { withTimezone: true }),
+  resolutionNote: text("resolution_note"),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+}, (t) => [
+  index("product_reports_status_idx").on(t.status, t.createdAt),
+  index("product_reports_product_idx").on(t.productId),
+]).enableRLS();
+
 // ---------- Relations (for db.query.* with nested results) ----------
 export const profilesRelations = relations(profiles, ({ many }) => ({ stores: many(stores) }));
 export const storesRelations = relations(stores, ({ one, many }) => ({
@@ -214,3 +254,5 @@ export type Order = typeof orders.$inferSelect;
 export type AuditEntry = typeof auditLog.$inferSelect;
 export type Ticket = typeof tickets.$inferSelect;
 export type TicketMessage = typeof ticketMessages.$inferSelect;
+export type LegalAcceptance = typeof legalAcceptances.$inferSelect;
+export type ProductReport = typeof productReports.$inferSelect;

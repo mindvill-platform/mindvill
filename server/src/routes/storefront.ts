@@ -2,6 +2,10 @@ import { Router } from "express";
 import { z } from "zod";
 import { HttpError } from "../lib/errors.js";
 import { getStorefront, getStorefrontProduct } from "../services/storefront.js";
+import { createReport, REPORT_REASONS } from "../services/reports.js";
+import { optionalAuth } from "../middleware/auth.js";
+import { ipHash } from "../lib/legal.js";
+import { getOrCreateProfile } from "../services/profiles.js";
 
 // Public, no sign-in: what buyers see at mindvill.com/<store> and mindvill.com/<store>/<product>
 export const storefrontRouter = Router();
@@ -25,4 +29,29 @@ storefrontRouter.get("/stores/:storeSlug", async (req, res) => {
 
 storefrontRouter.get("/stores/:storeSlug/products/:productSlug", async (req, res) => {
   res.json(await getStorefrontProduct(readSlug(req.params.storeSlug), readSlug(req.params.productSlug)));
+});
+
+const reporterEmail = z.email("Enter a valid email address").trim().toLowerCase();
+const reportBody = z.object({
+  reason: z.enum(REPORT_REASONS, "Pick a reason"),
+  details: z.string().trim().min(10, "Tell us a bit more (at least 10 characters)").max(2000, "Use 2,000 characters or fewer"),
+  email: reporterEmail.optional(),
+});
+
+// POST /public/products/:id/reports: "Report this product", signed in or not
+storefrontRouter.post("/products/:id/reports", optionalAuth, async (req, res) => {
+  res.set("Cache-Control", "no-store");
+  const id = z.uuid().safeParse(req.params.id);
+  if (!id.success) throw new HttpError(404, "Product not found", "not_found");
+  // Signed in: the account's email. Otherwise the email they typed, so we can follow up.
+  const signedIn = req.auth?.email?.toLowerCase();
+  const body = (signedIn ? reportBody : reportBody.extend({ email: reporterEmail })).parse(req.body ?? {});
+  const email = signedIn ?? body.email!;
+  // The account may never have opened the dashboard, so make sure its profile exists to link to
+  const reporter = req.auth ? await getOrCreateProfile(req.auth).catch(() => null) : null;
+  const result = await createReport({
+    productId: id.data, reason: body.reason, details: body.details, email,
+    reporterId: reporter?.id ?? null, ipHash: ipHash(req),
+  });
+  res.status(result.duplicate ? 200 : 201).json(result);
 });

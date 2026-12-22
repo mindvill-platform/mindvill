@@ -4,6 +4,7 @@ import { requireAuth } from "../middleware/auth.js";
 import { getAdmin, requireAdmin } from "../middleware/admin.js";
 import { HttpError } from "../lib/errors.js";
 import { listAudit } from "../services/audit.js";
+import { dismissReport, listReports, takeDownReported } from "../services/reports.js";
 import { listSettings } from "../services/settings.js";
 import { getTicketForSupport, listQueue, setTicketStatus, supportMetrics, supportReply } from "../services/support.js";
 import {
@@ -64,6 +65,21 @@ adminRouter.post("/products/:id/block", async (req, res) => {
   const { reason } = reasonBody.parse(req.body ?? {});
   res.json({ product: await blockProduct(getAdmin(req), idParam(req.params.id, "Product"), reason) });
 });
+// ---------- Reports ("Report this product") ----------
+const reportQuery = z.object({ status: z.enum(["open", "dismissed", "actioned", "all"]).optional() });
+adminRouter.get("/reports", async (req, res) => {
+  res.json({ reports: await listReports(reportQuery.parse(req.query)) });
+});
+adminRouter.post("/reports/:id/dismiss", async (req, res) => {
+  const { reason } = reasonBody.parse(req.body ?? {});
+  await dismissReport(getAdmin(req), idParam(req.params.id, "Report"), reason);
+  res.json({ ok: true });
+});
+adminRouter.post("/reports/:id/take-down", async (req, res) => {
+  const { reason } = reasonBody.parse(req.body ?? {});
+  res.json(await takeDownReported(getAdmin(req), idParam(req.params.id, "Report"), reason));
+});
+
 adminRouter.post("/products/:id/unblock", async (req, res) => {
   const { reason } = reasonBody.parse(req.body ?? {});
   res.json({ product: await unblockProduct(getAdmin(req), idParam(req.params.id, "Product"), reason) });
