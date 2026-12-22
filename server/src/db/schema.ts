@@ -25,6 +25,8 @@ export const ticketAuthor = pgEnum("ticket_author", ["creator", "support"]);
 export const legalContext = pgEnum("legal_context", ["signup", "update", "checkout"]);
 // "Report this product": why someone reported it, and what the team did
 export const reportReason = pgEnum("report_reason", ["copyright", "scam", "prohibited", "exam_leak", "not_as_described", "other"]);
+// CSV import from another platform (Addendum A §11)
+export const importKind = pgEnum("import_kind", ["products", "customers"]);
 export const reportStatus = pgEnum("report_status", ["open", "dismissed", "actioned"]);
 
 // ---------- Shared columns ----------
@@ -83,11 +85,29 @@ export const products = pgTable("products", {
   // restores it. The seller sees the reason. Buyers who already paid keep their downloads.
   blockedAt: timestamp("blocked_at", { withTimezone: true }),
   blockReason: text("block_reason"),
+  // Set when the product came from a CSV import (the "imported" flag)
+  importId: uuid("import_id").references(() => imports.id, { onDelete: "set null" }),
   ...timestamps,
 }, (t) => [
   // slug is unique per store; this index also serves "products by store" lookups
   uniqueIndex("products_store_slug_idx").on(t.storeId, t.slug),
 ]).enableRLS();
+
+// One CSV import: what was in the file and what came of it
+export const imports = pgTable("imports", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  storeId: uuid("store_id").notNull().references(() => stores.id, { onDelete: "cascade" }),
+  createdBy: uuid("created_by").references(() => profiles.id, { onDelete: "set null" }),
+  kind: importKind("kind").notNull(),
+  fileName: text("file_name").notNull(),
+  source: text("source"), // where it came from: selar, gumroad, paystack, sheet, other
+  totalRows: integer("total_rows").notNull(),
+  created: integer("created").notNull(),
+  skipped: integer("skipped").notNull(),
+  failed: integer("failed").notNull(),
+  emailsSent: integer("emails_sent").default(0).notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+}, (t) => [index("imports_store_idx").on(t.storeId, t.createdAt)]).enableRLS();
 
 // ---------- Product files (what the buyer downloads) ----------
 export const productFiles = pgTable("product_files", {
@@ -121,6 +141,9 @@ export const orders = pgTable("orders", {
   // Admin hold on one sale (Addendum A §4): its settlement waits. The seller sees the reason.
   heldAt: timestamp("held_at", { withTimezone: true }),
   holdReason: text("hold_reason"),
+  // Set when the customer came from a CSV import (the "imported" flag). Imported customers get
+  // transactional emails only (their download link), never marketing: they didn't agree to it here.
+  importId: uuid("import_id").references(() => imports.id, { onDelete: "set null" }),
   ...timestamps,
 }, (t) => [
   index("orders_store_created_idx").on(t.storeId, t.createdAt),
@@ -256,3 +279,4 @@ export type Ticket = typeof tickets.$inferSelect;
 export type TicketMessage = typeof ticketMessages.$inferSelect;
 export type LegalAcceptance = typeof legalAcceptances.$inferSelect;
 export type ProductReport = typeof productReports.$inferSelect;
+export type Import = typeof imports.$inferSelect;

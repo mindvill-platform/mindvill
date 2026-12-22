@@ -119,6 +119,8 @@ export type Product = {
   /** Set while an admin has taken the product down; the seller sees blockReason */
   blockedAt: string | null;
   blockReason: string | null;
+  /** Set when it came from a CSV import */
+  importId: string | null;
   createdAt: string;
   updatedAt: string;
 };
@@ -151,6 +153,8 @@ export type Order = {
   /** Set while an admin holds this sale */
   heldAt: string | null;
   holdReason: string | null;
+  /** Came from a CSV import: an earlier purchase on another platform */
+  imported: boolean;
 };
 export type OrdersResponse = { orders: Order[]; totals: { paidCount: number; paidAmount: number } };
 

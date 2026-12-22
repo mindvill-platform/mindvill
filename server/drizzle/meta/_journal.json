@@ -50,6 +50,13 @@
       "when": 1797939453730,
       "tag": "0006_legal_pages",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1797943576540,
+      "tag": "0007_csv_import",
+      "breakpoints": true
     }
   ]
 }
