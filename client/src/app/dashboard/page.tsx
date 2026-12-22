@@ -32,6 +32,7 @@ async function Home({ searchParams }: Pick<PageProps<"/dashboard">, "searchParam
     [profile, store] = await Promise.all([getProfile(), getMyStore()]);
     products = store ? await getMyProducts() : [];
   } catch (error) {
+    console.error("[dashboard] Loading the account failed:", error);
     const message =
       error instanceof ApiError && error.code === "api_unreachable"
         ? process.env.NODE_ENV === "development"

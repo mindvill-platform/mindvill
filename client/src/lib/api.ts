@@ -38,12 +38,23 @@ export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise
   let res: Response;
   try {
     res = await fetch(`${apiUrl()}${path}`, { ...init, headers, cache: "no-store" });
-  } catch {
+  } catch (error) {
+    console.error(`[api] Couldn't reach ${path}:`, error);
     throw new ApiError(503, "api_unreachable", "We couldn't reach the Mindvill server");
   }
 
   const body = await res.json().catch(() => null);
+  // A 200 that isn't our JSON means NEXT_PUBLIC_API_URL points at the wrong place, often a
+  // Vercel login page (Deployment Protection) or the client site itself.
+  if (res.ok && (body === null || typeof body !== "object")) {
+    console.error(
+      `[api] ${path} returned ${res.status} ${res.headers.get("content-type") ?? "no content type"} ` +
+        `from ${res.url}, not JSON. Check NEXT_PUBLIC_API_URL and the API project's Deployment Protection.`,
+    );
+    throw new ApiError(502, "api_bad_response", "The Mindvill server sent an unexpected reply");
+  }
   if (!res.ok) {
+    console.error(`[api] ${path} failed with ${res.status} from ${res.url}:`, body?.error?.message ?? body);
     const error = body?.error ?? {};
     const fieldErrors: Record<string, string[]> = {};
     for (const issue of error.issues ?? []) {
