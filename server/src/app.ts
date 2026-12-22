@@ -15,6 +15,11 @@ app.disable("x-powered-by");
 app.use(cors({ origin: env.clientUrls, credentials: true }));
 app.use(express.json({ limit: "1mb" }));
 
+// The API's home: opening api.mindvill.com in a browser shows this instead of "Route not found"
+app.get("/", (_req, res) => {
+  res.json({ name: "Mindvill API", status: "ok", health: "/health", site: env.siteUrl });
+});
+
 app.get("/health", (_req, res) => {
   res.json({ status: "ok" });
 });
