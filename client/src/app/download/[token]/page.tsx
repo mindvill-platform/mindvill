@@ -4,6 +4,8 @@ import Link from "next/link";
 import { getDelivery } from "@/lib/delivery";
 import { formatBytes, formatNaira } from "@/lib/money";
 import { Cover, StorefrontShell } from "@/components/storefront/parts";
+import { brand } from "@/lib/brand";
+import { storePath } from "@/lib/site";
 
 // Private to the buyer: keep it out of search engines and link previews.
 export const metadata: Metadata = {
@@ -52,7 +54,7 @@ async function Purchase({ params, searchParams }: PageProps<"/download/[token]">
             <h2 className="font-display text-xl font-medium leading-snug sm:text-2xl">{product.title}</h2>
             <p className="mt-1 text-sm text-slate-ink">
               from{" "}
-              <Link href={`/${store.slug}`} className="font-semibold text-harbour hover:text-navy">
+              <Link href={storePath(store.slug)} className="font-semibold text-harbour hover:text-navy">
                 {store.name}
               </Link>
               {order.amount > 0 && <> · {formatNaira(order.amount)}</>}
@@ -108,7 +110,7 @@ async function Purchase({ params, searchParams }: PageProps<"/download/[token]">
             <Link href="/library" className="font-semibold text-harbour hover:text-navy">
               Log in or sign up
             </Link>{" "}
-            with <span className="font-medium text-navy">{order.buyerEmail}</span> to see everything you&apos;ve bought on Mindvill.
+            with <span className="font-medium text-navy">{order.buyerEmail}</span> to see everything you&apos;ve bought on {brand.name}.
           </p>
         </div>
       </div>

@@ -1,4 +1,5 @@
 import "server-only";
+import { brand } from "@/lib/brand";
 import { cache } from "react";
 
 // Buyer downloads. The secret token in the link is the only key: no session needed.
@@ -29,7 +30,7 @@ export const getDelivery = cache(async (token: string): Promise<Delivery | null>
   try {
     res = await fetch(`${apiBase()}/delivery/${encodeURIComponent(token)}`, { cache: "no-store" });
   } catch {
-    throw new DeliveryError(503, "api_unreachable", "We couldn't reach Mindvill. Please try again.");
+    throw new DeliveryError(503, "api_unreachable", `We couldn't reach ${brand.name}. Please try again.`);
   }
   if (res.status === 404) return null;
   if (!res.ok) throw new DeliveryError(res.status, "error", "Something went wrong loading your download.");
@@ -45,7 +46,7 @@ export async function createDownload(token: string, fileId: string): Promise<str
       cache: "no-store",
     });
   } catch {
-    throw new DeliveryError(503, "api_unreachable", "We couldn't reach Mindvill. Please try again.");
+    throw new DeliveryError(503, "api_unreachable", `We couldn't reach ${brand.name}. Please try again.`);
   }
   const body = await res.json().catch(() => null);
   if (!res.ok || typeof body?.url !== "string") {

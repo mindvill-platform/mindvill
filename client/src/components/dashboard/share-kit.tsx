@@ -2,10 +2,11 @@
 
 import { useState } from "react";
 import { ArrowIcon, CheckIcon, CopyIcon, DownloadIcon, LockIcon, ShareIcon, WhatsAppIcon, XIcon } from "./icons";
+import { brand } from "@/lib/brand";
 
 type Props = {
   storeName: string;
-  url: string; // https://mindvill.com/ada-books
+  url: string; // https://mindvill.com/creator/ada-books
   qrSvg: string; // made on the server, so it's in the first paint
   live: boolean;
 };
@@ -15,7 +16,7 @@ export function ShareKit({ storeName, url, qrSvg, live }: Props) {
   const [error, setError] = useState<string | null>(null);
   const display = url.replace(/^https?:\/\//, "");
   const [host, ...rest] = display.split("/");
-  const message = `Shop ${storeName} on Mindvill: ${url}`;
+  const message = `Shop ${storeName} on ${brand.name}: ${url}`;
 
   async function copy() {
     try {
@@ -30,7 +31,7 @@ export function ShareKit({ storeName, url, qrSvg, live }: Props) {
   async function nativeShare() {
     if (!navigator.share) return copy();
     try {
-      await navigator.share({ title: storeName, text: `Shop ${storeName} on Mindvill`, url });
+      await navigator.share({ title: storeName, text: `Shop ${storeName} on ${brand.name}`, url });
     } catch {
       // The seller closed the share sheet: nothing to do.
     }
@@ -176,7 +177,7 @@ async function drawPoster(storeName: string, url: string, display: string) {
   ctx.fillText(display, W / 2, 1130);
   ctx.fillStyle = "rgba(244,237,225,0.6)";
   ctx.font = `400 28px ${uiFont}`;
-  ctx.fillText("Powered by Mindvill", W / 2, 1195);
+  ctx.fillText(`Powered by ${brand.name}`, W / 2, 1195);
 
   const link = document.createElement("a");
   link.download = `${display.split("/").pop() || "store"}-qr.png`;

@@ -4,13 +4,12 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getStorefrontProduct, summary } from "@/lib/storefront";
 import { formatBytes, formatNaira } from "@/lib/money";
-import { siteUrl } from "@/lib/site";
+import { productUrl, storePath } from "@/lib/site";
 import { Cover, ProductCard, StoreMark, StorefrontShell } from "@/components/storefront/parts";
 import { ShareButton } from "@/components/storefront/share-button";
+import { brand } from "@/lib/brand";
 
-const productUrl = (store: string, product: string) => `${siteUrl()}/${store}/${product}`;
-
-export async function generateMetadata({ params }: PageProps<"/[store]/[product]">): Promise<Metadata> {
+export async function generateMetadata({ params }: PageProps<"/creator/[store]/[product]">): Promise<Metadata> {
   const { store: s, product: p } = await params;
   const data = await getStorefrontProduct(s, p);
   // Crawlers (WhatsApp, Google…) wait for metadata, so this gives them a real 404 status.
@@ -18,7 +17,7 @@ export async function generateMetadata({ params }: PageProps<"/[store]/[product]
   if (!data) notFound();
   const { store, product } = data;
   const title = `${product.title} · ${formatNaira(product.price)}`;
-  const description = summary(product.description) ?? `${product.title} by ${store.name} on Mindvill.`;
+  const description = summary(product.description) ?? `${product.title} by ${store.name} on ${brand.name}.`;
   const url = productUrl(store.slug, product.slug);
   return {
     title: { absolute: `${product.title} · ${store.name}` },
@@ -28,14 +27,14 @@ export async function generateMetadata({ params }: PageProps<"/[store]/[product]
       title,
       description,
       url,
-      siteName: `${store.name} on Mindvill`,
+      siteName: `${store.name} on ${brand.name}`,
       ...(product.coverImageUrl ? { images: [{ url: product.coverImageUrl, width: 1200, height: 1200, alt: product.title }] } : {}),
     },
     twitter: { card: product.coverImageUrl ? "summary_large_image" : "summary", title, description },
   };
 }
 
-export default function ProductPage({ params }: PageProps<"/[store]/[product]">) {
+export default function ProductPage({ params }: PageProps<"/creator/[store]/[product]">) {
   return (
     <StorefrontShell>
       <Suspense fallback={<ProductSkeleton />}>
@@ -45,7 +44,7 @@ export default function ProductPage({ params }: PageProps<"/[store]/[product]">)
   );
 }
 
-async function Product({ params }: Pick<PageProps<"/[store]/[product]">, "params">) {
+async function Product({ params }: Pick<PageProps<"/creator/[store]/[product]">, "params">) {
   const { store: s, product: p } = await params;
   const data = await getStorefrontProduct(s, p);
   if (!data) notFound();
@@ -57,7 +56,7 @@ async function Product({ params }: Pick<PageProps<"/[store]/[product]">, "params
     <>
       <nav aria-label="Breadcrumb" className="animate-rise">
         <Link
-          href={`/${store.slug}`}
+          href={storePath(store.slug)}
           className="inline-flex items-center gap-2.5 rounded-full bg-frost/70 py-1 pl-1 pr-4 text-sm font-semibold text-navy backdrop-blur transition-colors hover:bg-frost"
         >
           <StoreMark store={store} size="sm" />
@@ -123,7 +122,7 @@ async function Product({ params }: Pick<PageProps<"/[store]/[product]">, "params
         <section className="mt-16 sm:mt-20">
           <div className="flex items-end justify-between gap-4">
             <h2 className="font-display text-3xl font-medium">More from {store.name}</h2>
-            <Link href={`/${store.slug}`} className="shrink-0 text-sm font-semibold text-harbour hover:text-navy">
+            <Link href={storePath(store.slug)} className="shrink-0 text-sm font-semibold text-harbour hover:text-navy">
               See all →
             </Link>
           </div>

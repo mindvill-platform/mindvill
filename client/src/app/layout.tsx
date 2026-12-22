@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Fraunces, Instrument_Sans } from "next/font/google";
 import "./globals.css";
+import { brand } from "@/lib/brand";
 
 const sans = Instrument_Sans({
   variable: "--font-ui",
@@ -16,10 +17,11 @@ const display = Fraunces({
 
 export const metadata: Metadata = {
   title: {
-    default: "Mindvill: sell digital products, get paid fast",
-    template: "%s · Mindvill",
+    default: `${brand.name}: ${brand.tagline.toLowerCase()}`,
+    template: `%s · ${brand.name}`,
   },
-  description: "Sell ebooks, courses, templates and more to buyers across Africa. Get paid straight to your bank account.",
+  description:
+    "Sell ebooks, templates, guides, music, presets and more to buyers across Africa. Get paid straight to your bank account.",
 };
 
 export const viewport: Viewport = {

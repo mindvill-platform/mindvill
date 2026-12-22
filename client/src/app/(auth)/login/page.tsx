@@ -4,6 +4,7 @@ import type { Metadata } from "next";
 import { LoginForm } from "./login-form";
 import { GoogleButton, Divider } from "@/components/auth/google-button";
 import { safeNext } from "@/lib/redirect";
+import { brand } from "@/lib/brand";
 
 export const metadata: Metadata = { title: "Log in" };
 
@@ -25,7 +26,7 @@ export default function LoginPage({ searchParams }: PageProps<"/login">) {
         </Suspense>
       </div>
       <p className="mt-6 text-center text-sm text-neutral-600">
-        New to Mindvill?{" "}
+        New to {brand.name}?{" "}
         <Link href="/signup" className="font-semibold text-brand hover:underline">
           Create an account
         </Link>

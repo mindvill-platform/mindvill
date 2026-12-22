@@ -15,8 +15,8 @@ export function slugify(input: string): string {
     .replace(/-+$/g, "");
 }
 
-/** What the public store link looks like, e.g. "mindvill.com/ada-books" */
+/** What the public store link looks like, e.g. "mindvill.com/creator/ada-books" */
 export function storeLink(slug: string): string {
   const site = process.env.NEXT_PUBLIC_SITE_URL ?? "https://mindvill.com";
-  return `${new URL(site).host}/${slug || "your-store"}`;
+  return `${new URL(site).host}/creator/${slug || "your-store"}`;
 }

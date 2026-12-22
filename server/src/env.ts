@@ -33,10 +33,13 @@ export const env = {
   siteUrl: (process.env.SITE_URL || (process.env.CLIENT_URL ?? "http://localhost:3000").split(",")[0]!)
     .trim()
     .replace(/\/+$/, ""),
+  // Brand values (Addendum A §2): configuration, not code, so they can change without a release.
+  brandName: process.env.BRAND_NAME || "Mindvill",
+  supportEmail: process.env.SUPPORT_EMAIL || "support@mindvill.com",
   // Emails (receipts) go through Resend. Without a key, emails are logged instead of sent,
   // and sellers share the download link themselves (WhatsApp, copy link).
   resendApiKey: process.env.RESEND_API_KEY || undefined,
-  emailFrom: process.env.EMAIL_FROM || "Mindvill <receipts@mindvill.com>",
+  emailFrom: process.env.EMAIL_FROM || `${process.env.BRAND_NAME || "Mindvill"} <receipts@mindvill.com>`,
   // Downloads allowed per order in 24 hours, so a leaked link can't be shared widely.
   maxDownloadsPerDay: Number(process.env.MAX_DOWNLOADS_PER_DAY ?? 30),
   // Largest product file in MB. Supabase's Free plan caps uploads at 50 MB.

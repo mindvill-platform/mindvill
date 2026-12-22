@@ -6,7 +6,7 @@ import { env } from "../env.js";
 import { HttpError } from "../lib/errors.js";
 import { escapeHtml, formatNaira, sendEmail } from "../lib/email.js";
 
-/** 32 random bytes: the secret in mindvill.com/download/<token>. */
+/** 32 random bytes: the secret in <site>/download/<token>. */
 export function newAccessToken() {
   return randomBytes(32).toString("base64url");
 }
@@ -77,6 +77,9 @@ export async function sendDeliveryEmail(orderId: string) {
     `Sign up or log in at ${env.siteUrl}/library with ${order.buyerEmail} to see all your purchases in one place.`,
     "",
     `Questions about the product? Reply to this email to reach ${store.name}.`,
+    `Problem with your download? Email ${env.supportEmail}.`,
+    "",
+    `Sold through ${env.brandName}.`,
   ].join("\n");
   const html = `<!doctype html><html><body style="margin:0;background:#eef4fb;font-family:Arial,Helvetica,sans-serif;color:#0c2444">
 <div style="max-width:520px;margin:0 auto;padding:32px 20px">
@@ -87,7 +90,9 @@ export async function sendDeliveryEmail(orderId: string) {
   <a href="${link}" style="display:inline-block;background:#315cff;color:#fff;text-decoration:none;font-weight:bold;padding:14px 24px;border-radius:999px">Download now</a>
   <p style="font-size:14px;line-height:1.5;color:#4a6585;margin:24px 0 0">Keep this email: the link is yours and works on any phone or laptop.
   Log in at <a href="${env.siteUrl}/library" style="color:#315cff">${escapeHtml(env.siteUrl.replace(/^https?:\/\//, ""))}/library</a> with ${escapeHtml(order.buyerEmail)} to see all your purchases.</p>
-  <p style="font-size:14px;line-height:1.5;color:#4a6585;margin:16px 0 0">Questions about the product? Reply to this email to reach ${escapeHtml(store.name)}.</p>
+  <p style="font-size:14px;line-height:1.5;color:#4a6585;margin:16px 0 0">Questions about the product? Reply to this email to reach ${escapeHtml(store.name)}.
+  Problem with your download? Email <a href="mailto:${escapeHtml(env.supportEmail)}" style="color:#315cff">${escapeHtml(env.supportEmail)}</a>.</p>
+  <p style="font-size:12px;color:#4a6585;margin:24px 0 0">Sold through ${escapeHtml(env.brandName)}</p>
 </div></body></html>`;
 
   return sendEmail({

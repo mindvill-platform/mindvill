@@ -1,4 +1,4 @@
-// Store links: mindvill.com/<slug>
+// Store links: mindvill.com/creator/<slug> (old mindvill.com/<slug> links redirect there)
 
 export const SLUG_MIN = 3;
 export const SLUG_MAX = 30;
@@ -12,7 +12,7 @@ const RESERVED = new Set([
   "pay", "payment", "payments", "payout", "payouts", "pricing", "privacy", "products", "profile",
   "refund", "refunds", "register", "reset-password", "search", "security", "sell", "settings",
   "signin", "signup", "staff", "status", "store", "stores", "support", "team", "terms", "www",
-  "check-email", "paystack", "flutterwave",
+  "check-email", "paystack", "flutterwave", "creator", "creators", "monnify",
 ]);
 
 /** Turns a store name into a suggested slug: "Ada's Books & Co" → "adas-books-co" */
