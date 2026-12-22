@@ -6,7 +6,7 @@ import { apiFetch, ApiError, type ProductDetail } from "@/lib/api";
 import { getCurrentUser } from "@/lib/auth";
 import { koboToInput } from "@/lib/money";
 import { getMyStore } from "@/lib/data";
-import { siteUrl } from "@/lib/site";
+import { productUrl } from "@/lib/site";
 import { Alert } from "@/components/ui/alert";
 import { ProductForm } from "../product-form";
 import { updateProductAction } from "../actions";
@@ -47,7 +47,7 @@ async function ProductEditor({ params, searchParams }: PageProps<"/dashboard/pro
   }
 
   const store = product.status === "published" ? await getMyStore().catch(() => null) : null;
-  const liveUrl = store ? `${siteUrl()}/${store.slug}/${product.slug}` : null;
+  const liveUrl = store ? productUrl(store.slug, product.slug) : null;
 
   return (
     <div className="mt-3 space-y-6">

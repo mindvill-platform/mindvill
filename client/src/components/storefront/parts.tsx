@@ -2,6 +2,8 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import type { PublicProduct, PublicStore } from "@/lib/storefront";
 import { formatNaira } from "@/lib/money";
+import { brand } from "@/lib/brand";
+import { productPath } from "@/lib/site";
 
 export function StorefrontShell({ children }: { children: ReactNode }) {
   return (
@@ -12,11 +14,11 @@ export function StorefrontShell({ children }: { children: ReactNode }) {
           <p>
             Powered by{" "}
             <Link href="/" className="font-display font-semibold text-navy">
-              Mindvill
+              {brand.name}
             </Link>
           </p>
           <Link href="/signup" className="font-semibold text-harbour hover:text-navy">
-            Sell your own ebooks, courses & templates →
+            Start your own digital business →
           </Link>
         </div>
       </footer>
@@ -82,7 +84,7 @@ export function Cover({
 export function ProductCard({ storeSlug, product }: { storeSlug: string; product: PublicProduct }) {
   return (
     <Link
-      href={`/${storeSlug}/${product.slug}`}
+      href={productPath(storeSlug, product.slug)}
       className="group block overflow-hidden rounded-3xl border border-ice bg-frost shadow-[0_20px_40px_-32px_rgba(12,36,68,0.6)] transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_28px_50px_-30px_rgba(12,36,68,0.75)]"
     >
       <div className="overflow-hidden">

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { StorefrontShell } from "@/components/storefront/parts";
+import { brand } from "@/lib/brand";
 
 export default function StoreNotFound() {
   return (
@@ -11,7 +12,7 @@ export default function StoreNotFound() {
           The link may have a typo, or the seller may have changed or removed it. Ask whoever sent it to you for the latest link.
         </p>
         <Link href="/" className="mt-6 inline-flex h-11 items-center rounded-full bg-navy px-5 text-sm font-semibold text-frost hover:bg-navy-soft">
-          Go to Mindvill
+          Go to {brand.name}
         </Link>
       </section>
     </StorefrontShell>

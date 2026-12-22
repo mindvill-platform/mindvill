@@ -40,7 +40,7 @@ export const stores = pgTable("stores", {
   id: uuid("id").primaryKey().defaultRandom(),
   ownerId: uuid("owner_id").notNull().references(() => profiles.id, { onDelete: "cascade" }),
   name: text("name").notNull(),
-  slug: text("slug").notNull().unique(), // mindvill.com/<slug>
+  slug: text("slug").notNull().unique(), // mindvill.com/creator/<slug>
   bio: text("bio"),
   logoUrl: text("logo_url"),
   currency: text("currency").default("NGN").notNull(),

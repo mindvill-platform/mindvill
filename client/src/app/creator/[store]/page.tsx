@@ -5,8 +5,9 @@ import { getStorefront, summary } from "@/lib/storefront";
 import { storeUrl } from "@/lib/site";
 import { ProductCard, StoreMark, StorefrontShell } from "@/components/storefront/parts";
 import { ShareButton } from "@/components/storefront/share-button";
+import { brand } from "@/lib/brand";
 
-export async function generateMetadata({ params }: PageProps<"/[store]">): Promise<Metadata> {
+export async function generateMetadata({ params }: PageProps<"/creator/[store]">): Promise<Metadata> {
   const { store: slug } = await params;
   const data = await getStorefront(slug);
   // Crawlers (WhatsApp, Google…) wait for metadata, so this gives them a real 404 status.
@@ -14,18 +15,18 @@ export async function generateMetadata({ params }: PageProps<"/[store]">): Promi
   if (!data) notFound();
   const { store, products } = data;
   const description =
-    summary(store.bio) ?? `${products.length} ${products.length === 1 ? "product" : "products"} from ${store.name} on Mindvill.`;
+    summary(store.bio) ?? `${products.length} ${products.length === 1 ? "product" : "products"} from ${store.name} on ${brand.name}.`;
   const image = products.find((p) => p.coverImageUrl)?.coverImageUrl;
   return {
-    title: { absolute: `${store.name} · Mindvill` },
+    title: { absolute: `${store.name} · ${brand.name}` },
     description,
     alternates: { canonical: storeUrl(store.slug) },
-    openGraph: { title: store.name, description, url: storeUrl(store.slug), siteName: "Mindvill", ...(image ? { images: [image] } : {}) },
+    openGraph: { title: store.name, description, url: storeUrl(store.slug), siteName: brand.name, ...(image ? { images: [image] } : {}) },
     twitter: { card: image ? "summary_large_image" : "summary", title: store.name, description },
   };
 }
 
-export default function StorePage({ params }: PageProps<"/[store]">) {
+export default function StorePage({ params }: PageProps<"/creator/[store]">) {
   return (
     <StorefrontShell>
       <Suspense fallback={<StoreSkeleton />}>
@@ -35,7 +36,7 @@ export default function StorePage({ params }: PageProps<"/[store]">) {
   );
 }
 
-async function Store({ params }: Pick<PageProps<"/[store]">, "params">) {
+async function Store({ params }: Pick<PageProps<"/creator/[store]">, "params">) {
   const { store: slug } = await params;
   const data = await getStorefront(slug);
   if (!data) notFound();

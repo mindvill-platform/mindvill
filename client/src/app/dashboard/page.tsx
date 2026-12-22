@@ -5,7 +5,7 @@ import { ApiError, type ProductSummary } from "@/lib/api";
 import { getCurrentUser } from "@/lib/auth";
 import { getMyProducts, getMyStore, getProfile } from "@/lib/data";
 import { greeting, lagosDate, tipOfTheDay } from "@/lib/lagos";
-import { STORE_PAGES_LIVE, storeUrl } from "@/lib/site";
+import { STORE_PAGES_LIVE, siteUrl, storeUrl } from "@/lib/site";
 import { Alert } from "@/components/ui/alert";
 import { Amount, HideAmountsToggle } from "@/components/dashboard/amounts";
 import { SetupSteps, buildSteps } from "@/components/dashboard/setup-steps";
@@ -102,7 +102,7 @@ async function Home({ searchParams }: Pick<PageProps<"/dashboard">, "searchParam
             ) : (
               <section className="flex h-full flex-col justify-center rounded-[1.75rem] border border-dashed border-sand bg-paper/60 p-7">
                 <p className="text-[0.7rem] font-semibold uppercase tracking-[0.2em] text-dust">Your store link</p>
-                <p className="font-display mt-3 text-2xl font-medium leading-tight">mindvill.com/<span className="text-dust">your-store</span></p>
+                <p className="font-display mt-3 text-2xl font-medium leading-tight">{new URL(siteUrl()).host}/creator/<span className="text-dust">your-store</span></p>
                 <p className="mt-2 text-sm text-dust">Create your store to claim a link. Short links are easier to say out loud and type into a bio.</p>
               </section>
             )}

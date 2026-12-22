@@ -5,11 +5,12 @@ import { getCurrentUser } from "@/lib/auth";
 import { getMyStore, getProfile, initials } from "@/lib/data";
 import { ActiveSidebarNav, ActiveTabBar, SidebarNav, TabBar } from "@/components/dashboard/nav";
 import { DownloadIcon, LogoutIcon } from "@/components/dashboard/icons";
+import { brand } from "@/lib/brand";
 
 function Wordmark() {
   return (
     <Link href="/dashboard" className="font-display text-[1.65rem] font-semibold leading-none tracking-tight text-forest">
-      Mindvill<span className="text-accent">.</span>
+      {brand.name}<span className="text-accent">.</span>
     </Link>
   );
 }

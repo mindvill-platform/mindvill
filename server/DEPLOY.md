@@ -25,6 +25,8 @@ Locally nothing changes: `npm run dev` still starts a normal server on `PORT`.
 | `SITE_URL` | Optional. Where buyers' download links point, e.g. `https://mindvill.com`. Defaults to the first `CLIENT_URL` |
 | `RESEND_API_KEY` | Optional. Sends buyers their download email through Resend. Without it, emails are logged and sellers share links on WhatsApp |
 | `EMAIL_FROM` | With Resend: a sender on a verified domain, e.g. `Mindvill <receipts@mindvill.com>` |
+| `BRAND_NAME` | Optional. Brand name in emails. Default `Mindvill` |
+| `SUPPORT_EMAIL` | Optional. Support address shown in buyer emails. Default `support@mindvill.com` |
 | `MAX_DOWNLOADS_PER_DAY` | Optional, default 30 per order |
 
 Leave out `PORT` and `DIRECT_URL`: Vercel picks the port, and migrations still run locally.

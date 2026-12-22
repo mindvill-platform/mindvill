@@ -1,4 +1,5 @@
 import "server-only";
+import { brand } from "@/lib/brand";
 import { createClient } from "./supabase/server";
 
 export class ApiError extends Error {
@@ -40,7 +41,7 @@ export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise
     res = await fetch(`${apiUrl()}${path}`, { ...init, headers, cache: "no-store" });
   } catch (error) {
     console.error(`[api] Couldn't reach ${path}:`, error);
-    throw new ApiError(503, "api_unreachable", "We couldn't reach the Mindvill server");
+    throw new ApiError(503, "api_unreachable", `We couldn't reach the ${brand.name} server`);
   }
 
   const body = await res.json().catch(() => null);
@@ -51,7 +52,7 @@ export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise
       `[api] ${path} returned ${res.status} ${res.headers.get("content-type") ?? "no content type"} ` +
         `from ${res.url}, not JSON. Check NEXT_PUBLIC_API_URL and the API project's Deployment Protection.`,
     );
-    throw new ApiError(502, "api_bad_response", "The Mindvill server sent an unexpected reply");
+    throw new ApiError(502, "api_bad_response", `The ${brand.name} server sent an unexpected reply`);
   }
   if (!res.ok) {
     console.error(`[api] ${path} failed with ${res.status} from ${res.url}:`, body?.error?.message ?? body);
