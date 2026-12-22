@@ -45,6 +45,15 @@ async function OverviewData() {
         <Stat label="Paid orders" value={data.orders.paid} href="/admin/sales" note={`${formatNaira(data.orders.paidAmount)} recorded`} />
       </div>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-4">
+        <Stat label="Open tickets" value={data.support.unresolved} href="/admin/support" />
+        <Stat
+          label="Past the response target"
+          value={data.support.overdue}
+          href="/admin/support?overdue=1"
+          note={data.support.overduePayout ? `${data.support.overduePayout} about payouts` : undefined}
+        />
+      </div>
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-4">
         <Stat label="Stores on hold" value={data.stores.held} href="/admin/stores?held=1" />
         <Stat label="Products taken down" value={data.products.blocked} href="/admin/products?blocked=1" />
         <Stat label="Sales on hold" value={data.orders.held} href="/admin/sales?held=1" />

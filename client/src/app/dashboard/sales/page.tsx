@@ -137,7 +137,10 @@ function OrderRow({ order }: { order: Order }) {
       </div>
       {order.heldAt && (
         <p className="mt-2 rounded-xl bg-clay/10 px-3 py-2 text-sm text-clay">
-          On hold by the {brand.name} team: “{order.holdReason}”. Questions? Email {brand.supportEmail}.
+          On hold by the {brand.name} team: “{order.holdReason}”.{" "}
+          <Link href={`/dashboard/support/new?order=${order.id}`} className="font-semibold underline">
+            Ask about it
+          </Link>
         </p>
       )}
       <div className="mt-3">

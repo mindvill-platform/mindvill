@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ComponentType, SVGProps } from "react";
-import { BoxIcon, ChartIcon, DotsIcon, HomeIcon, StoreIcon, WalletIcon } from "./icons";
+import { BoxIcon, ChartIcon, ChatIcon, DotsIcon, HomeIcon, StoreIcon, WalletIcon } from "./icons";
 
 type Item = { href: string; label: string; icon: ComponentType<SVGProps<SVGSVGElement>>; exact?: boolean };
 
@@ -12,15 +12,16 @@ const PRODUCTS: Item = { href: "/dashboard/products", label: "Products", icon: B
 const SALES: Item = { href: "/dashboard/sales", label: "Sales", icon: ChartIcon };
 const PAYOUTS: Item = { href: "/dashboard/payouts", label: "Payouts", icon: WalletIcon };
 const STORE: Item = { href: "/dashboard/store", label: "Store settings", icon: StoreIcon };
+const SUPPORT: Item = { href: "/dashboard/support", label: "Support", icon: ChatIcon };
 const MORE: Item = { href: "/dashboard/more", label: "More", icon: DotsIcon };
 
-const SIDEBAR = [HOME, PRODUCTS, SALES, PAYOUTS, STORE];
+const SIDEBAR = [HOME, PRODUCTS, SALES, PAYOUTS, STORE, SUPPORT];
 const TABS = [HOME, PRODUCTS, SALES, PAYOUTS, MORE];
 
 function isActive(item: Item, path: string | null) {
   if (!path) return false;
   if (item.exact) return path === item.href;
-  if (item === MORE) return path.startsWith(MORE.href) || path.startsWith(STORE.href);
+  if (item === MORE) return path.startsWith(MORE.href) || path.startsWith(STORE.href) || path.startsWith(SUPPORT.href);
   return path === item.href || path.startsWith(item.href + "/");
 }
 
