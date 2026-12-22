@@ -163,3 +163,41 @@ export type LibraryPurchase = {
   product: { title: string; coverImageUrl: string | null };
   store: { name: string; slug: string };
 };
+
+export type TicketStatus = "open" | "in_progress" | "awaiting_creator" | "resolved";
+export type TicketTopic = "payout" | "sale" | "product" | "account" | "other";
+export type TicketSummary = {
+  id: string;
+  number: number;
+  subject: string;
+  topic: TicketTopic;
+  status: TicketStatus;
+  createdAt: string;
+  lastMessageAt: string;
+};
+export type TicketMessage = {
+  id: string;
+  author: "creator" | "support";
+  /** null on support replies shown to creators */
+  authorEmail: string | null;
+  body: string;
+  createdAt: string;
+};
+export type TicketSale = {
+  id: string;
+  buyerEmail: string;
+  buyerName: string | null;
+  amount: number;
+  status: OrderStatus;
+  source: "checkout" | "manual";
+  paidAt: string | null;
+  createdAt: string;
+  heldAt: string | null;
+  holdReason: string | null;
+  productTitle: string;
+};
+export type TicketDetail = {
+  ticket: TicketSummary & { orderId: string | null; firstResponseAt: string | null; resolvedAt: string | null; rating: number | null };
+  messages: TicketMessage[];
+  sale: TicketSale | null;
+};

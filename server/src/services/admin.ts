@@ -8,6 +8,7 @@ import { orders, platformSettings, products, profiles, stores } from "../db/sche
 import { HttpError } from "../lib/errors.js";
 import { listAudit, recordAudit, type Actor } from "./audit.js";
 import { clearSettingsCache, settingDef, settingProblem } from "./settings.js";
+import { supportMetrics } from "./support.js";
 
 const PAGE = 100;
 
@@ -46,6 +47,7 @@ export async function overview() {
     stores: storeCounts ?? { total: 0, held: 0, newThisWeek: 0 },
     products: productCounts ?? { total: 0, published: 0, blocked: 0 },
     orders: orderCounts ?? { paid: 0, paidAmount: 0, held: 0 },
+    support: (await supportMetrics()).queue,
     recentActions: await listAudit({ limit: 8 }),
   };
 }

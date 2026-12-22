@@ -1,6 +1,8 @@
 import "server-only";
 import { notFound } from "next/navigation";
-import { apiFetch, ApiError, type OrderStatus, type ProductStatus } from "./api";
+import {
+  apiFetch, ApiError, type OrderStatus, type ProductStatus, type TicketMessage, type TicketSale, type TicketStatus, type TicketTopic,
+} from "./api";
 
 // The admin API answers 404 to anyone who isn't an admin, so a non-admin sees the normal
 // "page not found" and the admin panel isn't advertised.
@@ -29,6 +31,7 @@ export type Overview = {
   stores: { total: number; held: number; newThisWeek: number };
   products: { total: number; published: number; blocked: number };
   orders: { paid: number; paidAmount: number; held: number };
+  support: { unresolved: number; overdue: number; overduePayout: number };
   recentActions: AuditEntry[];
 };
 
@@ -116,3 +119,43 @@ export const adminDate = new Intl.DateTimeFormat("en-GB", {
   hour: "2-digit",
   minute: "2-digit",
 });
+
+export type QueueTicket = {
+  id: string;
+  number: number;
+  subject: string;
+  topic: TicketTopic;
+  status: TicketStatus;
+  createdAt: string;
+  lastMessageAt: string;
+  firstResponseAt: string | null;
+  resolvedAt: string | null;
+  rating: number | null;
+  orderId: string | null;
+  creatorEmail: string;
+  creatorName: string | null;
+  storeId: string | null;
+  storeName: string | null;
+  overdue: boolean;
+};
+
+export type SupportTicketDetail = {
+  ticket: QueueTicket & { creatorId: string; ratedAt: string | null; storeSlug: string | null };
+  messages: TicketMessage[];
+  sale: TicketSale | null;
+  otherTickets: { id: string; number: number; subject: string; status: TicketStatus }[];
+};
+
+export type SupportMetrics = {
+  targetHours: number;
+  last30Days: {
+    created: number;
+    answered: number;
+    withinTarget: number;
+    medianFirstResponseMin: number | null;
+    medianResolutionMin: number | null;
+    averageRating: number | null;
+    ratings: number;
+  };
+  queue: { unresolved: number; overdue: number; overduePayout: number };
+};

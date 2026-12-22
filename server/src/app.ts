@@ -8,6 +8,7 @@ import { storefrontRouter } from "./routes/storefront.js";
 import { ordersRouter } from "./routes/orders.js";
 import { deliveryRouter, libraryRouter } from "./routes/delivery.js";
 import { adminRouter } from "./routes/admin.js";
+import { supportRouter } from "./routes/support.js";
 import { errorHandler, notFound } from "./middleware/error.js";
 
 export const app = express();
@@ -33,6 +34,7 @@ app.use("/orders", ordersRouter);
 app.use("/delivery", deliveryRouter);
 app.use("/library", libraryRouter);
 app.use("/admin", adminRouter);
+app.use("/support", supportRouter);
 
 app.use(notFound);
 app.use(errorHandler);

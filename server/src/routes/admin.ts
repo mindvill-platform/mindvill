@@ -5,6 +5,7 @@ import { getAdmin, requireAdmin } from "../middleware/admin.js";
 import { HttpError } from "../lib/errors.js";
 import { listAudit } from "../services/audit.js";
 import { listSettings } from "../services/settings.js";
+import { getTicketForSupport, listQueue, setTicketStatus, supportMetrics, supportReply } from "../services/support.js";
 import {
   blockProduct, getStoreDetail, holdOrder, holdStore, listOrders, listProducts, listStores, overview,
   releaseOrder, releaseStore, unblockProduct, updateSetting,
@@ -90,6 +91,37 @@ adminRouter.put("/settings/:key", async (req, res) => {
   const body = reasonBody.extend({ value: z.union([z.number(), z.string()]) }).parse(req.body ?? {});
   await updateSetting(getAdmin(req), String(req.params.key), body.value, body.reason);
   res.json({ settings: await listSettings() });
+});
+
+// ---------- Support tickets ----------
+const ticketStatus = z.enum(["open", "in_progress", "awaiting_creator", "resolved"]);
+
+adminRouter.get("/tickets", async (req, res) => {
+  const q = z
+    .object({
+      status: z.union([ticketStatus, z.enum(["unresolved", "all"])]).optional(),
+      q: z.string().trim().max(100).optional().transform((v) => v || undefined),
+      overdue: z.enum(["1", "true"]).optional().transform((v) => (v ? true : undefined)),
+    })
+    .parse(req.query);
+  res.json(await listQueue(q));
+});
+adminRouter.get("/tickets/metrics", async (_req, res) => {
+  res.json(await supportMetrics());
+});
+adminRouter.get("/tickets/:id", async (req, res) => {
+  res.json(await getTicketForSupport(idParam(req.params.id, "Ticket")));
+});
+adminRouter.post("/tickets/:id/messages", async (req, res) => {
+  const body = z
+    .object({ body: z.string().trim().min(2, "Write a reply").max(5000, "Use 5,000 characters or fewer"), status: z.enum(["in_progress", "awaiting_creator", "resolved"]).default("awaiting_creator") })
+    .parse(req.body ?? {});
+  res.json(await supportReply(getAdmin(req), idParam(req.params.id, "Ticket"), body.body, body.status));
+});
+adminRouter.post("/tickets/:id/status", async (req, res) => {
+  const { status } = z.object({ status: ticketStatus }).parse(req.body ?? {});
+  await setTicketStatus(idParam(req.params.id, "Ticket"), status);
+  res.json(await getTicketForSupport(idParam(req.params.id, "Ticket")));
 });
 
 // ---------- Audit log ----------

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { getCurrentUser } from "@/lib/auth";
 import { brand } from "@/lib/brand";
 import { getMyStore } from "@/lib/data";
@@ -13,7 +14,11 @@ export async function HoldBanner() {
       <p className="mt-1">“{store.holdReason}”</p>
       <p className="mt-2 text-sm text-dust">
         While it&apos;s on hold, your store page is hidden and new sales are paused. Buyers who already paid can still download.
-        Questions? Email{" "}
+        Questions?{" "}
+        <Link href="/dashboard/support/new" className="font-semibold text-accent hover:text-accent-dark">
+          Open a support ticket
+        </Link>{" "}
+        or email{" "}
         <a href={`mailto:${brand.supportEmail}`} className="font-semibold text-accent hover:text-accent-dark">
           {brand.supportEmail}
         </a>

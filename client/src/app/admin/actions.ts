@@ -84,3 +84,35 @@ export async function updateSettingAction(_prev: SettingState, formData: FormDat
   refresh();
   return { ok: true };
 }
+
+export type SupportReplyState = { error?: string; sent?: number; emailSent?: boolean };
+
+const replyStatus = z.enum(["in_progress", "awaiting_creator", "resolved"]);
+
+export async function supportReplyAction(id: string, prev: SupportReplyState, formData: FormData): Promise<SupportReplyState> {
+  await getCurrentUser();
+  const body = String(formData.get("body") ?? "");
+  const status = replyStatus.safeParse(formData.get("status"));
+  try {
+    const result = await apiFetch<{ emailSent: boolean }>(`/admin/tickets/${z.uuid().parse(id)}/messages`, {
+      method: "POST",
+      body: JSON.stringify({ body, status: status.success ? status.data : "awaiting_creator" }),
+    });
+    refresh();
+    return { sent: (prev.sent ?? 0) + 1, emailSent: result.emailSent };
+  } catch (error) {
+    const result = failure(error);
+    return { error: result.ok ? undefined : result.error };
+  }
+}
+
+export async function ticketStatusAction(id: string, status: "open" | "in_progress" | "awaiting_creator" | "resolved"): Promise<AdminActionResult> {
+  await getCurrentUser();
+  try {
+    await apiFetch(`/admin/tickets/${z.uuid().parse(id)}/status`, { method: "POST", body: JSON.stringify({ status }) });
+  } catch (error) {
+    return failure(error);
+  }
+  refresh();
+  return { ok: true };
+}

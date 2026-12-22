@@ -16,6 +16,10 @@ export const orderStatus = pgEnum("order_status", ["pending", "paid", "refunded"
 export const orderSource = pgEnum("order_source", ["checkout", "manual"]);
 // admin: can open the admin panel. Granted only with `npm run admin:grant` (never through the API).
 export const platformRole = pgEnum("platform_role", ["user", "admin"]);
+// Support tickets (Addendum A §9). awaiting_creator: support replied and is waiting on the creator.
+export const ticketStatus = pgEnum("ticket_status", ["open", "in_progress", "awaiting_creator", "resolved"]);
+export const ticketTopic = pgEnum("ticket_topic", ["payout", "sale", "product", "account", "other"]);
+export const ticketAuthor = pgEnum("ticket_author", ["creator", "support"]);
 
 // ---------- Shared columns ----------
 const timestamps = {
@@ -153,6 +157,39 @@ export const auditLog = pgTable("audit_log", {
   index("audit_log_target_idx").on(t.targetType, t.targetId),
 ]).enableRLS();
 
+// ---------- Support tickets (Addendum A §9 and §14) ----------
+// Timestamps are stored, never typed in: response-time metrics are computed from them.
+export const tickets = pgTable("tickets", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  // What people see and quote: MV-1001
+  number: integer("number").generatedAlwaysAsIdentity({ startWith: 1001 }).notNull().unique(),
+  creatorId: uuid("creator_id").notNull().references(() => profiles.id, { onDelete: "cascade" }),
+  subject: text("subject").notNull(),
+  topic: ticketTopic("topic").notNull(),
+  status: ticketStatus("status").default("open").notNull(),
+  // The sale the ticket is about, if any; support sees it on the ticket
+  orderId: uuid("order_id").references(() => orders.id, { onDelete: "set null" }),
+  firstResponseAt: timestamp("first_response_at", { withTimezone: true }), // first reply from a person on the support team
+  resolvedAt: timestamp("resolved_at", { withTimezone: true }),
+  lastMessageAt: timestamp("last_message_at", { withTimezone: true }).defaultNow().notNull(),
+  rating: integer("rating"), // 1 to 5, asked for once resolved
+  ratedAt: timestamp("rated_at", { withTimezone: true }),
+  ...timestamps,
+}, (t) => [
+  index("tickets_creator_idx").on(t.creatorId, t.lastMessageAt),
+  index("tickets_status_created_idx").on(t.status, t.createdAt),
+]).enableRLS();
+
+export const ticketMessages = pgTable("ticket_messages", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  ticketId: uuid("ticket_id").notNull().references(() => tickets.id, { onDelete: "cascade" }),
+  author: ticketAuthor("author").notNull(),
+  authorId: uuid("author_id").references(() => profiles.id, { onDelete: "set null" }),
+  authorEmail: text("author_email").notNull(), // kept if the account is removed
+  body: text("body").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+}, (t) => [index("ticket_messages_ticket_idx").on(t.ticketId, t.createdAt)]).enableRLS();
+
 // ---------- Relations (for db.query.* with nested results) ----------
 export const profilesRelations = relations(profiles, ({ many }) => ({ stores: many(stores) }));
 export const storesRelations = relations(stores, ({ one, many }) => ({
@@ -175,3 +212,5 @@ export type NewProduct = typeof products.$inferInsert;
 export type ProductFile = typeof productFiles.$inferSelect;
 export type Order = typeof orders.$inferSelect;
 export type AuditEntry = typeof auditLog.$inferSelect;
+export type Ticket = typeof tickets.$inferSelect;
+export type TicketMessage = typeof ticketMessages.$inferSelect;
