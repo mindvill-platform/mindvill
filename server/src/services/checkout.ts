@@ -6,17 +6,17 @@ import { and, count, eq, gt, isNull } from "drizzle-orm";
 import { db } from "../db/index.js";
 import { legalAcceptances, orders, productFiles, products, stores, type Product, type Store } from "../db/schema.js";
 import { env } from "../env.js";
-import { sendEmail } from "../lib/email.js";
+import { alertTeam } from "../lib/alerts.js";
 import { HttpError } from "../lib/errors.js";
 import { feeBreakdown } from "../lib/fees.js";
 import { CHECKOUT_DOCUMENTS, LEGAL_VERSIONS } from "../lib/legal.js";
-import { paystackMode, paystackReady, refundedAmount, startPayment, verifyPayment } from "../lib/paystack.js";
+import { paystackProvider, paystackReady, refundedAmount, startPayment, verifyPayment } from "../lib/paystack.js";
 import { feeTerms } from "./fees.js";
 import { recordPayment, recordRefund } from "./ledger.js";
 import { newAccessToken, sendDeliveryEmail } from "./orders.js";
 import { payoutAccount } from "./payouts.js";
+import { confirmProPayment, syncProRefund } from "./pro.js";
 
-const PROVIDER = paystackMode === "test" ? "paystack-test" : "paystack";
 const MAX_CHECKOUTS_PER_HOUR = 30;
 const MAX_FREE_PER_EMAIL_PER_DAY = 10;
 
@@ -94,7 +94,7 @@ export async function startCheckout(input: CheckoutInput): Promise<{ payUrl: str
         amount: fees.gross, currency: product.currency, source: "checkout", accessToken: newAccessToken(),
         ...(free
           ? { status: "paid" as const, paidAt: new Date() }
-          : { status: "pending" as const, paymentReference: reference, provider: PROVIDER, listPrice: product.price, feePayer: fees.feePayer, feeQuote: quote }),
+          : { status: "pending" as const, paymentReference: reference, provider: paystackProvider, listPrice: product.price, feePayer: fees.feePayer, feeQuote: quote }),
       })
       .returning();
     await tx.insert(legalAcceptances).values(
@@ -112,7 +112,7 @@ export async function startCheckout(input: CheckoutInput): Promise<{ payUrl: str
   }
   const payUrl = await startPayment({
     email: input.email, amount: fees.gross, reference: reference!, callbackUrl: `${env.siteUrl}/checkout/complete`,
-    subaccount: account!.subaccountCode, platformFee: fees.platformFee, orderId: order.id,
+    split: { subaccount: account!.subaccountCode, platformFee: fees.platformFee },
   });
   return { payUrl };
 }
@@ -155,7 +155,7 @@ export async function confirmPayment(reference: string): Promise<PaymentState> {
 
   const paidAt = tx.paid_at ? new Date(tx.paid_at) : new Date();
   const result = await recordPayment({
-    orderId: order.id, provider: order.provider ?? PROVIDER, reference, gross: tx.amount, providerFee: tx.fees, paidAt,
+    orderId: order.id, provider: order.provider ?? paystackProvider, reference, gross: tx.amount, providerFee: tx.fees, paidAt,
     expectedSettlementAt: nextWorkingDay(paidAt),
   });
   if (result.posted) {
@@ -185,12 +185,6 @@ async function syncRefund(reference: string) {
   await recordRefund({ orderId: order.id, reference, refundedAt: new Date(), kind: "refund", reason: "Refunded in Paystack" });
 }
 
-/** Something a person has to look at: in the server log, and by email to the support address. */
-async function alertTeam(subject: string, text: string) {
-  console.error(`[checkout] ${subject}: ${text}`);
-  await sendEmail({ to: env.supportEmail, subject: `[Payments] ${subject}`, text, html: `<p>${text.replace(/[<>&]/g, "")}</p>` });
-}
-
 type WebhookEvent = { event?: unknown; data?: Record<string, unknown> | null };
 
 /** Acts on a webhook whose signature has been checked. It only tells us which payment to look at. */
@@ -199,10 +193,12 @@ export async function handleWebhook(body: WebhookEvent) {
   const data = body?.data ?? {};
   const nested = (data.transaction ?? {}) as { reference?: unknown };
   const reference = [data.transaction_reference, nested.reference, data.reference].find((r): r is string => typeof r === "string");
-  if (!reference?.startsWith("mv-")) return;
+  // mv-: a product sale. pro-: a creator paying for Pro.
+  const pro = reference?.startsWith("pro-");
+  if (!reference || !(pro || reference.startsWith("mv-"))) return;
   try {
-    if (event === "charge.success") await confirmPayment(reference);
-    else if (event === "refund.processed") await syncRefund(reference);
+    if (event === "charge.success") await (pro ? confirmProPayment(reference) : confirmPayment(reference));
+    else if (event === "refund.processed") await (pro ? syncProRefund(reference) : syncRefund(reference));
     else if (event === "charge.dispute.create") await alertTeam(`Dispute opened on ${reference}`, "A customer disputed this payment. Answer it in the Paystack dashboard before its deadline.");
   } catch (error) {
     // Our own refusals (a wrong amount, say) won't get better by retrying: alert and accept.

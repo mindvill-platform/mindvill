@@ -71,6 +71,13 @@
       "when": 1798060753804,
       "tag": "0009_paystack_checkout",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1798069655322,
+      "tag": "0010_pro_plan",
+      "breakpoints": true
     }
   ]
 }

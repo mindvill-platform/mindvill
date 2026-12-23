@@ -11,6 +11,9 @@ import { HttpError } from "./errors.js";
 export type PaystackMode = "test" | "live";
 export const paystackMode: PaystackMode = env.paystackSecretKey?.startsWith("sk_test_") ? "test" : "live";
 
+/** Recorded on every payment, so test ones are never mistaken for money. */
+export const paystackProvider = paystackMode === "test" ? "paystack-test" : "paystack";
+
 /**
  * Whether paid checkout is open. A test key on the live site keeps it closed: anyone could
  * "buy" with Paystack's public test cards and download for free.
@@ -103,7 +106,8 @@ export async function saveSubaccount(input: { code: string | null; businessName:
 
 // ---------- Payments ----------
 
-export async function startPayment(p: { email: string; amount: number; reference: string; callbackUrl: string; subaccount: string; platformFee: number; orderId: string }) {
+/** Without a split, the whole payment is Mindvill's own (the Pro plan). */
+export async function startPayment(p: { email: string; amount: number; reference: string; callbackUrl: string; split?: { subaccount: string; platformFee: number } }) {
   const data = await orSay(
     call<{ authorization_url: string }>("/transaction/initialize", {
       method: "POST",
@@ -113,10 +117,7 @@ export async function startPayment(p: { email: string; amount: number; reference
         currency: "NGN",
         reference: p.reference,
         callback_url: p.callbackUrl,
-        subaccount: p.subaccount,
-        transaction_charge: p.platformFee,
-        bearer: "subaccount",
-        metadata: { order_id: p.orderId },
+        ...(p.split ? { subaccount: p.split.subaccount, transaction_charge: p.split.platformFee, bearer: "subaccount" } : {}),
       },
     }),
     "The payment couldn't be started. Please try again, or contact the seller.", "payment_not_started",

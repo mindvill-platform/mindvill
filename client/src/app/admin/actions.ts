@@ -11,6 +11,7 @@ export type AdminActionResult = { ok: true } | { ok: false; error: string };
 const ACTIONS = {
   "store.hold": (id: string) => `/admin/stores/${id}/hold`,
   "store.release": (id: string) => `/admin/stores/${id}/release`,
+  "pro.end": (id: string) => `/admin/stores/${id}/pro/end`,
   "product.block": (id: string) => `/admin/products/${id}/block`,
   "product.unblock": (id: string) => `/admin/products/${id}/unblock`,
   "order.hold": (id: string) => `/admin/orders/${id}/hold`,
@@ -114,6 +115,23 @@ export async function ticketStatusAction(id: string, status: "open" | "in_progre
     await apiFetch(`/admin/tickets/${z.uuid().parse(id)}/status`, { method: "POST", body: JSON.stringify({ status }) });
   } catch (error) {
     return failure(error);
+  }
+  refresh();
+  return { ok: true };
+}
+
+export type GiveProState = { ok?: boolean; error?: string; values?: { days: string; reason: string } };
+
+/** Gives a store's owner free Pro days. */
+export async function giveProAction(storeId: string, _prev: GiveProState, formData: FormData): Promise<GiveProState> {
+  await getCurrentUser();
+  const values = { days: String(formData.get("days") ?? "").trim(), reason: String(formData.get("reason") ?? "").trim() };
+  if (!/^\d{1,3}$/.test(values.days)) return { error: "Enter a number of days", values };
+  try {
+    await apiFetch(`/admin/stores/${z.uuid().parse(storeId)}/pro`, { method: "POST", body: JSON.stringify({ days: Number(values.days), reason: values.reason }) });
+  } catch (error) {
+    const result = failure(error);
+    return { error: result.ok ? undefined : result.error, values };
   }
   refresh();
   return { ok: true };

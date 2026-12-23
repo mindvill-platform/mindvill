@@ -105,6 +105,26 @@ export const SETTINGS = [
     default: 200_000, // ₦2,000
   },
   {
+    key: "pro.ngn.monthly",
+    group: "Pro plan",
+    label: "Pro: price for one month (NGN)",
+    help: "₦0 means one month isn't on sale. Setting a price shows the Pro page to creators. A change applies to new payments only.",
+    kind: "naira",
+    min: 0,
+    max: 100_000_000, // ₦1,000,000 in kobo
+    default: 0,
+  },
+  {
+    key: "pro.ngn.yearly",
+    group: "Pro plan",
+    label: "Pro: price for one year (NGN)",
+    help: "₦0 means one year isn't on sale.",
+    kind: "naira",
+    min: 0,
+    max: 1_000_000_000, // ₦10,000,000 in kobo
+    default: 0,
+  },
+  {
     key: "downloads.maxPerDay",
     group: "Delivery",
     label: "Downloads allowed per order in 24 hours",
