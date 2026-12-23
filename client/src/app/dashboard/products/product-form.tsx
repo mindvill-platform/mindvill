@@ -1,22 +1,27 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import type { ProductFormState } from "./actions";
 import { Field } from "@/components/ui/field";
 import { SubmitButton } from "@/components/ui/button";
 import { Alert } from "@/components/ui/alert";
+import { NetPreview } from "@/components/dashboard/net-preview";
+import type { FeeTerms } from "@/lib/api";
 
 type Props = {
   action: (prev: ProductFormState, formData: FormData) => Promise<ProductFormState>;
   initial?: { title: string; price: string; description: string };
   submitLabel: string;
   pendingLabel: string;
+  /** The store's fee terms, for "You'll get …" under the price */
+  fees?: FeeTerms | null | undefined;
 };
 
-export function ProductForm({ action, initial, submitLabel, pendingLabel }: Props) {
+export function ProductForm({ action, initial, submitLabel, pendingLabel, fees }: Props) {
   const [state, formAction] = useActionState<ProductFormState, FormData>(action, {});
   const values = state.values ?? initial;
   const priceError = state.fieldErrors?.price?.[0];
+  const [price, setPrice] = useState(values?.price ?? "");
 
   return (
     <form action={formAction} className="space-y-5" noValidate>
@@ -45,6 +50,7 @@ export function ProductForm({ action, initial, submitLabel, pendingLabel }: Prop
             inputMode="decimal"
             autoComplete="off"
             defaultValue={values?.price}
+            onChange={(e) => setPrice(e.target.value)}
             placeholder="5,000"
             aria-invalid={Boolean(priceError) || undefined}
             aria-describedby="price-help"
@@ -56,6 +62,7 @@ export function ProductForm({ action, initial, submitLabel, pendingLabel }: Prop
         <p id="price-help" className={`text-xs ${priceError ? "text-red-600" : "text-neutral-500"}`}>
           {priceError ?? "In naira. Minimum ₦100, or 0 to give it away free."}
         </p>
+        {fees && !priceError && <NetPreview price={price} terms={fees} />}
       </div>
 
       <div className="space-y-1.5">

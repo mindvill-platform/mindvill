@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { getCurrentUser } from "@/lib/auth";
 import { adminFetch, type Overview } from "@/lib/admin";
-import { formatNaira } from "@/lib/money";
+import { formatAmount, formatNaira } from "@/lib/money";
 import { AuditList, Card, PageTitle, Skeleton } from "./parts";
 
 export default function AdminHome() {
@@ -58,6 +58,16 @@ async function OverviewData() {
         <Stat label="Stores on hold" value={data.stores.held} href="/admin/stores?held=1" />
         <Stat label="Products taken down" value={data.products.blocked} href="/admin/products?blocked=1" />
         <Stat label="Sales on hold" value={data.orders.held} href="/admin/sales?held=1" />
+      </div>
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-4">
+        <Stat
+          label="Ledger"
+          value={data.ledger.balanced ? "Balanced" : "Unbalanced"}
+          href="/admin/ledger"
+          note={`${data.ledger.transactions} transactions`}
+        />
+        <Stat label="Creator earnings awaiting settlement" value={formatAmount(data.ledger.awaitingSettlement)} href="/admin/ledger" />
+        <Stat label="Platform fees earned" value={formatAmount(data.ledger.platformFees)} href="/admin/ledger" />
       </div>
       <section>
         <div className="mb-3 flex items-baseline justify-between">

@@ -9,8 +9,13 @@ import { listSettings } from "../services/settings.js";
 import { getTicketForSupport, listQueue, setTicketStatus, supportMetrics, supportReply } from "../services/support.js";
 import {
   blockProduct, getStoreDetail, holdOrder, holdStore, listOrders, listProducts, listStores, overview,
-  releaseOrder, releaseStore, unblockProduct, updateSetting,
+  releaseOrder, releaseStore, setFeeWaiver, unblockProduct, updateSetting,
 } from "../services/admin.js";
+import { journal, storeStatement, trialBalance } from "../services/ledger.js";
+import { statementRange } from "./wallet.js";
+import { db } from "../db/index.js";
+import { stores } from "../db/schema.js";
+import { eq } from "drizzle-orm";
 
 export const adminRouter = Router();
 adminRouter.use((_req, res, next) => {
@@ -54,6 +59,39 @@ adminRouter.post("/stores/:id/hold", async (req, res) => {
 adminRouter.post("/stores/:id/release", async (req, res) => {
   const { reason } = reasonBody.parse(req.body ?? {});
   res.json({ store: await releaseStore(getAdmin(req), idParam(req.params.id, "Store"), reason) });
+});
+
+// Launch fee waiver (Addendum A §3): no platform fee until a date, or until sales reach an amount
+adminRouter.put("/stores/:id/fee-waiver", async (req, res) => {
+  const body = reasonBody
+    .extend({
+      until: z.iso.datetime({ offset: true }).nullable(),
+      limit: z.number().int().min(100, "At least ₦1").max(100_000_000_000, "That's too much").nullable(),
+    })
+    .parse(req.body ?? {});
+  const until = body.until ? new Date(body.until) : null;
+  if (until && until <= new Date()) throw new HttpError(400, "Choose a date in the future", "past_date");
+  res.json({ store: await setFeeWaiver(getAdmin(req), idParam(req.params.id, "Store"), { until, limit: body.limit }, body.reason) });
+});
+
+// Settlement statement for one store (CSV), the same one the creator downloads
+adminRouter.get("/stores/:id/statement", async (req, res) => {
+  const id = idParam(req.params.id, "Store");
+  const [store] = await db.select({ slug: stores.slug }).from(stores).where(eq(stores.id, id));
+  if (!store) throw new HttpError(404, "Store not found", "not_found");
+  const range = statementRange.parse(req.query);
+  res.json({ ...(await storeStatement(id, range.from, range.to)), fileName: `mindvill-statement-${store.slug}-${range.label}.csv` });
+});
+
+// ---------- Ledger ----------
+adminRouter.get("/ledger", async (req, res) => {
+  const q = z
+    .object({ store: z.uuid().optional(), before: z.iso.datetime({ offset: true }).optional() })
+    .parse(req.query);
+  res.json({
+    ...(await trialBalance()),
+    journal: await journal({ storeId: q.store, before: q.before ? new Date(q.before) : undefined, limit: 50 }),
+  });
 });
 
 // ---------- Products ----------

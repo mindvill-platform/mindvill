@@ -1,6 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { refresh } from "next/cache";
 import { apiFetch, ApiError, type Store } from "@/lib/api";
 import { getCurrentUser } from "@/lib/auth";
 
@@ -62,4 +63,22 @@ export async function updateStoreAction(_prev: StoreFormState, formData: FormDat
     return toFormError(error, values);
   }
   return { saved: true, values };
+}
+
+export type FeePayerState = { error?: string; saved?: boolean };
+
+/** Who pays the platform fee on this store's sales (Addendum A §3) */
+export async function setFeePayerAction(_prev: FeePayerState, formData: FormData): Promise<FeePayerState> {
+  await getCurrentUser();
+  const value = formData.get("feePayer");
+  if (value !== "creator" && value !== "customer") return { error: "Choose who pays the fee" };
+  try {
+    await apiFetch<{ store: Store }>("/stores/me", { method: "PATCH", body: JSON.stringify({ feePayer: value }) });
+  } catch (error) {
+    if (error instanceof ApiError) return { error: error.message };
+    console.error(error);
+    return { error: "Something went wrong. Please try again." };
+  }
+  refresh();
+  return { saved: true };
 }

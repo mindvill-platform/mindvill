@@ -1,10 +1,19 @@
 import "server-only";
 import { cache } from "react";
-import { apiFetch, type ProductSummary, type Profile, type Store } from "./api";
+import { apiFetch, type FeeTerms, type ProductSummary, type Profile, type Store } from "./api";
 
 // Deduplicated per request: the layout and the page can both ask without a second API call.
 export const getProfile = cache(async () => (await apiFetch<{ profile: Profile }>("/me")).profile);
 export const getMyStore = cache(async () => (await apiFetch<{ store: Store | null }>("/stores/me")).store);
+/** The store's fee terms, or null if they can't be loaded (the editor then just doesn't show "You'll get") */
+export const getFeeTerms = cache(async () => {
+  try {
+    return (await apiFetch<{ terms: FeeTerms }>("/wallet/terms")).terms;
+  } catch (error) {
+    console.error("[fees] Couldn't load fee terms:", error);
+    return null;
+  }
+});
 export const getMyProducts = cache(async () => (await apiFetch<{ products: ProductSummary[] }>("/products")).products);
 
 export function initials(name: string | null | undefined, email: string): string {

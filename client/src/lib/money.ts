@@ -13,6 +13,11 @@ export function formatNaira(kobo: number): string {
   }).format(kobo / 100);
 }
 
+/** Like formatNaira, but 0 is "₦0" (for fees and totals, where "Free" reads wrong) */
+export function formatAmount(kobo: number): string {
+  return kobo === 0 ? "₦0" : (kobo < 0 ? "−" : "") + formatNaira(Math.abs(kobo));
+}
+
 /** "5,000" or "₦5000.50" → kobo. Returns null if it isn't a valid amount. */
 export function nairaToKobo(input: string): number | null {
   const cleaned = input.replace(/[₦,\s]/g, "");

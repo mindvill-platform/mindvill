@@ -9,6 +9,9 @@ import { LEGAL_DOCS } from "@/content/legal";
 import { LEGAL_VERSIONS, type LegalKey } from "@/lib/legal";
 import { OrderRow, ProductRow } from "../../row-parts";
 import { ReasonAction } from "../../reason-action";
+import { FeeWaiverForm } from "./fee-waiver-form";
+import { describeFee } from "@/lib/fee-text";
+import { formatAmount } from "@/lib/money";
 
 export const metadata: Metadata = { title: "Store" };
 
@@ -102,6 +105,52 @@ async function StoreDetail({ params }: Pick<PageProps<"/admin/stores/[id]">, "pa
             ))}
           </ul>
         )}
+      </Card>
+
+      <Card className="p-5">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 className="font-display text-xl font-medium">Earnings</h2>
+          <Link href={`/admin/ledger?store=${store.id}`} className="text-sm font-semibold text-accent hover:text-accent-dark">Ledger entries</Link>
+        </div>
+        <dl className="mt-3 grid grid-cols-2 gap-3 text-sm sm:grid-cols-5">
+          {[
+            ["Earned", data.earnings.earned],
+            ["Awaiting settlement", data.earnings.awaitingSettlement],
+            ["Settled to bank", data.earnings.settled],
+            ["Refunded", data.earnings.refunded],
+            ["Owed back", data.earnings.owedBack],
+          ].map(([label, kobo]) => (
+            <div key={label as string}>
+              <dt className="text-dust">{label}</dt>
+              <dd className={`font-display tabular text-xl ${label === "Owed back" && (kobo as number) > 0 ? "text-clay" : ""}`}>{formatAmount(kobo as number)}</dd>
+            </div>
+          ))}
+        </dl>
+        <form action={`/admin/stores/${store.id}/statement`} method="get" className="mt-4 flex flex-wrap items-end gap-2 text-sm">
+          <label className="space-y-1"><span className="block font-medium">From</span><input type="date" name="from" required className="h-10 rounded-xl border border-sand bg-white px-3" /></label>
+          <label className="space-y-1"><span className="block font-medium">To</span><input type="date" name="to" required className="h-10 rounded-xl border border-sand bg-white px-3" /></label>
+          <button type="submit" className="inline-flex h-10 items-center rounded-full bg-sand/70 px-4 font-semibold hover:bg-sand">Download statement (CSV)</button>
+        </form>
+      </Card>
+
+      <Card className="p-5">
+        <h2 className="font-display text-xl font-medium">Fees</h2>
+        <p className="mt-2 text-sm">
+          {describeFee(data.feeTerms)}, paid by {data.feeTerms.feePayer === "customer" ? "the customer" : "the creator"}
+          {data.feeTerms.feePayerIsDefault ? " (platform default)" : " (the creator's choice)"}.
+        </p>
+        {data.feeTerms.waiver ? (
+          <p className={`mt-2 rounded-xl p-3 text-sm ${data.feeTerms.waiver.active ? "bg-forest/10 text-forest" : "bg-sand/60"}`}>
+            Launch waiver {data.feeTerms.waiver.active ? "active" : "ended"}: no platform fee
+            {data.feeTerms.waiver.until ? ` until ${adminDate.format(new Date(data.feeTerms.waiver.until))}` : ""}
+            {data.feeTerms.waiver.until && data.feeTerms.waiver.limit !== null ? " or" : ""}
+            {data.feeTerms.waiver.limit !== null ? ` until sales reach ${formatAmount(data.feeTerms.waiver.limit)}` : ""}. Sales so far:{" "}
+            {formatAmount(data.feeTerms.waiver.used)}.
+          </p>
+        ) : (
+          <p className="mt-2 text-sm text-dust">No fee waiver.</p>
+        )}
+        <FeeWaiverForm storeId={store.id} active={data.feeTerms.waiver?.active ?? false} />
       </Card>
 
       <section>

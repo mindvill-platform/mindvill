@@ -11,6 +11,8 @@ import { clearSettingsCache, settingDef, settingProblem } from "./settings.js";
 import { supportMetrics } from "./support.js";
 import { acceptanceHistory } from "./legal.js";
 import { openReportCount } from "./reports.js";
+import { feeTerms } from "./fees.js";
+import { storeTotals, trialBalance } from "./ledger.js";
 
 const PAGE = 100;
 
@@ -21,6 +23,7 @@ function contains(q: string) {
 
 // ---------- Overview ----------
 export async function overview() {
+  const ledger = await trialBalance();
   const [storeCounts] = await db
     .select({
       total: count(),
@@ -51,6 +54,12 @@ export async function overview() {
     orders: orderCounts ?? { paid: 0, paidAmount: 0, held: 0 },
     support: (await supportMetrics()).queue,
     reports: { open: await openReportCount() },
+    ledger: {
+      transactions: ledger.transactions,
+      balanced: ledger.total === 0,
+      awaitingSettlement: -(ledger.accounts.find((a) => a.account === "creator_awaiting")?.balance ?? 0),
+      platformFees: -(ledger.accounts.find((a) => a.account === "platform_fee_revenue")?.balance ?? 0),
+    },
     recentActions: await listAudit({ limit: 8 }),
   };
 }
@@ -122,7 +131,31 @@ export async function getStoreDetail(storeId: string) {
     orders: await listOrders({ storeId }),
     audit: await listAudit({ targetType: "store", targetId: storeId, limit: 20 }),
     legal: await acceptanceHistory(owner.id),
+    earnings: await storeTotals(storeId),
+    feeTerms: await feeTerms(store),
   };
+}
+
+/** Sets or clears a store's launch fee waiver (Addendum A §3). Either limit, both, or neither. */
+export async function setFeeWaiver(actor: Actor, storeId: string, waiver: { until: Date | null; limit: number | null }, reason: string) {
+  return db.transaction(async (tx) => {
+    const [before] = await tx.select().from(stores).where(eq(stores.id, storeId)).for("update");
+    if (!before) throw new HttpError(404, "Store not found", "not_found");
+    const [store] = await tx
+      .update(stores)
+      .set({ feeWaiverUntil: waiver.until, feeWaiverLimit: waiver.limit })
+      .where(eq(stores.id, storeId))
+      .returning();
+    await recordAudit(tx, actor, {
+      action: waiver.until || waiver.limit !== null ? "store.fee_waiver" : "store.fee_waiver_end",
+      targetType: "store", targetId: storeId, reason,
+      details: {
+        from: { until: before.feeWaiverUntil, limit: before.feeWaiverLimit },
+        to: { until: waiver.until, limit: waiver.limit },
+      },
+    });
+    return store!;
+  });
 }
 
 export async function holdStore(actor: Actor, storeId: string, reason: string) {

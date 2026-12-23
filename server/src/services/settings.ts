@@ -6,6 +6,7 @@ import { db } from "../db/index.js";
 import { platformSettings } from "../db/schema.js";
 import { env } from "../env.js";
 
+type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 type Kind = "percent" | "naira" | "integer" | "choice";
 
 type SettingDef = {
@@ -37,11 +38,11 @@ export const SETTINGS = [
     key: "fees.ngn.percent",
     group: "Fees",
     label: "Platform fee: percentage (NGN)",
-    help: "Placeholder until fee values are confirmed (open question 3). Nothing is charged before checkout.",
+    help: "Mindvill's fee on each sale. The payment provider's processing fee is separate. Nothing is charged before checkout.",
     kind: "percent",
     min: 0,
     max: 30,
-    default: 5,
+    default: 2.75,
   },
   {
     key: "fees.ngn.flat",
@@ -62,6 +63,36 @@ export const SETTINGS = [
     min: 0,
     max: 100_000_000, // ₦1,000,000 in kobo
     default: 500_000, // ₦5,000
+  },
+  {
+    key: "processing.ngn.percent",
+    group: "Payment processing (estimate)",
+    label: "Processing fee: percentage (NGN)",
+    help: "The payment provider's rate, paid by the creator. Only used to show \"You'll get about\" before a sale: each sale is charged the provider's exact fee. Starts at Monnify's published 1.5%, before VAT.",
+    kind: "percent",
+    min: 0,
+    max: 10,
+    default: 1.5,
+  },
+  {
+    key: "processing.ngn.flat",
+    group: "Payment processing (estimate)",
+    label: "Processing fee: flat amount per sale (NGN)",
+    help: "Added to the percentage. ₦0 for none.",
+    kind: "naira",
+    min: 0,
+    max: 100_000, // ₦1,000 in kobo
+    default: 0,
+  },
+  {
+    key: "processing.ngn.cap",
+    group: "Payment processing (estimate)",
+    label: "Processing fee: cap per sale (NGN)",
+    help: "The most the provider charges on one sale. ₦0 for no cap.",
+    kind: "naira",
+    min: 0,
+    max: 10_000_000, // ₦100,000 in kobo
+    default: 200_000, // ₦2,000
   },
   {
     key: "downloads.maxPerDay",
@@ -111,9 +142,9 @@ export function settingProblem(def: SettingDef, value: unknown): string | null {
 const TTL_MS = 30_000;
 let cache: { at: number; values: Map<string, unknown> } | null = null;
 
-async function storedValues(): Promise<Map<string, unknown>> {
+async function storedValues(q: Tx | typeof db = db): Promise<Map<string, unknown>> {
   if (cache && Date.now() - cache.at < TTL_MS) return cache.values;
-  const rows = await db
+  const rows = await q
     .select({ key: platformSettings.key, value: platformSettings.value })
     .from(platformSettings)
     .where(inArray(platformSettings.key, SETTINGS.map((d) => d.key)));
@@ -126,10 +157,14 @@ export function clearSettingsCache() {
   cache = null;
 }
 
-/** A setting's current value: the saved one if it's still valid, otherwise the default. */
-export async function getSetting<K extends SettingKey>(key: K): Promise<ValueOf<K>> {
+/**
+ * A setting's current value: the saved one if it's still valid, otherwise the default. Inside a
+ * transaction, pass it as q: refreshing the cache on a second connection can lock up the pool
+ * when many transactions run at once.
+ */
+export async function getSetting<K extends SettingKey>(key: K, q: Tx | typeof db = db): Promise<ValueOf<K>> {
   const def = byKey.get(key)!;
-  const stored = (await storedValues()).get(key);
+  const stored = (await storedValues(q)).get(key);
   return (stored !== undefined && settingProblem(def, stored) === null ? stored : def.default) as ValueOf<K>;
 }
 

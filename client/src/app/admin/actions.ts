@@ -118,3 +118,36 @@ export async function ticketStatusAction(id: string, status: "open" | "in_progre
   refresh();
   return { ok: true };
 }
+
+export type FeeWaiverState = { ok?: boolean; error?: string };
+
+/** Sets or ends a store's launch fee waiver. The date is the last day with no fee, in Lagos time. */
+export async function setFeeWaiverAction(_prev: FeeWaiverState, formData: FormData): Promise<FeeWaiverState> {
+  await getCurrentUser();
+  const storeId = String(formData.get("storeId") ?? "");
+  const end = formData.get("intent") === "end";
+  const day = String(formData.get("until") ?? "").trim();
+  const limitRaw = String(formData.get("limit") ?? "").trim();
+  const reason = String(formData.get("reason") ?? "").trim();
+  if (!z.uuid().safeParse(storeId).success) return { error: "Store not found" };
+  if (reason.length < 5) return { error: "Say why (at least 5 characters)" };
+  let until: string | null = null;
+  let limit: number | null = null;
+  if (!end) {
+    if (day && !/^\d{4}-\d{2}-\d{2}$/.test(day)) return { error: "Choose a date" };
+    until = day ? `${day}T23:59:59+01:00` : null;
+    if (limitRaw) {
+      limit = nairaToKobo(limitRaw);
+      if (limit === null || limit === 0) return { error: "Enter an amount like 100,000" };
+    }
+    if (!until && limit === null) return { error: "Set an end date, a sales amount, or both" };
+  }
+  try {
+    await apiFetch(`/admin/stores/${storeId}/fee-waiver`, { method: "PUT", body: JSON.stringify({ until, limit, reason }) });
+  } catch (error) {
+    const result = failure(error);
+    return { error: result.ok ? undefined : result.error };
+  }
+  refresh();
+  return { ok: true };
+}
