@@ -20,13 +20,13 @@ importsRouter.get("/", async (req, res) => {
   res.json({ imports: await listImports(getAuth(req).id), limits: { products: MAX_PRODUCT_ROWS, customers: MAX_CUSTOMER_ROWS } });
 });
 
-// POST /imports/products: { fileName, source, dryRun, rows: [{ title, description, price, coverImageUrl }] }
+// POST /imports/products: { fileName, source, dryRun, rows: [{ title, description, price, currency, coverImageUrl }] }
 importsRouter.post("/products", async (req, res) => {
   const body = z
     .object({
       ...common,
       rows: z
-        .array(z.object({ title: cell, description: cell, price: cell, coverImageUrl: cell }))
+        .array(z.object({ title: cell, description: cell, price: cell, currency: cell, coverImageUrl: cell }))
         .min(1, "The file has no rows")
         .max(MAX_PRODUCT_ROWS, `Import up to ${MAX_PRODUCT_ROWS} products at a time. Split the file and import the rest after.`),
     })

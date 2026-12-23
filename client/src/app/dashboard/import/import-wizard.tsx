@@ -13,6 +13,7 @@ const FIELDS: Record<ImportKind, Field[]> = {
   products: [
     { key: "title", label: "Title", required: true, names: ["title", "product name", "name", "product"] },
     { key: "price", label: "Price (naira)", required: true, names: ["price", "amount", "cost", "price ngn"], help: "₦2,500, 2500 and NGN 2500 all work. 0 or \"free\" for free." },
+    { key: "currency", label: "Currency", names: ["currency"], help: "Products priced in another currency are left out, so $20 never becomes ₦20." },
     { key: "description", label: "Description", names: ["description", "details", "about", "summary"] },
     { key: "coverImageUrl", label: "Cover image link", names: ["cover image", "image url", "image", "cover", "thumbnail", "photo"], help: "A link to a JPG, PNG or WebP. We copy the image over." },
   ],
@@ -116,6 +117,8 @@ export function ImportWizard({ initialKind, products, limits }: { initialKind: I
     }
     setFileName(file.name);
     setCsv(parsed);
+    // Only Selar's product export has both of these columns
+    if (!source && ["unlisted", "sales closed"].every((h) => parsed.headers.some((x) => norm(x) === h))) setSource("selar");
     const guessed: Record<string, number> = {};
     const used = new Set<number>();
     for (const f of FIELDS[kind]) {
@@ -142,7 +145,7 @@ export function ImportWizard({ initialKind, products, limits }: { initialKind: I
     if (kind === "products") {
       return {
         ...common, kind,
-        rows: csv.rows.map((r) => ({ title: cell(r, "title"), price: cell(r, "price"), description: cell(r, "description"), coverImageUrl: cell(r, "coverImageUrl") })),
+        rows: csv.rows.map((r) => ({ title: cell(r, "title"), price: cell(r, "price"), currency: cell(r, "currency"), description: cell(r, "description"), coverImageUrl: cell(r, "coverImageUrl") })),
       };
     }
     return {
@@ -183,6 +186,7 @@ export function ImportWizard({ initialKind, products, limits }: { initialKind: I
           {s.skip > 0 && <li>{s.skip} skipped (already here, or repeated in the file).</li>}
           {s.error > 0 && <li>{s.error} had problems and weren&apos;t imported. Fix them in the file and import it again: rows already imported are skipped.</li>}
           {kind === "products" && <li>They&apos;re saved as drafts. Upload each product&apos;s files, then publish it.</li>}
+          {kind === "products" && s.ok > 0 && col("description") < 0 && <li>Your file had no descriptions, so add those too.</li>}
           {kind === "products" && !!done.coversMissing && <li>{done.coversMissing} cover images couldn&apos;t be copied. Add them on each product.</li>}
           {kind === "customers" && (
             <li>
@@ -273,7 +277,7 @@ export function ImportWizard({ initialKind, products, limits }: { initialKind: I
         <>
           <div>
             <h3 className="font-semibold">Match your columns</h3>
-            <p className="text-sm text-dust">
+            <p className="text-sm text-dust [overflow-wrap:anywhere]">
               {fileName}: {csv.rows.length} rows. We guessed from the column names; change any that are wrong.
             </p>
             <div className="mt-3 grid gap-3 sm:grid-cols-2">
