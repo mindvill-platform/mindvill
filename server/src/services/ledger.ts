@@ -134,9 +134,13 @@ export async function recordPayment(p: PaymentConfirmation) {
     if (!Number.isSafeInteger(p.gross) || !Number.isSafeInteger(p.providerFee) || p.providerFee < 0 || p.providerFee > p.gross) {
       throw new HttpError(400, "Invalid payment amounts", "invalid_amounts");
     }
+    // The terms the customer was quoted, or today's for an order without a quote
     const [store] = await tx.select().from(stores).where(eq(stores.id, order.storeId));
-    const terms = await feeTerms(store!, tx, p.paidAt);
-    const fees = feeBreakdown(order.listPrice, terms.config, order.feePayer ?? terms.feePayer, terms.waiver?.active ?? false, p.providerFee);
+    const terms = order.feeQuote ? null : await feeTerms(store!, tx, p.paidAt);
+    const fees = feeBreakdown(
+      order.listPrice, order.feeQuote?.config ?? terms!.config, order.feePayer ?? terms?.feePayer ?? "creator",
+      order.feeQuote?.waived ?? terms?.waiver?.active ?? false, p.providerFee,
+    );
     if (fees.gross !== p.gross) {
       throw new HttpError(409, `Paid ${p.gross} kobo but the order is for ${fees.gross}`, "amount_mismatch");
     }

@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import QRCode from "qrcode";
 import { ApiError, type ProductSummary } from "@/lib/api";
 import { getCurrentUser } from "@/lib/auth";
-import { getMyProducts, getMyStore, getProfile } from "@/lib/data";
+import { getMyProducts, getMyStore, getPayoutAccount, getProfile } from "@/lib/data";
 import { greeting, lagosDate, tipOfTheDay } from "@/lib/lagos";
 import { STORE_PAGES_LIVE, siteUrl, storeUrl } from "@/lib/site";
 import { Alert } from "@/components/ui/alert";
@@ -27,10 +27,10 @@ const rise = (ms: number): CSSProperties => ({ animationDelay: `${ms}ms` });
 async function Home({ searchParams }: Pick<PageProps<"/dashboard">, "searchParams">) {
   await getCurrentUser(); // verifies the session; redirects to /login if there is none
 
-  let profile, store, products: ProductSummary[];
+  let profile, store, products: ProductSummary[], payout: Awaited<ReturnType<typeof getPayoutAccount>>;
   try {
     [profile, store] = await Promise.all([getProfile(), getMyStore()]);
-    products = store ? await getMyProducts() : [];
+    [products, payout] = store ? await Promise.all([getMyProducts(), getPayoutAccount()]) : [[], null];
   } catch (error) {
     console.error("[dashboard] Loading the account failed:", error);
     const message =
@@ -79,7 +79,7 @@ async function Home({ searchParams }: Pick<PageProps<"/dashboard">, "searchParam
       <div className="grid gap-6 lg:grid-cols-12 lg:gap-8">
         <div className="space-y-6 lg:col-span-7 lg:space-y-8">
           <div className="animate-rise" style={rise(60)}>
-            <SetupSteps steps={buildSteps(store, products)} />
+            <SetupSteps steps={buildSteps(store, products, payout)} />
           </div>
           <section aria-label="Your numbers" className="animate-rise rounded-[1.75rem] border border-sand bg-paper" style={rise(180)}>
             <dl className="grid grid-cols-3 divide-x divide-sand">

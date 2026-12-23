@@ -8,6 +8,8 @@ import { apiFetch, ApiError, type EarningSale, type SettlementState, type Wallet
 import { getCurrentUser } from "@/lib/auth";
 import { brand } from "@/lib/brand";
 import { formatAmount } from "@/lib/money";
+import { getPayoutAccount } from "@/lib/data";
+import { BankForm } from "./bank-form";
 import { StatementForm } from "./statement-form";
 
 export const metadata: Metadata = { title: "Earnings" };
@@ -54,6 +56,11 @@ async function Earnings({ searchParams }: Pick<PageProps<"/dashboard/payouts">, 
     throw error;
   }
   const { totals, sales, terms } = wallet;
+  const payout = await getPayoutAccount();
+  let banks: { code: string; name: string }[] = [];
+  if (payout?.open) {
+    banks = await apiFetch<{ banks: typeof banks }>("/wallet/banks").then((r) => r.banks, () => []);
+  }
   const { error } = await searchParams;
 
   return (
@@ -93,6 +100,17 @@ async function Earnings({ searchParams }: Pick<PageProps<"/dashboard/payouts">, 
         </p>
       )}
 
+      <section id="bank" className="scroll-mt-6 rounded-[1.75rem] border border-sand bg-paper p-5 sm:p-6">
+        <h2 className="font-display text-2xl font-medium">Your bank account</h2>
+        {!payout ? (
+          <p className="mt-2 text-sm text-dust">We couldn&apos;t load your bank account. Refresh the page to try again.</p>
+        ) : !payout.open ? (
+          <p className="mt-2 text-sm text-dust">Online payments open soon. You&apos;ll add the account your sales are paid into here.</p>
+        ) : (
+          <BankForm banks={banks} account={payout.account} />
+        )}
+      </section>
+
       <section className="grid gap-4 lg:grid-cols-2">
         <div className="rounded-[1.75rem] border border-sand bg-paper p-5 sm:p-6">
           <h2 className="font-display text-2xl font-medium">Your fees</h2>
@@ -103,7 +121,7 @@ async function Earnings({ searchParams }: Pick<PageProps<"/dashboard/payouts">, 
               <Link href="/dashboard/store" className="font-semibold text-accent">Change</Link>
             </li>
             <li>
-              Payment processing: <strong className="font-semibold">usually {describeFee({ config: terms.processing })}</strong>, before VAT. The payment
+              Payment processing: <strong className="font-semibold">usually {describeFee({ config: terms.processing })}</strong>. The payment
               provider takes it from your share. Each sale shows the exact amount.
             </li>
             {terms.waiver?.active && (

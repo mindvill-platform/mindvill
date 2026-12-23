@@ -5,6 +5,7 @@ import { and, asc, desc, eq, isNull } from "drizzle-orm";
 import { db } from "../db/index.js";
 import { productFiles, products, stores } from "../db/schema.js";
 import { HttpError } from "../lib/errors.js";
+import { checkoutInfo } from "./checkout.js";
 
 const storeFields = { name: stores.name, slug: stores.slug, bio: stores.bio, logoUrl: stores.logoUrl };
 const productFields = {
@@ -64,6 +65,7 @@ export async function getStorefrontProduct(storeSlug: string, productSlug: strin
 
   return {
     store,
+    checkout: await checkoutInfo(id, product.price),
     product: {
       ...product,
       // What's included, without revealing file names before purchase

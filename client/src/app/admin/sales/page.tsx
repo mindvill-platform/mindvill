@@ -10,7 +10,7 @@ export const metadata: Metadata = { title: "Sales" };
 export default function AdminSales({ searchParams }: PageProps<"/admin/sales">) {
   return (
     <>
-      <PageTitle sub="Hold a single sale while you look into it. Once checkout exists, a held sale's money waits until you release it.">Sales</PageTitle>
+      <PageTitle sub="Hold a single sale while you look into it. The seller sees your reason. The payment provider still pays them for it, so to stop the money, refund the customer in Paystack.">Sales</PageTitle>
       <Suspense fallback={<Skeleton />}>
         <Sales searchParams={searchParams} />
       </Suspense>
@@ -30,7 +30,7 @@ async function Sales({ searchParams }: Pick<PageProps<"/admin/sales">, "searchPa
 
   return (
     <>
-      <SearchForm placeholder="Buyer email, product or store" q={q}>
+      <SearchForm placeholder="Buyer email, product, store or payment reference" q={q}>
         <Checkbox name="held" label="On hold only" checked={held} />
       </SearchForm>
       {orders.length === 0 ? (

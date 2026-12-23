@@ -21,6 +21,7 @@ export async function processingConfig(q: Tx | typeof db = db): Promise<FeeConfi
     percent: await getSetting("processing.ngn.percent", q),
     flat: await getSetting("processing.ngn.flat", q),
     cap: await getSetting("processing.ngn.cap", q),
+    flatFrom: await getSetting("processing.ngn.flatFrom", q),
   };
 }
 

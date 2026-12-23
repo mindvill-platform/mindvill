@@ -174,6 +174,8 @@ export const orders = pgTable("orders", {
   // Money breakdown (Addendum A §6), set when a payment provider confirms the payment. amount is
   // the gross the customer paid. creatorNet is what the creator gets; the ledger has the entries.
   listPrice: integer("list_price"),
+  // The fee settings when the customer started paying, so a change mid-payment can't alter the total
+  feeQuote: jsonb("fee_quote").$type<{ config: { percent: number; flat: number; cap: number }; waived: boolean }>(),
   providerFee: integer("provider_fee"),
   platformFee: integer("platform_fee"), // charged, after any waiver
   feePayer: feePayer("fee_payer"),
@@ -328,6 +330,27 @@ export const ledgerEntries = pgTable("ledger_entries", {
   index("ledger_entries_tx_idx").on(t.transactionId),
   index("ledger_entries_account_idx").on(t.account, t.storeId),
 ]).enableRLS();
+
+// ---------- Payout bank accounts ----------
+// Where the payment provider sends a creator's share. The full account number stays with the provider.
+export const payoutAccounts = pgTable("payout_accounts", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  storeId: uuid("store_id").notNull().references(() => stores.id, { onDelete: "cascade" }),
+  mode: text("mode").notNull(), // test or live: a test account doesn't exist on the live key
+  subaccountCode: text("subaccount_code").notNull(), // Paystack's ACCT_…
+  bankCode: text("bank_code").notNull(),
+  bankName: text("bank_name").notNull(),
+  accountLast4: text("account_last4").notNull(),
+  accountName: text("account_name").notNull(), // as the bank has it
+  ...timestamps,
+}, (t) => [uniqueIndex("payout_accounts_store_mode_idx").on(t.storeId, t.mode)]).enableRLS();
+
+// One row per account-name lookup, to limit them
+export const bankLookups = pgTable("bank_lookups", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  storeId: uuid("store_id").notNull().references(() => stores.id, { onDelete: "cascade" }),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+}, (t) => [index("bank_lookups_store_idx").on(t.storeId, t.createdAt)]).enableRLS();
 
 // ---------- Relations (for db.query.* with nested results) ----------
 export const profilesRelations = relations(profiles, ({ many }) => ({ stores: many(stores) }));

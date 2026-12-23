@@ -1,6 +1,6 @@
 import "server-only";
 import { cache } from "react";
-import { apiFetch, type FeeTerms, type ProductSummary, type Profile, type Store } from "./api";
+import { apiFetch, type FeeTerms, type PayoutAccount, type ProductSummary, type Profile, type Store } from "./api";
 
 // Deduplicated per request: the layout and the page can both ask without a second API call.
 export const getProfile = cache(async () => (await apiFetch<{ profile: Profile }>("/me")).profile);
@@ -11,6 +11,15 @@ export const getFeeTerms = cache(async () => {
     return (await apiFetch<{ terms: FeeTerms }>("/wallet/terms")).terms;
   } catch (error) {
     console.error("[fees] Couldn't load fee terms:", error);
+    return null;
+  }
+});
+/** The store's payout bank account. open: payments are switched on. Null if it can't be loaded. */
+export const getPayoutAccount = cache(async () => {
+  try {
+    return await apiFetch<{ open: boolean; account: PayoutAccount | null }>("/wallet/bank");
+  } catch (error) {
+    console.error("[payouts] Couldn't load the bank account:", error);
     return null;
   }
 });

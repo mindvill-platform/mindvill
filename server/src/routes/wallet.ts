@@ -7,6 +7,11 @@ import { HttpError } from "../lib/errors.js";
 import { lagosDayStart } from "../lib/dates.js";
 import { getStoreByOwner } from "../services/stores.js";
 import { feeTerms, quoteFor } from "../services/fees.js";
+import { ipHash, userAgent } from "../lib/legal.js";
+import { listBanks, paystackReady } from "../lib/paystack.js";
+import { requireCurrentTerms } from "../services/legal.js";
+import { lookupAccount, payoutView, savePayoutAccount } from "../services/payouts.js";
+import { getOrCreateProfile } from "../services/profiles.js";
 import { storeSales, storeStatement, storeTotals } from "../services/ledger.js";
 
 export const walletRouter = Router();
@@ -30,6 +35,38 @@ walletRouter.get("/", async (req, res) => {
 // GET /wallet/terms: fee settings, who pays and any waiver, for the product editor's "you'll get"
 walletRouter.get("/terms", async (req, res) => {
   res.json({ terms: await feeTerms(await myStore(getAuth(req).id)) });
+});
+
+// ---------- Bank account ----------
+// GET /wallet/bank → { open, account }: open is false until payments are switched on
+walletRouter.get("/bank", async (req, res) => {
+  const store = await myStore(getAuth(req).id);
+  res.json({ open: paystackReady, account: paystackReady ? await payoutView(store.id) : null });
+});
+
+walletRouter.get("/banks", async (_req, res) => {
+  res.json({ banks: await listBanks() });
+});
+
+const bankDetails = z.object({
+  bankCode: z.string("Choose your bank").trim().min(1, "Choose your bank").max(20),
+  accountNumber: z.string("Enter your account number").trim().regex(/^\d{10}$/, "Enter the 10-digit account number"),
+});
+
+// POST /wallet/bank/lookup → the name on the account, for the creator to check before saving
+walletRouter.post("/bank/lookup", async (req, res) => {
+  const body = bankDetails.parse(req.body ?? {});
+  const { accountName, bank } = await lookupAccount(await myStore(getAuth(req).id), body.bankCode, body.accountNumber);
+  res.json({ accountName, bankName: bank.name });
+});
+
+walletRouter.put("/bank", async (req, res) => {
+  const auth = getAuth(req);
+  const body = bankDetails.extend({ accountName: z.string().min(1).max(200) }).parse(req.body ?? {});
+  const store = await myStore(auth.id);
+  await requireCurrentTerms(auth, { ipHash: ipHash(req), userAgent: userAgent(req) });
+  const profile = await getOrCreateProfile(auth);
+  res.json({ account: await savePayoutAccount(store, { id: profile.id, email: profile.email }, body) });
 });
 
 // GET /wallet/quote?price=250000: what a sale at this price (kobo) is worth to the creator

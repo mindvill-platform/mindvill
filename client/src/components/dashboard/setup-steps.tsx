@@ -1,5 +1,5 @@
 import Link from "next/link";
-import type { ProductSummary, Store } from "@/lib/api";
+import type { PayoutAccount, ProductSummary, Store } from "@/lib/api";
 import { STORE_PAGES_LIVE } from "@/lib/site";
 import { AdirePattern } from "./adire";
 import { ArrowIcon, CheckIcon, LockIcon } from "./icons";
@@ -11,7 +11,7 @@ type Step = {
   action?: { href: string; label: string };
 };
 
-export function buildSteps(store: Store | null, products: ProductSummary[]): Step[] {
+export function buildSteps(store: Store | null, products: ProductSummary[], payout: { open: boolean; account: PayoutAccount | null } | null): Step[] {
   const firstDraft = products.find((p) => p.status === "draft");
   const hasLive = products.some((p) => p.status === "published");
   return [
@@ -45,8 +45,13 @@ export function buildSteps(store: Store | null, products: ProductSummary[]): Ste
     },
     {
       title: "Add your payout bank account",
-      detail: "Arrives with checkout. Any Nigerian bank.",
-      state: "locked",
+      detail: payout?.account
+        ? `${payout.account.bankName}, account ending ${payout.account.accountLast4}.`
+        : payout?.open
+          ? "Customers can pay once it's added. Your share goes straight there."
+          : "Opens soon. Any Nigerian bank.",
+      state: payout?.account ? "done" : payout?.open ? "todo" : "locked",
+      action: { href: "/dashboard/payouts#bank", label: "Add bank account" },
     },
   ];
 }
@@ -55,6 +60,7 @@ function headline(steps: Step[]) {
   if (steps[0]!.state !== "done") return "Let’s set up your store.";
   if (steps[1]!.state !== "done") return "Add the first thing you’ll sell.";
   if (steps[2]!.state !== "done") return "Publish your first product.";
+  if (steps[4]!.state === "todo") return "Add your bank account to get paid.";
   return "You’re ready for your first sale.";
 }
 
@@ -130,8 +136,8 @@ export function SetupSteps({ steps }: { steps: Step[] }) {
           <ArrowIcon width={17} height={17} />
         </Link>
       )}
-      {current === -1 && (
-        <p className="mt-2 text-sm text-cream/70">Checkout and payouts are the next things we’re shipping. These steps will tick themselves off.</p>
+      {current === -1 && steps.some((s) => s.state === "locked") && (
+        <p className="mt-2 text-sm text-cream/70">Online payments open soon. That step will unlock by itself.</p>
       )}
     </section>
   );

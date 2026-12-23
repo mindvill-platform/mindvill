@@ -17,6 +17,9 @@ export type PublicProductDetail = PublicProduct & {
   contents: { fileCount: number; totalBytes: number; kinds: string[] };
 };
 
+/** open: it can be bought now. total and fee (kobo) differ from the price when the customer pays the platform fee. */
+export type CheckoutInfo = { open: boolean; total: number; fee: number };
+
 export class StorefrontError extends Error {
   constructor(public readonly status: number) {
     super(`Storefront request failed (${status})`);
@@ -43,7 +46,7 @@ export const getStorefront = cache((slug: string) =>
 );
 
 export const getStorefrontProduct = cache((storeSlug: string, productSlug: string) =>
-  publicFetch<{ store: PublicStore; product: PublicProductDetail; moreFromStore: PublicProduct[] }>(
+  publicFetch<{ store: PublicStore; checkout: CheckoutInfo; product: PublicProductDetail; moreFromStore: PublicProduct[] }>(
     `/stores/${encodeURIComponent(storeSlug)}/products/${encodeURIComponent(productSlug)}`,
   ),
 );

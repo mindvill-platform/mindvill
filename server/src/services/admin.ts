@@ -2,7 +2,7 @@
 // Correlated subqueries name the outer table explicitly ("products"."id"): drizzle leaves
 // columns unqualified in single-table selects, which would bind to the inner table instead. Every change runs in a transaction with its audit entry,
 // so nothing changes without a record of who did it and why.
-import { and, count, desc, eq, ilike, isNotNull, isNull, or, sql, type SQL } from "drizzle-orm";
+import { and, count, desc, eq, ilike, isNotNull, isNull, ne, or, sql, type SQL } from "drizzle-orm";
 import { db } from "../db/index.js";
 import { orders, platformSettings, products, profiles, stores } from "../db/schema.js";
 import { HttpError } from "../lib/errors.js";
@@ -245,8 +245,8 @@ export async function unblockProduct(actor: Actor, productId: string, reason: st
 export async function listOrders(filter: { q?: string | undefined; held?: boolean | undefined; storeId?: string | undefined }) {
   const conditions: (SQL | undefined)[] = [
     filter.q
-      ? or(ilike(orders.buyerEmail, contains(filter.q)), ilike(products.title, contains(filter.q)), ilike(stores.name, contains(filter.q)))
-      : undefined,
+      ? or(ilike(orders.buyerEmail, contains(filter.q)), ilike(products.title, contains(filter.q)), ilike(stores.name, contains(filter.q)), eq(orders.paymentReference, filter.q.trim()))
+      : ne(orders.status, "pending"), // unpaid checkouts only show in a search, for "I paid but got nothing"
     filter.held ? isNotNull(orders.heldAt) : undefined,
     filter.storeId ? eq(orders.storeId, filter.storeId) : undefined,
   ];

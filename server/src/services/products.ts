@@ -153,7 +153,7 @@ export async function deleteProduct(ownerId: string, productId: string) {
   if (await productHasOrders(productId)) {
     throw new HttpError(
       409,
-      "People have this product, so it can't be deleted: they still need their files. Unpublish it to hide it from your store.",
+      "People have bought this product or started paying for it, so it can't be deleted. Unpublish it to hide it from your store.",
       "has_orders",
     );
   }

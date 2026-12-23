@@ -132,6 +132,7 @@ export type EarningSale = {
   settlementReference: string | null;
   refundedAt: string | null;
 };
+export type PayoutAccount = { bankCode: string; bankName: string; accountLast4: string; accountName: string; updatedAt: string };
 export type Wallet = { totals: EarningsTotals; sales: EarningSale[]; terms: FeeTerms; storeHeld: boolean; holdReason: string | null };
 
 export type ProductStatus = "draft" | "published" | "archived";
