@@ -27,8 +27,8 @@ export type FeeBreakdown = {
 /**
  * What a sale is worth to each side. When the customer pays the platform fee it's added to the
  * price; when the creator pays it comes out of the price. The payment provider's processing fee
- * comes out of the creator's share, never taking it below zero. During a waiver there is no
- * platform fee and Mindvill covers the processing fee too (Addendum A §3).
+ * comes out of the creator's share, never taking it below zero. A waiver removes the
+ * platform fee only: the creator still pays the processing fee.
  * processing: the exact fee in kobo once the provider reports it, or the rates to estimate it from.
  */
 export function feeBreakdown(listPrice: number, cfg: FeeConfig, feePayer: FeePayer, waived: boolean, processing: number | FeeConfig): FeeBreakdown {
@@ -37,7 +37,7 @@ export function feeBreakdown(listPrice: number, cfg: FeeConfig, feePayer: FeePay
   const gross = listPrice + (feePayer === "customer" ? platformFee : 0);
   const share = gross - platformFee;
   const providerFee = typeof processing === "number" ? processing : feeOn(gross, processing);
-  const processingFee = waived ? 0 : Math.min(providerFee, share);
+  const processingFee = Math.min(providerFee, share);
   return {
     listPrice,
     gross,

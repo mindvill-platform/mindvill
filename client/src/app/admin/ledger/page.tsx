@@ -16,7 +16,7 @@ const ACCOUNTS: Record<LedgerAccount, { label: string; help: string; credit: boo
   creator_settled: { label: "Creator earnings settled", help: "Reached creators' banks", credit: true },
   creator_recoverable: { label: "Owed back by creators", help: "Refunds after settlement", credit: false },
   platform_fee_revenue: { label: "Platform fee revenue", help: "Mindvill's fees, before waivers", credit: true },
-  provider_fee_expense: { label: "Provider fees Mindvill covers", help: "On launch promotions and refunded sales", credit: false },
+  provider_fee_expense: { label: "Provider fees Mindvill covers", help: "Mostly on refunded sales", credit: false },
   fee_waiver_expense: { label: "Fees waived (promotions)", help: "A platform cost", credit: false },
   refunds_chargebacks: { label: "Refunds and chargebacks", help: "Returned to customers", credit: true },
   referral_payable: { label: "Referral commission payable", help: "Once referrals exist", credit: true },

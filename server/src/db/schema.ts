@@ -40,7 +40,7 @@ export const settlementStatus = pgEnum("settlement_status", ["awaiting_settlemen
 //   creator_settled          creator earnings settled to their bank (credit balance)
 //   creator_recoverable      refunds and chargebacks owed back by a creator after settlement (debit balance)
 //   platform_fee_revenue     Mindvill's fee (credit balance)
-//   provider_fee_expense     provider fees Mindvill covers: launch waivers and refunded sales (debit balance)
+//   provider_fee_expense     provider fees Mindvill covers, such as on refunded sales (debit balance)
 //   fee_waiver_expense       platform fees waived by a launch promotion (debit balance)
 //   refunds_chargebacks      money returned to customers through the provider (credit balance)
 //   referral_payable         referral commission owed (credit balance), once referrals exist

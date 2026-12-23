@@ -115,7 +115,7 @@ export type PaymentConfirmation = {
  * A verified payment: works out the fees, marks the order paid and awaiting settlement, and posts
  * the sale. The amount paid must match what the order asked for. Safe to call twice.
  * The provider's fee comes out of the creator's share; provider_fee_expense is only the part
- * Mindvill covers (launch waivers, or a fee bigger than the creator's share).
+ * Mindvill covers (when it's bigger than the creator's share).
  *   Dr provider_clearing (gross − provider fee) · Dr provider_fee_expense · Dr fee_waiver_expense
  *   Cr creator_awaiting (net) · Cr platform_fee_revenue (fee before waiver)
  */

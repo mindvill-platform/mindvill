@@ -38,11 +38,11 @@ export const SETTINGS = [
     key: "fees.ngn.percent",
     group: "Fees",
     label: "Platform fee: percentage (NGN)",
-    help: "Placeholder until fee values are confirmed (open question 3). Nothing is charged before checkout.",
+    help: "Mindvill's fee on each sale. The payment provider's processing fee is separate. Nothing is charged before checkout.",
     kind: "percent",
     min: 0,
     max: 30,
-    default: 5,
+    default: 2.75,
   },
   {
     key: "fees.ngn.flat",

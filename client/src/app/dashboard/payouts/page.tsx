@@ -108,7 +108,7 @@ async function Earnings({ searchParams }: Pick<PageProps<"/dashboard/payouts">, 
             </li>
             {terms.waiver?.active && (
               <li className="rounded-xl bg-forest/5 p-3 text-forest">
-                Launch promotion: {brand.name} covers the platform fee and payment processing
+                Launch promotion: no platform fee
                 {terms.waiver.until ? ` until ${day.format(new Date(terms.waiver.until))}` : ""}
                 {terms.waiver.limit !== null ? ` on your first ${formatAmount(terms.waiver.limit)} of sales (${formatAmount(terms.waiver.used)} so far)` : ""}.
               </li>

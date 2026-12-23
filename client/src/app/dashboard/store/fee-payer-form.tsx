@@ -4,7 +4,6 @@ import { useActionState } from "react";
 import { Alert } from "@/components/ui/alert";
 import { SubmitButton } from "@/components/ui/button";
 import { feeBreakdown, type FeePayer } from "@/lib/fees";
-import { brand } from "@/lib/brand";
 import { formatAmount } from "@/lib/money";
 import type { FeeTerms } from "@/lib/api";
 import { describeFee } from "@/lib/fee-text";
@@ -23,10 +22,10 @@ export function FeePayerForm({ terms }: { terms: FeeTerms }) {
       {state.error && <Alert>{state.error}</Alert>}
       {state.saved && <Alert tone="success">Saved. It applies to new sales.</Alert>}
       <p className="text-sm text-neutral-600">
-        Mindvill&apos;s fee is {describeFee(terms)}.{!terms.waiver?.active && " The payment provider's processing fee comes from your share either way."}
+        Mindvill&apos;s fee is {describeFee(terms)}. The payment provider&apos;s processing fee comes from your share either way.
         {terms.waiver?.active && (
           <strong className="font-semibold text-forest">
-            {" "}You&apos;re on a launch promotion: {brand.name} covers the platform fee and payment processing
+            {" "}You&apos;re on a launch promotion: no platform fee
             {terms.waiver.until ? ` until ${new Date(terms.waiver.until).toLocaleDateString("en-GB", { day: "numeric", month: "long", timeZone: "Africa/Lagos" })}` : ""}
             {terms.waiver.limit !== null ? ` on your first ${formatAmount(terms.waiver.limit)} of sales` : ""}.
           </strong>
