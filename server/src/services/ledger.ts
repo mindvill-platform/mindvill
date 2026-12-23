@@ -95,6 +95,10 @@ export async function reverseTransaction(tx: Tx, transactionId: string, memo: st
   });
 }
 
+/** The processing fee a paid order's creator was charged: what's left of the gross after the platform fee and their net. */
+const processingFeeOf = (o: { amount: number; platformFee: number | null; creatorNet: number | null }) =>
+  o.platformFee === null || o.creatorNet === null ? 0 : o.amount - o.platformFee - o.creatorNet;
+
 // ---------- Money events (called by the payment provider code) ----------
 
 export type PaymentConfirmation = {
@@ -110,6 +114,8 @@ export type PaymentConfirmation = {
 /**
  * A verified payment: works out the fees, marks the order paid and awaiting settlement, and posts
  * the sale. The amount paid must match what the order asked for. Safe to call twice.
+ * The provider's fee comes out of the creator's share; provider_fee_expense is only the part
+ * Mindvill covers (launch waivers, or a fee bigger than the creator's share).
  *   Dr provider_clearing (gross − provider fee) · Dr provider_fee_expense · Dr fee_waiver_expense
  *   Cr creator_awaiting (net) · Cr platform_fee_revenue (fee before waiver)
  */
@@ -130,7 +136,7 @@ export async function recordPayment(p: PaymentConfirmation) {
     }
     const [store] = await tx.select().from(stores).where(eq(stores.id, order.storeId));
     const terms = await feeTerms(store!, tx, p.paidAt);
-    const fees = feeBreakdown(order.listPrice, terms.config, order.feePayer ?? terms.feePayer, terms.waiver?.active ?? false);
+    const fees = feeBreakdown(order.listPrice, terms.config, order.feePayer ?? terms.feePayer, terms.waiver?.active ?? false, p.providerFee);
     if (fees.gross !== p.gross) {
       throw new HttpError(409, `Paid ${p.gross} kobo but the order is for ${fees.gross}`, "amount_mismatch");
     }
@@ -163,7 +169,7 @@ export async function recordPayment(p: PaymentConfirmation) {
       reference: p.reference,
       lines: [
         { account: "provider_clearing", amount: p.gross - p.providerFee },
-        { account: "provider_fee_expense", amount: p.providerFee },
+        { account: "provider_fee_expense", amount: p.providerFee - fees.processingFee },
         { account: "fee_waiver_expense", amount: fees.waivedFee },
         { account: "creator_awaiting", storeId: order.storeId, amount: -fees.creatorNet },
         { account: "platform_fee_revenue", amount: -fees.fullFee },
@@ -197,6 +203,8 @@ export async function recordSettlement(s: { orderId: string; reference: string; 
       .set({ settlementStatus: "settled", settledAt: s.settledAt, settlementReference: s.reference })
       .where(eq(orders.id, order.id))
       .returning();
+    // Fees took the whole price: nothing reached the bank, so there's nothing to post
+    if (order.creatorNet === 0) return { posted: false, order: updated!, transaction: null };
     const { transaction } = await post(tx, {
       key,
       kind: "settlement",
@@ -218,7 +226,8 @@ export async function recordSettlement(s: { orderId: string; reference: string; 
  * A full refund or a lost chargeback: the customer gets the gross back and loses access. Before
  * settlement the creator's earning is cancelled; after settlement the money is already in their
  * bank, so it's recorded as owed back (creator_recoverable, Addendum A §10). The platform fee is
- * returned; the provider's fee usually isn't, so it stays a platform cost.
+ * returned. The provider usually keeps its fee: the creator isn't charged for it on a refunded
+ * sale, so it becomes a platform cost.
  */
 export async function recordRefund(r: { orderId: string; reference: string; refundedAt: Date; kind: "refund" | "chargeback"; reason: string; createdBy?: string | null }) {
   return db.transaction(async (tx) => {
@@ -257,6 +266,7 @@ export async function recordRefund(r: { orderId: string; reference: string; refu
         { account: settled ? "creator_recoverable" : "creator_awaiting", storeId: order.storeId, amount: -line("creator_awaiting") },
         { account: "platform_fee_revenue", amount: -line("platform_fee_revenue") },
         { account: "fee_waiver_expense", amount: -line("fee_waiver_expense") },
+        { account: "provider_fee_expense", amount: processingFeeOf(order) },
         { account: "refunds_chargebacks", amount: -order.amount },
       ],
     });
@@ -309,6 +319,7 @@ export async function storeSales(storeId: string, limit = 200) {
     listPrice: o.listPrice,
     gross: o.amount,
     platformFee: o.platformFee,
+    processingFee: processingFeeOf(o),
     feePayer: o.feePayer,
     feeWaived: o.feeWaived,
     creatorNet: o.creatorNet,
@@ -352,6 +363,7 @@ export async function storeStatement(storeId: string, from: Date, to: Date) {
       buyerEmail: orders.buyerEmail,
       gross: orders.amount,
       platformFee: orders.platformFee,
+      creatorNet: orders.creatorNet,
     })
     .from(ledgerEntries)
     .innerJoin(ledgerTransactions, eq(ledgerEntries.transactionId, ledgerTransactions.id))
@@ -369,13 +381,14 @@ export async function storeStatement(storeId: string, from: Date, to: Date) {
     if (r.account === "creator_recoverable") line.owed += r.amount;
     byTx.set(r.tx.id, line);
   }
-  const header = ["Date", "Time", "Type", "Product", "Customer", "Reference", "Customer paid (NGN)", "Platform fee (NGN)", "Awaiting settlement change (NGN)", "Settled to bank change (NGN)", "Owed back change (NGN)", "Sale ID"];
+  const header = ["Date", "Time", "Type", "Product", "Customer", "Reference", "Customer paid (NGN)", "Platform fee (NGN)", "Processing fee (NGN)", "Awaiting settlement change (NGN)", "Settled to bank change (NGN)", "Owed back change (NGN)", "Sale ID"];
   const lines = [...byTx.values()].map(({ r, awaiting, settled, owed }) => {
     const isSale = r.tx.kind === "sale";
     return [
       lagosDate.format(r.tx.occurredAt), lagosTime.format(r.tx.occurredAt), KIND_LABEL[r.tx.kind],
       csvText(r.productTitle ?? ""), csvText(r.buyerEmail ?? ""), csvText(r.tx.reference ?? ""),
       isSale && r.gross !== null ? naira(r.gross) : "", isSale && r.platformFee !== null ? naira(r.platformFee) : "",
+      isSale && r.gross !== null ? naira(processingFeeOf({ amount: r.gross, platformFee: r.platformFee, creatorNet: r.creatorNet })) : "",
       naira(awaiting), naira(settled), naira(owed), r.tx.orderId ?? "",
     ].join(",");
   });

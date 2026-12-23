@@ -103,6 +103,8 @@ export type Store = {
 // ---------- Earnings (the ledger view, Addendum A §4) ----------
 export type FeeTerms = {
   config: FeeConfig;
+  /** The payment provider's usual rates: only for estimates before a sale */
+  processing: FeeConfig;
   feePayer: FeePayer;
   feePayerIsDefault: boolean;
   waiver: null | { active: boolean; until: string | null; limit: number | null; used: number };
@@ -117,6 +119,7 @@ export type EarningSale = {
   listPrice: number | null;
   gross: number;
   platformFee: number | null;
+  processingFee: number;
   feePayer: FeePayer | null;
   feeWaived: boolean | null;
   creatorNet: number | null;

@@ -98,15 +98,17 @@ async function Earnings({ searchParams }: Pick<PageProps<"/dashboard/payouts">, 
           <h2 className="font-display text-2xl font-medium">Your fees</h2>
           <ul className="mt-3 space-y-2 text-sm">
             <li>
-              Platform fee: <strong className="font-semibold">{describeFee(terms)}</strong>. Payment-processing costs are on us.
+              Platform fee: <strong className="font-semibold">{describeFee(terms)}</strong>, paid by{" "}
+              {terms.feePayer === "customer" ? "your customer, on top of the price" : "you, from the price"}.{" "}
+              <Link href="/dashboard/store" className="font-semibold text-accent">Change</Link>
             </li>
             <li>
-              Paid by: <strong className="font-semibold">{terms.feePayer === "customer" ? "your customer, on top of the price" : "you, from the price"}</strong>.{" "}
-              <Link href="/dashboard/store" className="font-semibold text-accent">Change</Link>
+              Payment processing: <strong className="font-semibold">usually {describeFee({ config: terms.processing })}</strong>, before VAT. The payment
+              provider takes it from your share. Each sale shows the exact amount.
             </li>
             {terms.waiver?.active && (
               <li className="rounded-xl bg-forest/5 p-3 text-forest">
-                Launch promotion: no platform fee
+                Launch promotion: {brand.name} covers the platform fee and payment processing
                 {terms.waiver.until ? ` until ${day.format(new Date(terms.waiver.until))}` : ""}
                 {terms.waiver.limit !== null ? ` on your first ${formatAmount(terms.waiver.limit)} of sales (${formatAmount(terms.waiver.used)} so far)` : ""}.
               </li>
@@ -166,9 +168,10 @@ function SalesList({ sales }: { sales: EarningSale[] }) {
               </div>
               <StatusPill sale={s} />
             </div>
-            <dl className="mt-3 grid grid-cols-3 gap-2 text-sm">
+            <dl className="mt-3 grid grid-cols-2 gap-2 text-sm">
               <div><dt className="text-xs text-dust">Paid</dt><dd><Amount kobo={s.gross} /></dd></div>
-              <div><dt className="text-xs text-dust">Fee</dt><dd>{s.feeWaived ? "Waived" : <Amount kobo={s.platformFee ?? 0} />}</dd></div>
+              <div><dt className="text-xs text-dust">Platform fee</dt><dd>{s.feeWaived ? "Waived" : <Amount kobo={s.platformFee ?? 0} />}</dd></div>
+              <div><dt className="text-xs text-dust">Processing fee</dt><dd><Amount kobo={s.processingFee} /></dd></div>
               <div><dt className="text-xs text-dust">You get</dt><dd className="font-semibold"><Amount kobo={s.creatorNet ?? 0} /></dd></div>
             </dl>
             <p className="mt-2 text-xs text-dust"><When sale={s} /></p>
@@ -182,7 +185,8 @@ function SalesList({ sales }: { sales: EarningSale[] }) {
             <tr>
               <th className="p-3">Sale</th>
               <th className="p-3 text-right">Customer paid</th>
-              <th className="p-3 text-right">Fee</th>
+              <th className="p-3 text-right">Platform fee</th>
+              <th className="p-3 text-right">Processing fee</th>
               <th className="p-3 text-right">You get</th>
               <th className="p-3">Status</th>
             </tr>
@@ -196,6 +200,7 @@ function SalesList({ sales }: { sales: EarningSale[] }) {
                 </td>
                 <td className="p-3 text-right"><Amount kobo={s.gross} /></td>
                 <td className="p-3 text-right text-dust">{s.feeWaived ? "Waived" : <Amount kobo={s.platformFee ?? 0} />}</td>
+                <td className="p-3 text-right text-dust"><Amount kobo={s.processingFee} /></td>
                 <td className="p-3 text-right font-semibold"><Amount kobo={s.creatorNet ?? 0} /></td>
                 <td className="p-3">
                   <StatusPill sale={s} />

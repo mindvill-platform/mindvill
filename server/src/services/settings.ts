@@ -65,6 +65,36 @@ export const SETTINGS = [
     default: 500_000, // ₦5,000
   },
   {
+    key: "processing.ngn.percent",
+    group: "Payment processing (estimate)",
+    label: "Processing fee: percentage (NGN)",
+    help: "The payment provider's rate, paid by the creator. Only used to show \"You'll get about\" before a sale: each sale is charged the provider's exact fee. Starts at Monnify's published 1.5%, before VAT.",
+    kind: "percent",
+    min: 0,
+    max: 10,
+    default: 1.5,
+  },
+  {
+    key: "processing.ngn.flat",
+    group: "Payment processing (estimate)",
+    label: "Processing fee: flat amount per sale (NGN)",
+    help: "Added to the percentage. ₦0 for none.",
+    kind: "naira",
+    min: 0,
+    max: 100_000, // ₦1,000 in kobo
+    default: 0,
+  },
+  {
+    key: "processing.ngn.cap",
+    group: "Payment processing (estimate)",
+    label: "Processing fee: cap per sale (NGN)",
+    help: "The most the provider charges on one sale. ₦0 for no cap.",
+    kind: "naira",
+    min: 0,
+    max: 10_000_000, // ₦100,000 in kobo
+    default: 200_000, // ₦2,000
+  },
+  {
     key: "downloads.maxPerDay",
     group: "Delivery",
     label: "Downloads allowed per order in 24 hours",
