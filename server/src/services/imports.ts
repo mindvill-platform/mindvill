@@ -45,13 +45,13 @@ export async function listImports(ownerId: string) {
 
 // ---------- Parsing what people type in spreadsheets ----------
 
-/** "₦2,500", "NGN 2500.00", "2500", "free" → kobo. null when it isn't a price. */
+/** "₦2,500", "NGN 2500.00", "5000.0000" (Selar), "2500", "free" → kobo. null when it isn't a price. */
 export function parseNaira(raw: string): number | null {
   const value = raw.trim().toLowerCase();
   if (!value) return null;
   if (value === "free" || value === "0") return 0;
   const cleaned = value.replace(/^(₦|ngn|n)\s*/u, "").replace(/[,\s]/g, "");
-  if (!/^\d+(\.\d{1,2})?$/.test(cleaned)) return null;
+  if (!/^\d+(\.\d{1,2}0*)?$/.test(cleaned)) return null;
   return Math.round(Number(cleaned) * 100);
 }
 
@@ -84,7 +84,7 @@ export function parseDate(raw: string): Date | null {
 
 // ---------- Products ----------
 
-export type ProductRowInput = { title?: string | undefined; description?: string | undefined; price?: string | undefined; coverImageUrl?: string | undefined };
+export type ProductRowInput = { title?: string | undefined; description?: string | undefined; price?: string | undefined; currency?: string | undefined; coverImageUrl?: string | undefined };
 
 function checkProductRows(rows: ProductRowInput[], existingTitles: Set<string>) {
   const seen = new Set<string>();
@@ -93,11 +93,13 @@ function checkProductRows(rows: ProductRowInput[], existingTitles: Set<string>) 
     const price = parseNaira(r.price ?? "");
     const description = r.description ? plainText(r.description).slice(0, 5000) : null;
     const cover = clean(r.coverImageUrl);
+    const currency = clean(r.currency);
     const base = { row: i + 1, label: title || `Row ${i + 1}` };
     const fail = (message: string) => ({ ...base, status: "error" as const, message });
 
     if (title.length < 2) return fail("Add a title (at least 2 characters)");
     if (title.length > 120) return fail("The title is longer than 120 characters");
+    if (currency && !/^(ngn|naira|₦|n)$/i.test(currency)) return fail(`This price is in ${currency.toUpperCase().slice(0, 10)}. Change it to naira in the file, or add the product by hand`);
     if (price === null) return fail(`"${clean(r.price) || "(empty)"}" isn't a price. Use a number like 2500`);
     if (price > MAX_PRICE_KOBO) return fail("The highest price is ₦10,000,000");
     if (price !== 0 && price < MIN_PRICE_KOBO) return fail("The lowest price is ₦100, or 0 for free");

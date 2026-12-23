@@ -15,7 +15,7 @@ export type ImportResult = {
 
 type Common = { fileName: string; source: string | null; dryRun: boolean };
 export type ImportPayload =
-  | (Common & { kind: "products"; rows: { title?: string; description?: string; price?: string; coverImageUrl?: string }[] })
+  | (Common & { kind: "products"; rows: { title?: string; description?: string; price?: string; currency?: string; coverImageUrl?: string }[] })
   | (Common & { kind: "customers"; sendEmail: boolean; rows: { email?: string; name?: string; productId?: string | null; purchasedAt?: string }[] });
 
 /** Checks (dryRun) or saves an import. The server checks every row either way. */
