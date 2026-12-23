@@ -6,6 +6,7 @@ import { db } from "../db/index.js";
 import { platformSettings } from "../db/schema.js";
 import { env } from "../env.js";
 
+type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 type Kind = "percent" | "naira" | "integer" | "choice";
 
 type SettingDef = {
@@ -111,9 +112,9 @@ export function settingProblem(def: SettingDef, value: unknown): string | null {
 const TTL_MS = 30_000;
 let cache: { at: number; values: Map<string, unknown> } | null = null;
 
-async function storedValues(): Promise<Map<string, unknown>> {
+async function storedValues(q: Tx | typeof db = db): Promise<Map<string, unknown>> {
   if (cache && Date.now() - cache.at < TTL_MS) return cache.values;
-  const rows = await db
+  const rows = await q
     .select({ key: platformSettings.key, value: platformSettings.value })
     .from(platformSettings)
     .where(inArray(platformSettings.key, SETTINGS.map((d) => d.key)));
@@ -126,10 +127,14 @@ export function clearSettingsCache() {
   cache = null;
 }
 
-/** A setting's current value: the saved one if it's still valid, otherwise the default. */
-export async function getSetting<K extends SettingKey>(key: K): Promise<ValueOf<K>> {
+/**
+ * A setting's current value: the saved one if it's still valid, otherwise the default. Inside a
+ * transaction, pass it as q: refreshing the cache on a second connection can lock up the pool
+ * when many transactions run at once.
+ */
+export async function getSetting<K extends SettingKey>(key: K, q: Tx | typeof db = db): Promise<ValueOf<K>> {
   const def = byKey.get(key)!;
-  const stored = (await storedValues()).get(key);
+  const stored = (await storedValues(q)).get(key);
   return (stored !== undefined && settingProblem(def, stored) === null ? stored : def.default) as ValueOf<K>;
 }
 

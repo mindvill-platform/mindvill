@@ -7,11 +7,11 @@ import { getSetting } from "./settings.js";
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
-export async function feeConfig(): Promise<FeeConfig> {
+export async function feeConfig(q: Tx | typeof db = db): Promise<FeeConfig> {
   return {
-    percent: await getSetting("fees.ngn.percent"),
-    flat: await getSetting("fees.ngn.flat"),
-    cap: await getSetting("fees.ngn.cap"),
+    percent: await getSetting("fees.ngn.percent", q),
+    flat: await getSetting("fees.ngn.flat", q),
+    cap: await getSetting("fees.ngn.cap", q),
   };
 }
 
@@ -32,8 +32,8 @@ export type FeeTerms = {
 };
 
 export async function feeTerms(store: Store, q: Tx | typeof db = db, now = new Date()): Promise<FeeTerms> {
-  const config = await feeConfig();
-  const defaultPayer = (await getSetting("fees.payer")) as FeePayer;
+  const config = await feeConfig(q);
+  const defaultPayer = (await getSetting("fees.payer", q)) as FeePayer;
   let waiver: FeeTerms["waiver"] = null;
   if (store.feeWaiverUntil || store.feeWaiverLimit !== null) {
     const used = await providerSalesTotal(store.id, q);
