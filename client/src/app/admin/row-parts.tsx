@@ -78,7 +78,7 @@ export function OrderRow({ order, showStore = true }: { order: AdminOrderRow; sh
         </div>
       </div>
       <div className="mt-2 flex flex-wrap items-center gap-2">
-        <Badge tone={order.status === "paid" ? "good" : "danger"}>{statusLabel[order.status]}</Badge>
+        <Badge tone={order.status === "paid" ? "good" : order.status === "pending" ? undefined : "danger"}>{statusLabel[order.status]}</Badge>
         <Badge>{order.source === "manual" ? "Added by seller" : "Checkout"}</Badge>
         {order.heldAt && <Badge tone="danger">On hold</Badge>}
       </div>

@@ -68,7 +68,7 @@ export const SETTINGS = [
     key: "processing.ngn.percent",
     group: "Payment processing (estimate)",
     label: "Processing fee: percentage (NGN)",
-    help: "The payment provider's rate, paid by the creator. Only used to show \"You'll get about\" before a sale: each sale is charged the provider's exact fee. Starts at Monnify's published 1.5%, before VAT.",
+    help: "The payment provider's rate, paid by the creator. Only used to show \"You'll get about\" before a sale: each sale is charged the provider's exact fee. Starts at Paystack's published 1.5% + ₦100, at most ₦2,000.",
     kind: "percent",
     min: 0,
     max: 10,
@@ -82,7 +82,17 @@ export const SETTINGS = [
     kind: "naira",
     min: 0,
     max: 100_000, // ₦1,000 in kobo
-    default: 0,
+    default: 10_000, // ₦100
+  },
+  {
+    key: "processing.ngn.flatFrom",
+    group: "Payment processing (estimate)",
+    label: "Processing fee: flat amount starts at (NGN)",
+    help: "Sales below this price don't pay the flat amount. Paystack drops its ₦100 under ₦2,500.",
+    kind: "naira",
+    min: 0,
+    max: 10_000_000, // ₦100,000 in kobo
+    default: 250_000, // ₦2,500
   },
   {
     key: "processing.ngn.cap",

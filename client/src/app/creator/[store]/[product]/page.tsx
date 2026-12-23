@@ -8,6 +8,8 @@ import { productPath, productUrl, storePath } from "@/lib/site";
 import { Cover, ProductCard, StoreMark, StorefrontShell } from "@/components/storefront/parts";
 import { ShareButton } from "@/components/storefront/share-button";
 import { brand } from "@/lib/brand";
+import { createClient } from "@/lib/supabase/server";
+import { BuyForm } from "./buy-form";
 
 export async function generateMetadata({ params }: PageProps<"/creator/[store]/[product]">): Promise<Metadata> {
   const { store: s, product: p } = await params;
@@ -48,7 +50,10 @@ async function Product({ params }: Pick<PageProps<"/creator/[store]/[product]">,
   const { store: s, product: p } = await params;
   const data = await getStorefrontProduct(s, p);
   if (!data) notFound();
-  const { store, product, moreFromStore } = data;
+  const { store, product, checkout, moreFromStore } = data;
+  const supabase = await createClient();
+  const { data: claims } = await supabase.auth.getClaims();
+  const email = typeof claims?.claims.email === "string" ? claims.claims.email : "";
   const { fileCount, totalBytes, kinds } = product.contents;
   const free = product.price === 0;
 
@@ -76,17 +81,23 @@ async function Product({ params }: Pick<PageProps<"/creator/[store]/[product]">,
           <p className="font-display tabular mt-4 text-4xl font-medium text-harbour">{formatNaira(product.price)}</p>
 
           <div className="mt-7 rounded-3xl border border-ice bg-frost/80 p-5 backdrop-blur">
-            <button
-              type="button"
-              disabled
-              aria-describedby="buy-note"
-              className="flex h-14 w-full cursor-not-allowed items-center justify-center rounded-full bg-navy/35 text-base font-semibold text-frost"
-            >
-              {free ? "Get it free · Available soon" : "Buy now · Available soon"}
-            </button>
-            <p id="buy-note" className="mt-3 text-center text-sm text-slate-ink">
-              Checkout is opening soon. Save this page or share it, and come back to it.
-            </p>
+            {checkout.open && fileCount > 0 ? (
+              <BuyForm productId={product.id} price={product.price} total={checkout.total} fee={checkout.fee} email={email} />
+            ) : (
+              <>
+                <button
+                  type="button"
+                  disabled
+                  aria-describedby="buy-note"
+                  className="flex h-14 w-full cursor-not-allowed items-center justify-center rounded-full bg-navy/35 text-base font-semibold text-frost"
+                >
+                  {free ? "Get it free · Available soon" : "Buy now · Available soon"}
+                </button>
+                <p id="buy-note" className="mt-3 text-center text-sm text-slate-ink">
+                  {store.name} is getting ready to sell this. Save this page or share it, and come back to it.
+                </p>
+              </>
+            )}
             <div className="mt-4 flex justify-center">
               <ShareButton title={product.title} url={productUrl(store.slug, product.slug)} />
             </div>

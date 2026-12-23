@@ -74,7 +74,7 @@ async function Sales() {
         <h2 className="font-display text-2xl font-medium leading-tight">Give a buyer access</h2>
         <p className="mt-1.5 max-w-2xl text-sm text-dust">
           Got paid by bank transfer, or giving a copy to a reviewer? Add the buyer here and they get a private download link.
-          Online checkout is coming, and its orders will land here automatically.
+          Orders paid through checkout land here by themselves.
         </p>
         <div className="mt-5 max-w-2xl">
           {giveable.length > 0 ? (

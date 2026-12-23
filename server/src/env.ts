@@ -36,6 +36,12 @@ export const env = {
   // Brand values (Addendum A §2): configuration, not code, so they can change without a release.
   brandName: process.env.BRAND_NAME || "Mindvill",
   supportEmail: process.env.SUPPORT_EMAIL || "support@mindvill.com",
+  // Payments. Without a key, only free products can be ordered. PAYSTACK_WEBHOOK_SECRET (whsec_…)
+  // switches webhooks to Paystack's newer signature; leave it out until their dashboard gives you one.
+  paystackSecretKey: process.env.PAYSTACK_SECRET_KEY?.trim() || undefined,
+  paystackWebhookSecret: process.env.PAYSTACK_WEBHOOK_SECRET?.trim() || undefined,
+  paystackUrl: (!process.env.VERCEL && process.env.PAYSTACK_URL) || "https://api.paystack.co",
+  isProduction: process.env.VERCEL_ENV === "production",
   // Emails (receipts) go through Resend. Without a key, emails are logged instead of sent,
   // and sellers share the download link themselves (WhatsApp, copy link).
   resendApiKey: process.env.RESEND_API_KEY || undefined,

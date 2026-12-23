@@ -23,6 +23,8 @@ Locally nothing changes: `npm run dev` still starts a normal server on `PORT`.
 | `CLIENT_URL` | The client's URL(s) for CORS, comma-separated, no trailing slash, e.g. `https://mindvill.com,https://www.mindvill.com` |
 | `MAX_PRODUCT_FILE_MB` | Optional, default 50 |
 | `SITE_URL` | Optional. Where buyers' download links point, e.g. `https://mindvill.com`. Defaults to the first `CLIENT_URL` |
+| `PAYSTACK_SECRET_KEY` | Production: the **live** key (`sk_live_…`). A test key in Production keeps paid checkout closed on purpose |
+| `PAYSTACK_WEBHOOK_SECRET` | Only if Paystack gives you a webhook signing secret (`whsec_…`) |
 | `RESEND_API_KEY` | Optional. Sends buyers their download email through Resend. Without it, emails are logged and sellers share links on WhatsApp |
 | `EMAIL_FROM` | With Resend: a sender on a verified domain, e.g. `Mindvill <receipts@mindvill.com>` |
 | `BRAND_NAME` | Optional. Brand name in emails. Default `Mindvill` |
@@ -30,6 +32,16 @@ Locally nothing changes: `npm run dev` still starts a normal server on `PORT`.
 | `MAX_DOWNLOADS_PER_DAY` | Optional, default 30 per order |
 
 Leave out `PORT` and `DIRECT_URL`: Vercel picks the port, and migrations still run locally.
+
+## Payments (Paystack)
+
+1. In Paystack, **Settings → API Keys & Webhooks**, set the live **Webhook URL** to `https://<server-domain>/webhooks/paystack`.
+2. Add `PAYSTACK_SECRET_KEY` to this project's Production variables and redeploy.
+3. Each creator adds their bank account on their Earnings page. Paid products can be bought once that's done; free ones always can.
+
+A test payment made against the production database is recorded like a real one (marked `paystack-test`). Refund it in
+Paystack's test dashboard afterwards. Paystack can't reach a webhook on your laptop: locally, a payment is confirmed when
+the browser returns from Paystack, and a refund isn't picked up.
 
 ## Good to know
 

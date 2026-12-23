@@ -1,13 +1,15 @@
 // Platform fee arithmetic (Addendum A §3), in kobo. A copy of server/src/lib/fees.ts so the
 // product editor shows exactly what the server will charge. Keep the two files the same.
 
-export type FeeConfig = { percent: number; flat: number; cap: number }; // percent like 5 or 2.5; flat and cap in kobo, cap 0 = none
+// percent like 5 or 2.5; flat and cap in kobo, cap 0 = none. flatFrom: the flat part only applies
+// to prices from this amount (Paystack drops its ₦100 under ₦2,500).
+export type FeeConfig = { percent: number; flat: number; cap: number; flatFrom?: number };
 export type FeePayer = "creator" | "customer";
 
 /** A fee on a price: percent + flat, at most the cap, never more than the price. */
 export function feeOn(price: number, cfg: FeeConfig): number {
   if (price <= 0) return 0;
-  const raw = Math.round((price * Math.round(cfg.percent * 100)) / 10_000) + cfg.flat;
+  const raw = Math.round((price * Math.round(cfg.percent * 100)) / 10_000) + (price >= (cfg.flatFrom ?? 0) ? cfg.flat : 0);
   const capped = cfg.cap > 0 ? Math.min(raw, cfg.cap) : raw;
   return Math.min(capped, price);
 }

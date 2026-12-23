@@ -1,5 +1,5 @@
 import { randomBytes } from "node:crypto";
-import { and, count, desc, eq, gte, inArray, sql } from "drizzle-orm";
+import { and, count, desc, eq, gte, inArray, ne, sql } from "drizzle-orm";
 import { db } from "../db/index.js";
 import { downloads, orders, productFiles, products, profiles, stores, type Order } from "../db/schema.js";
 import { env } from "../env.js";
@@ -119,20 +119,6 @@ export function deliveryEmail(row: { order: Order; product: { title: string }; s
   };
 }
 
-/**
- * Marks an order paid and emails the buyer. Safe to call twice: only the first call does anything.
- * Checkout's payment webhook will call this.
- */
-export async function fulfilOrder(orderId: string, paymentReference?: string) {
-  const [updated] = await db
-    .update(orders)
-    .set({ status: "paid", paidAt: new Date(), ...(paymentReference ? { paymentReference } : {}) })
-    .where(and(eq(orders.id, orderId), eq(orders.status, "pending")))
-    .returning();
-  if (!updated) return { fulfilled: false, emailSent: false };
-  return { fulfilled: true, emailSent: await sendDeliveryEmail(orderId) };
-}
-
 // ---------- Seller: manual orders ----------
 
 type ManualOrderInput = {
@@ -188,7 +174,8 @@ export async function listStoreOrders(ownerId: string) {
     .select({ order: orders, productTitle: products.title })
     .from(orders)
     .innerJoin(products, eq(orders.productId, products.id))
-    .where(eq(orders.storeId, store.id))
+    // Checkouts nobody paid for aren't orders to the seller
+    .where(and(eq(orders.storeId, store.id), ne(orders.status, "pending")))
     .orderBy(desc(orders.createdAt))
     .limit(200);
 

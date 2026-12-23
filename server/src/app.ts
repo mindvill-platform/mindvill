@@ -11,6 +11,7 @@ import { adminRouter } from "./routes/admin.js";
 import { supportRouter } from "./routes/support.js";
 import { legalRouter } from "./routes/legal.js";
 import { importsRouter } from "./routes/imports.js";
+import { checkoutRouter, webhooksRouter } from "./routes/checkout.js";
 import { walletRouter } from "./routes/wallet.js";
 import { errorHandler, notFound } from "./middleware/error.js";
 
@@ -18,6 +19,7 @@ export const app = express();
 
 app.disable("x-powered-by");
 app.use(cors({ origin: env.clientUrls, credentials: true }));
+app.use("/webhooks", webhooksRouter);
 // Imports carry up to a few hundred rows; every other route keeps the 1 MB limit
 app.use("/imports", express.json({ limit: "3mb" }));
 app.use(express.json({ limit: "1mb" }));
@@ -43,6 +45,7 @@ app.use("/support", supportRouter);
 app.use("/legal", legalRouter);
 app.use("/imports", importsRouter);
 app.use("/wallet", walletRouter);
+app.use("/checkout", checkoutRouter);
 
 app.use(notFound);
 app.use(errorHandler);
