@@ -108,7 +108,7 @@ export const SETTINGS = [
     key: "pro.ngn.monthly",
     group: "Pro plan",
     label: "Pro: price for one month (NGN)",
-    help: "₦0 means one month isn't on sale. Setting a price shows the Pro page to creators. A change applies to new payments only.",
+    help: "₦0 means one month isn't on sale. Until a price is set, creators see Pro as coming soon. A change applies to new payments only.",
     kind: "naira",
     min: 0,
     max: 100_000_000, // ₦1,000,000 in kobo

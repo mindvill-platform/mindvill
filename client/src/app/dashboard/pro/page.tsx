@@ -52,6 +52,8 @@ async function Plan({ searchParams }: Pick<PageProps<"/dashboard/pro">, "searchP
   // The link alone proves nothing, so only say it when a payment really just came in
   const justPaid = paid === "1" && pro.active && pro.payments.some((p) => p.status === "paid" && nowMs() - new Date(p.paidAt).getTime() < 3_600_000);
 
+  const comingSoon = !pro.active && !pro.open;
+
   return (
     <>
       {justPaid && <p role="status" className="rounded-[1.5rem] bg-forest/10 p-5 font-semibold text-forest">Payment received. We&apos;ve emailed your receipt.</p>}
@@ -71,14 +73,17 @@ async function Plan({ searchParams }: Pick<PageProps<"/dashboard/pro">, "searchP
             <p className="font-display mt-3 text-3xl font-medium sm:text-4xl">Until {longDate.format(new Date(pro.until))}</p>
           </>
         ) : (
-          <p className="font-display max-w-xl text-3xl font-medium leading-tight sm:text-4xl">Don&apos;t know what to sell? Start here.</p>
+          <>
+            {comingSoon && <p className="mb-3 text-[0.7rem] font-semibold uppercase tracking-[0.2em] text-accent-light">Coming soon</p>}
+            <p className="font-display max-w-xl text-3xl font-medium leading-tight sm:text-4xl">Don&apos;t know what to sell? Start here.</p>
+          </>
         )}
         <ul className="mt-6 grid gap-5 sm:grid-cols-2">
           {INCLUDED.map((item) => (
             <li key={item.title}>
               <p className="font-semibold">
                 {item.title}
-                {!item.ready && <span className="ml-2 rounded-full bg-cream/15 px-2 py-0.5 text-xs font-medium">Coming soon</span>}
+                {!item.ready && !comingSoon && <span className="ml-2 rounded-full bg-cream/15 px-2 py-0.5 text-xs font-medium">Coming soon</span>}
               </p>
               <p className="mt-1 text-sm text-cream/75">{item.text}</p>
             </li>
@@ -88,8 +93,10 @@ async function Plan({ searchParams }: Pick<PageProps<"/dashboard/pro">, "searchP
 
       {state !== "pending" && (
         <section className="rounded-[1.75rem] border border-sand bg-paper p-5 sm:p-6">
-          <h2 className="font-display mb-4 text-2xl font-medium">{pro.active ? "Add more time" : "Go Pro"}</h2>
-          {!pro.open ? (
+          <h2 className="font-display mb-4 text-2xl font-medium">{pro.active ? "Add more time" : comingSoon ? "We're still building it" : "Go Pro"}</h2>
+          {comingSoon ? (
+            <p className="text-dust">There&apos;s nothing to pay yet. When Pro opens, the price will show here. Selling on {brand.name} works the same without it.</p>
+          ) : !pro.open ? (
             <p className="text-dust">Pro isn&apos;t on sale right now.</p>
           ) : !store ? (
             <p className="text-dust"><Link href="/dashboard/store/new" className="font-semibold text-accent">Create your store</Link> first. It&apos;s free.</p>

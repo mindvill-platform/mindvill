@@ -4,6 +4,7 @@ import Link from "next/link";
 import { LegalLinks } from "@/components/legal/legal-links";
 import { signOut } from "@/app/(auth)/actions";
 import { getCurrentUser } from "@/lib/auth";
+import { brand } from "@/lib/brand";
 import { getMyStore, getProfile, getProPlan, initials } from "@/lib/data";
 import { ArrowIcon, ChatIcon, DownloadIcon, LogoutIcon, StarIcon, StoreIcon, UploadIcon } from "@/components/dashboard/icons";
 
@@ -62,16 +63,17 @@ export default function MorePage() {
   );
 }
 
-/** Shown once Pro is on sale, or to someone who has it */
+/** Before Pro is on sale, it opens a page saying what's coming */
 async function ProLink() {
   await getCurrentUser();
   const pro = await getProPlan();
-  if (!pro?.active && !pro?.open) return null;
+  if (!pro) return null;
   return (
     <li className="border-b border-sand">
       <Link href="/dashboard/pro" className="flex items-center gap-4 px-5 py-4 hover:bg-sand/40">
         <StarIcon className="text-accent" />
-        <span className="flex-1 font-medium">{pro.active ? "Your Pro plan" : "Go Pro"}</span>
+        <span className="flex-1 font-medium">{pro.active ? "Your Pro plan" : pro.open ? "Go Pro" : `${brand.name} Pro`}</span>
+        {!pro.active && !pro.open && <span className="rounded-full bg-accent/10 px-2 py-0.5 text-xs font-semibold text-accent">Coming soon</span>}
         <ArrowIcon width={17} height={17} className="text-dust" />
       </Link>
     </li>

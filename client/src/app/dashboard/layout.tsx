@@ -96,13 +96,14 @@ async function AccountCard() {
         <DownloadIcon width={16} height={16} />
         My purchases
       </Link>
-      {(pro?.active || pro?.open) && (
+      {pro && (
         <Link
           href="/dashboard/pro"
           className="flex h-9 w-full items-center gap-2 rounded-xl px-2 text-sm font-medium text-dust transition-colors hover:bg-sand/60 hover:text-ink"
         >
           <StarIcon width={16} height={16} />
-          {pro.active ? "Your Pro plan" : "Go Pro"}
+          {pro.active ? "Your Pro plan" : pro.open ? "Go Pro" : "Pro"}
+          {!pro.active && !pro.open && <span className="ml-auto rounded-full bg-accent/10 px-2 py-0.5 text-xs font-semibold text-accent">Coming soon</span>}
         </Link>
       )}
       {profile?.role === "admin" && (
