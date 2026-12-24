@@ -37,7 +37,9 @@ async function ProductEditor({ params, searchParams }: PageProps<"/dashboard/pro
   await getCurrentUser();
   const { productId } = await params;
   if (!UUID.test(productId)) notFound();
-  const isNew = (await searchParams).new === "1";
+  const query = await searchParams;
+  const isNew = query.new === "1";
+  const fromBuilder = query.from === "builder";
 
   let product: ProductDetail;
   try {
@@ -69,6 +71,11 @@ async function ProductEditor({ params, searchParams }: PageProps<"/dashboard/pro
             {brand.supportEmail}
           </a>
           .
+        </Alert>
+      )}
+      {fromBuilder && product.status === "draft" && (
+        <Alert tone="success">
+          It&apos;s in your store as a draft, so buyers can&apos;t see it yet. Open the PDF and read it through, check the price, then publish.
         </Alert>
       )}
       {isNew && product.files.length === 0 && <Alert tone="success">Product created. Now upload what buyers get, then publish.</Alert>}

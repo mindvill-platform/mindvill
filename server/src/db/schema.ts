@@ -1,8 +1,9 @@
 import {
-  pgTable, uuid, text, integer, bigint, boolean, timestamp, pgEnum, index, uniqueIndex, jsonb,
+  pgTable, uuid, text, integer, bigint, boolean, timestamp, pgEnum, index, uniqueIndex, json, jsonb,
 } from "drizzle-orm/pg-core";
 import { relations } from "drizzle-orm";
 import type { AnyPgColumn } from "drizzle-orm/pg-core";
+import type { ProductDoc } from "../lib/document.js";
 
 // RLS is enabled on every table with no policies. That blocks Supabase's public
 // Data API (the anon key in the browser). The Express server connects with the
@@ -375,6 +376,58 @@ export const proPayments = pgTable("pro_payments", {
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
 }, (t) => [index("pro_payments_user_idx").on(t.userId, t.createdAt)]).enableRLS();
 
+// ---------- AI product builder ----------
+// A chat in which a Pro creator describes a product and the AI writes it. doc is the product as it
+// stands (outline, sections, store listing). It becomes a draft in their store when they ask for it.
+export const builderChats = pgTable("builder_chats", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  userId: uuid("user_id").notNull().references(() => profiles.id, { onDelete: "cascade" }),
+  title: text("title").notNull(),
+  doc: jsonb("doc").$type<ProductDoc>(),
+  // The AI still owes an answer: the creator just wrote, or a long job was cut short and can carry on
+  pending: boolean("pending").default(false).notNull(),
+  // Set while a reply is being written, so two don't run at once. A time, in case the server dies midway.
+  busyUntil: timestamp("busy_until", { withTimezone: true }),
+  stopRequested: boolean("stop_requested").default(false).notNull(),
+  // The product made from it, and the PDF in that product which a later version replaces
+  productId: uuid("product_id").references(() => products.id, { onDelete: "set null" }),
+  productFileId: uuid("product_file_id").references(() => productFiles.id, { onDelete: "set null" }),
+  ...timestamps,
+}, (t) => [index("builder_chats_user_idx").on(t.userId, t.updatedAt), index("builder_chats_product_idx").on(t.productId)]).enableRLS();
+
+// Everything said, in order, never edited: the AI checks that its own earlier messages come back unchanged.
+// content is what the AI provider gets; json rather than jsonb, because jsonb reorders keys.
+export const builderRole = pgEnum("builder_role", ["user", "assistant", "tool", "notice"]);
+export const builderMessages = pgTable("builder_messages", {
+  id: bigint("id", { mode: "number" }).primaryKey().generatedAlwaysAsIdentity(),
+  chatId: uuid("chat_id").notNull().references(() => builderChats.id, { onDelete: "cascade" }),
+  role: builderRole("role").notNull(),
+  text: text("text"), // what the creator typed, or a notice from us
+  content: json("content"),
+  // Left out of what the AI sees: a message it declined to answer
+  excluded: boolean("excluded").default(false).notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+}, (t) => [index("builder_messages_chat_idx").on(t.chatId, t.id)]).enableRLS();
+
+// What each request to the AI cost us, for the monthly allowance. Kept when a chat is deleted.
+export const builderUsage = pgTable("builder_usage", {
+  id: bigint("id", { mode: "number" }).primaryKey().generatedAlwaysAsIdentity(),
+  userId: uuid("user_id").notNull().references(() => profiles.id, { onDelete: "cascade" }),
+  chatId: uuid("chat_id").references(() => builderChats.id, { onDelete: "set null" }),
+  model: text("model").notNull(),
+  inputTokens: integer("input_tokens").notNull(),
+  cacheWriteTokens: integer("cache_write_tokens").notNull(),
+  cacheReadTokens: integer("cache_read_tokens").notNull(),
+  outputTokens: integer("output_tokens").notNull(),
+  searches: integer("searches").notNull(),
+  costMicros: integer("cost_micros").notNull(), // millionths of a US dollar
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+}, (t) => [
+  index("builder_usage_user_idx").on(t.userId, t.createdAt),
+  index("builder_usage_time_idx").on(t.createdAt),
+  index("builder_usage_chat_idx").on(t.chatId),
+]).enableRLS();
+
 // ---------- Relations (for db.query.* with nested results) ----------
 export const profilesRelations = relations(profiles, ({ many }) => ({ stores: many(stores) }));
 export const storesRelations = relations(stores, ({ one, many }) => ({
@@ -405,3 +458,5 @@ export type Import = typeof imports.$inferSelect;
 export type ProPayment = typeof proPayments.$inferSelect;
 export type LedgerTransaction = typeof ledgerTransactions.$inferSelect;
 export type LedgerEntry = typeof ledgerEntries.$inferSelect;
+export type BuilderChat = typeof builderChats.$inferSelect;
+export type BuilderMessage = typeof builderMessages.$inferSelect;

@@ -25,6 +25,7 @@ Locally nothing changes: `npm run dev` still starts a normal server on `PORT`.
 | `SITE_URL` | Optional. Where buyers' download links point, e.g. `https://mindvill.com`. Defaults to the first `CLIENT_URL` |
 | `PAYSTACK_SECRET_KEY` | Production: the **live** key (`sk_live_…`). A test key in Production keeps paid checkout closed on purpose |
 | `PAYSTACK_WEBHOOK_SECRET` | Only if Paystack gives you a webhook signing secret (`whsec_…`) |
+| `ANTHROPIC_API_KEY` | Opens the AI product builder for Pro creators. See below |
 | `RESEND_API_KEY` | Optional. Sends buyers their download email through Resend. Without it, emails are logged and sellers share links on WhatsApp |
 | `EMAIL_FROM` | With Resend: a sender on a verified domain, e.g. `Mindvill <receipts@mindvill.com>` |
 | `BRAND_NAME` | Optional. Brand name in emails. Default `Mindvill` |
@@ -42,6 +43,17 @@ Leave out `PORT` and `DIRECT_URL`: Vercel picks the port, and migrations still r
 A test payment made against the production database is recorded like a real one (marked `paystack-test`). Refund it in
 Paystack's test dashboard afterwards. Paystack can't reach a webhook on your laptop: locally, a payment is confirmed when
 the browser returns from Paystack, and a refund isn't picked up.
+
+## AI product builder
+
+1. Create an account at [platform.claude.com](https://platform.claude.com), add credit and set a monthly spend limit.
+2. In its settings, allow **web search**, and keep the standard 30-day data retention: the model we use needs it.
+3. Create an API key, add it as `ANTHROPIC_API_KEY` to this project's Production variables and redeploy.
+4. The admin panel sets how much AI each creator can use in a month, in US cents (Settings → AI product builder).
+   Set it to 0 to close the builder. The overview shows what it has cost so far this month.
+
+An answer can take minutes, so requests to `/builder` stream and run up to Vercel's 300-second limit. A longer job is
+split over several requests, and every finished section is saved on the way. Without a key the builder stays closed.
 
 ## Good to know
 

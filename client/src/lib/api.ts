@@ -1,6 +1,7 @@
 import "server-only";
 import { brand } from "@/lib/brand";
 import { createClient } from "./supabase/server";
+import type { ProductDoc } from "./document";
 import type { FeeConfig, FeePayer } from "./fees";
 
 export class ApiError extends Error {
@@ -20,6 +21,15 @@ function apiUrl() {
   const url = process.env.NEXT_PUBLIC_API_URL;
   if (!url) throw new Error("Missing NEXT_PUBLIC_API_URL. See client/.env.example.");
   return url.replace(/\/+$/, "");
+}
+
+/** The signed-in user's request as it comes back, for route handlers that pass a stream or a file on. */
+export async function apiRaw(path: string, init: { method?: string; body?: string; signal?: AbortSignal } = {}): Promise<Response> {
+  const supabase = await createClient();
+  const { data: { session } } = await supabase.auth.getSession();
+  const headers: Record<string, string> = session ? { Authorization: `Bearer ${session.access_token}` } : {};
+  if (init.body !== undefined) headers["Content-Type"] = "application/json";
+  return fetch(`${apiUrl()}${path}`, { ...init, headers, cache: "no-store" });
 }
 
 /**
@@ -45,6 +55,7 @@ export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise
     throw new ApiError(503, "api_unreachable", `We couldn't reach the ${brand.name} server`);
   }
 
+  if (res.status === 204) return undefined as T; // done, with nothing to say (deleting something)
   const body = await res.json().catch(() => null);
   // A 200 that isn't our JSON means NEXT_PUBLIC_API_URL points at the wrong place, often a
   // Vercel login page (Deployment Protection) or the client site itself.
@@ -139,6 +150,24 @@ export type ProPayment = {
 /** prices (kobo): null when that period isn't on sale. open: at least one can be bought now. */
 export type ProPlan = {
   active: boolean; until: string | null; prices: { month: number | null; year: number | null }; open: boolean; payments: ProPayment[];
+  /** The AI product builder is switched on */
+  builder: boolean;
+};
+
+// ---------- AI product builder ----------
+type BuilderAccess = { allowed: boolean; open: boolean; usedPercent: number; resetsAt: string };
+export type BuilderHome = BuilderAccess & { chats: { id: string; title: string; updatedAt: string; productId: string | null; sections: number }[] };
+export type BuilderPart = { type: "text" | "step"; text: string };
+export type BuilderMessage = { id: number; from: "creator" | "ai" | "notice"; parts: BuilderPart[] };
+export type BuilderDetail = BuilderAccess & {
+  chat: {
+    id: string; title: string; doc: ProductDoc | null; product: { id: string; title: string; status: ProductStatus } | null;
+    /** The AI still owes an answer */
+    pending: boolean;
+    /** It's being written now */
+    busy: boolean;
+  };
+  messages: BuilderMessage[];
 };
 export type PayoutAccount = { bankCode: string; bankName: string; accountLast4: string; accountName: string; updatedAt: string };
 export type Wallet = { totals: EarningsTotals; sales: EarningSale[]; terms: FeeTerms; storeHeld: boolean; holdReason: string | null };

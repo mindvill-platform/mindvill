@@ -12,7 +12,7 @@ import { ReasonAction } from "../../reason-action";
 import { GiveProForm } from "./give-pro-form";
 import { FeeWaiverForm } from "./fee-waiver-form";
 import { describeFee } from "@/lib/fee-text";
-import { formatAmount } from "@/lib/money";
+import { formatAmount, formatUsd } from "@/lib/money";
 
 export const metadata: Metadata = { title: "Store" };
 
@@ -163,6 +163,11 @@ async function StoreDetail({ params }: Pick<PageProps<"/admin/stores/[id]">, "pa
               ? `Pro ended ${adminDate.format(new Date(data.pro.until))}.`
               : "Not on Pro."}
         </p>
+        {data.ai.spentMicros > 0 && (
+          <p className="mt-1 text-sm text-dust">
+            AI builder this month: {formatUsd(data.ai.spentMicros)} of {formatUsd(data.ai.allowanceMicros)}.
+          </p>
+        )}
         {data.pro.payments.length > 0 && (
           <ul className="mt-3 space-y-1 text-sm">
             {data.pro.payments.map((p) => (
