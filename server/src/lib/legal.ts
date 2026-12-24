@@ -13,7 +13,7 @@ import { env } from "../env.js";
 export const LEGAL_VERSIONS = {
   terms: "2026-12-22",
   privacy: "2026-12-22",
-  refunds: "2026-12-22",
+  refunds: "2026-12-24",
   prohibited: "2026-12-22",
   verification: "2026-12-22",
   cookies: "2026-12-22",

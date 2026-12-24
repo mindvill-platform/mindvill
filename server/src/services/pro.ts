@@ -129,7 +129,7 @@ async function lockProfile(tx: Tx, userId: string) {
 
 async function sendReceipt(payment: ProPayment, until: Date) {
   const [profile] = await db.select({ email: profiles.email }).from(profiles).where(eq(profiles.id, payment.userId));
-  const text = `Thank you. You paid ${formatNaira(payment.amount)} for one ${payment.period} of ${env.brandName} Pro.\n\nYour Pro plan runs until ${day.format(until)}. It doesn't renew by itself: you choose when to pay again.\n\nReference: ${payment.paymentReference}\nQuestions? Email ${env.supportEmail}.`;
+  const text = `Thank you. You paid ${formatNaira(payment.amount)} for one ${payment.period} of ${env.brandName} Pro.\n\nYour Pro plan runs until ${day.format(until)}. It doesn't renew by itself: you choose when to pay again. Pro payments aren't refundable.\n\nReference: ${payment.paymentReference}\nQuestions? Email ${env.supportEmail}.`;
   await sendEmail({
     to: profile!.email,
     subject: `You're on ${env.brandName} Pro`,

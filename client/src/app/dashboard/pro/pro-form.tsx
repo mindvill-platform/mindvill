@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useState } from "react";
+import Link from "next/link";
 import { formatAmount } from "@/lib/money";
 import { goProAction, type GoProState } from "./actions";
 
@@ -36,7 +37,8 @@ export function ProForm({ prices, active }: { prices: { month: number | null; ye
       </button>
       <p className="text-sm text-dust">
         Card, bank transfer or USSD, through Paystack. You pay once and it doesn&apos;t renew by itself.
-        {active && " The new time is added after what you have left."}
+        {active && " The new time is added after what you have left."}{" "}
+        Pro payments aren&apos;t refundable (<Link href="/legal/refunds#pro" target="_blank" className="font-semibold text-accent hover:text-accent-dark">refund policy</Link>).
       </p>
     </form>
   );
