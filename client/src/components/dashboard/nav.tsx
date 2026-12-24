@@ -3,25 +3,26 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ComponentType, SVGProps } from "react";
-import { BoxIcon, ChartIcon, ChatIcon, DotsIcon, HomeIcon, StoreIcon, WalletIcon } from "./icons";
+import { BoxIcon, ChartIcon, ChatIcon, DotsIcon, HomeIcon, SparkIcon, StoreIcon, WalletIcon } from "./icons";
 
 type Item = { href: string; label: string; icon: ComponentType<SVGProps<SVGSVGElement>>; exact?: boolean };
 
 const HOME: Item = { href: "/dashboard", label: "Home", icon: HomeIcon, exact: true };
 const PRODUCTS: Item = { href: "/dashboard/products", label: "Products", icon: BoxIcon };
+const BUILDER: Item = { href: "/dashboard/builder", label: "AI builder", icon: SparkIcon };
 const SALES: Item = { href: "/dashboard/sales", label: "Sales", icon: ChartIcon };
 const PAYOUTS: Item = { href: "/dashboard/payouts", label: "Earnings", icon: WalletIcon };
 const STORE: Item = { href: "/dashboard/store", label: "Store settings", icon: StoreIcon };
 const SUPPORT: Item = { href: "/dashboard/support", label: "Support", icon: ChatIcon };
 const MORE: Item = { href: "/dashboard/more", label: "More", icon: DotsIcon };
 
-const SIDEBAR = [HOME, PRODUCTS, SALES, PAYOUTS, STORE, SUPPORT];
+const SIDEBAR = [HOME, PRODUCTS, BUILDER, SALES, PAYOUTS, STORE, SUPPORT];
 const TABS = [HOME, PRODUCTS, SALES, PAYOUTS, MORE];
 
 function isActive(item: Item, path: string | null) {
   if (!path) return false;
   if (item.exact) return path === item.href;
-  if (item === MORE) return path.startsWith(MORE.href) || path.startsWith(STORE.href) || path.startsWith(SUPPORT.href) || path.startsWith("/dashboard/pro/") || path === "/dashboard/pro";
+  if (item === MORE) return path.startsWith(MORE.href) || path.startsWith(STORE.href) || path.startsWith(SUPPORT.href) || path.startsWith(BUILDER.href) || path.startsWith("/dashboard/pro/") || path === "/dashboard/pro";
   return path === item.href || path.startsWith(item.href + "/");
 }
 

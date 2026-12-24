@@ -11,6 +11,7 @@ import { escapeHtml, formatNaira, sendEmail } from "../lib/email.js";
 import { HttpError } from "../lib/errors.js";
 import { paystackProvider, paystackReady, refundedAmount, startPayment, verifyPayment } from "../lib/paystack.js";
 import { recordAudit, type Actor } from "./audit.js";
+import { builderOpen } from "./builder.js";
 import { getSetting } from "./settings.js";
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
@@ -56,6 +57,7 @@ export async function planFor(userId: string) {
     until,
     prices: { month: month || null, year: year || null },
     open: paystackReady && Boolean(month || year),
+    builder: await builderOpen(), // the AI product builder is switched on
     payments: await history(userId),
   };
 }

@@ -125,6 +125,16 @@ export const SETTINGS = [
     default: 0,
   },
   {
+    key: "builder.monthlyCents",
+    group: "AI product builder",
+    label: "AI allowance per Pro creator each month (US cents)",
+    help: "The most the AI may cost us for one creator in a month. 300 is $3. Creators see it as a percentage used. When it runs out, they wait for the next month. 0 closes the builder.",
+    kind: "integer",
+    min: 0,
+    max: 100_000,
+    default: 300,
+  },
+  {
     key: "downloads.maxPerDay",
     group: "Delivery",
     label: "Downloads allowed per order in 24 hours",

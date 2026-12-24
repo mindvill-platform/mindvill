@@ -35,6 +35,8 @@ export type Overview = {
   support: { unresolved: number; overdue: number; overduePayout: number };
   reports: { open: number };
   pro: { members: number; paid: number };
+  /** What the AI builder cost us this month, in millionths of a US dollar */
+  ai: { spentMicros: number; allowanceMicros: number };
   ledger: { transactions: number; balanced: boolean; awaitingSettlement: number; platformFees: number };
   recentActions: AuditEntry[];
 };
@@ -117,6 +119,7 @@ export type AdminStoreDetail = {
   earnings: EarningsTotals;
   feeTerms: FeeTerms;
   pro: ProPlan;
+  ai: { spentMicros: number; allowanceMicros: number };
 };
 
 export type Setting = {

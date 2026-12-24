@@ -13,10 +13,10 @@ import { ProForm } from "./pro-form";
 
 export const metadata: Metadata = { title: "Pro" };
 
-// What Pro gives. Creators pay because of this list, so set ready only once a feature is live.
-const INCLUDED: { title: string; text: string; ready: boolean }[] = [
+// What Pro gives. Creators pay because of this list, so a feature is ready only once it's live.
+const included = (builder: boolean): { title: string; text: string; ready: boolean; href?: string }[] => [
   { title: "The Academy", text: "Learn how to pick, price and sell digital products in Nigeria.", ready: false },
-  { title: "AI product builder", text: "Describe who you want to help. It finds the idea, makes the product and puts it in your store.", ready: false },
+  { title: "AI product builder", text: "Describe who you want to help. It finds the idea, writes the product and puts it in your store.", ready: builder, href: "/dashboard/builder" },
 ];
 
 export default function ProPage({ searchParams }: PageProps<"/dashboard/pro">) {
@@ -79,13 +79,18 @@ async function Plan({ searchParams }: Pick<PageProps<"/dashboard/pro">, "searchP
           </>
         )}
         <ul className="mt-6 grid gap-5 sm:grid-cols-2">
-          {INCLUDED.map((item) => (
+          {included(pro.builder).map((item) => (
             <li key={item.title}>
               <p className="font-semibold">
                 {item.title}
                 {!item.ready && !comingSoon && <span className="ml-2 rounded-full bg-cream/15 px-2 py-0.5 text-xs font-medium">Coming soon</span>}
               </p>
               <p className="mt-1 text-sm text-cream/75">{item.text}</p>
+              {pro.active && item.ready && item.href && (
+                <Link href={item.href} className="mt-2 inline-block text-sm font-semibold text-accent-light hover:text-cream">
+                  Open it →
+                </Link>
+              )}
             </li>
           ))}
         </ul>

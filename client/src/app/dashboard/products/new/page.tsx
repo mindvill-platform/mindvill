@@ -5,6 +5,7 @@ import { ProductForm } from "../product-form";
 import { createProductAction } from "../actions";
 import { PRODUCT_TYPES, TypePicker } from "./type-picker";
 import { getFeeTerms } from "@/lib/data";
+import { ArrowIcon, SparkIcon } from "@/components/dashboard/icons";
 import { getCurrentUser } from "@/lib/auth";
 
 export const metadata: Metadata = { title: "New product" };
@@ -30,6 +31,17 @@ async function NewProduct({ searchParams }: Pick<PageProps<"/dashboard/products/
         </Link>
         <h1 className="mt-3 font-display text-[2rem] font-medium leading-tight text-ink">What are you selling?</h1>
         <p className="mt-1 text-sm text-neutral-500">Pick a product type. You can’t change it later, so choose the one that fits best.</p>
+        <Link
+          href="/dashboard/builder"
+          className="mt-6 flex items-center gap-4 rounded-2xl bg-forest p-5 text-cream hover:bg-forest-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+        >
+          <SparkIcon className="shrink-0 text-accent-light" width={26} height={26} />
+          <span className="min-w-0 flex-1">
+            <span className="block font-semibold">Nothing to sell yet? Let AI build it</span>
+            <span className="mt-0.5 block text-sm text-cream/75">Describe an idea, or ask for one, and it writes the product. Part of Pro.</span>
+          </span>
+          <ArrowIcon className="shrink-0" />
+        </Link>
         <TypePicker />
       </div>
     );

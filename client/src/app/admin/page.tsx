@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { getCurrentUser } from "@/lib/auth";
 import { adminFetch, type Overview } from "@/lib/admin";
-import { formatAmount, formatNaira } from "@/lib/money";
+import { formatAmount, formatNaira, formatUsd } from "@/lib/money";
 import { AuditList, Card, PageTitle, Skeleton } from "./parts";
 
 export default function AdminHome() {
@@ -59,7 +59,7 @@ async function OverviewData() {
         <Stat label="Products taken down" value={data.products.blocked} href="/admin/products?blocked=1" />
         <Stat label="Sales on hold" value={data.orders.held} href="/admin/sales?held=1" />
       </div>
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-4">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 sm:gap-4">
         <Stat
           label="Ledger"
           value={data.ledger.balanced ? "Balanced" : "Unbalanced"}
@@ -69,6 +69,7 @@ async function OverviewData() {
         <Stat label="Creator earnings awaiting settlement" value={formatAmount(data.ledger.awaitingSettlement)} href="/admin/ledger" />
         <Stat label="Platform fees earned" value={formatAmount(data.ledger.platformFees)} href="/admin/ledger" />
         <Stat label="Creators on Pro" value={data.pro.members} note={`${formatAmount(data.pro.paid)} paid for Pro`} />
+        <Stat label="AI builder cost this month" value={formatUsd(data.ai.spentMicros)} href="/admin/settings" note={`Up to ${formatUsd(data.ai.allowanceMicros)} for each creator`} />
       </div>
       <section>
         <div className="mb-3 flex items-baseline justify-between">

@@ -18,6 +18,9 @@ const base = (props: P) => ({
 export const HomeIcon = (p: P) => (
   <svg {...base(p)}><path d="M3.5 10.5 12 4l8.5 6.5" /><path d="M5.5 9v10.5h13V9" /><path d="M10 19.5v-5h4v5" /></svg>
 );
+export const SparkIcon = (p: P) => (
+  <svg {...base(p)}><path d="M11 4.5 12.7 10 18 11.7l-5.3 1.8L11 19l-1.7-5.5L4 11.7 9.3 10z" /><path d="M18.5 4v4M16.5 6h4" /></svg>
+);
 export const BoxIcon = (p: P) => (
   <svg {...base(p)}><path d="M3.5 7.5 12 3.5l8.5 4v9L12 20.5l-8.5-4z" /><path d="M3.5 7.5 12 11.5l8.5-4" /><path d="M12 11.5v9" /></svg>
 );

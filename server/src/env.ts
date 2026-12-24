@@ -42,6 +42,10 @@ export const env = {
   paystackWebhookSecret: process.env.PAYSTACK_WEBHOOK_SECRET?.trim() || undefined,
   paystackUrl: (!process.env.VERCEL && process.env.PAYSTACK_URL) || "https://api.paystack.co",
   isProduction: process.env.VERCEL_ENV === "production",
+  // AI product builder (Claude, by Anthropic). Without a key the builder stays closed.
+  anthropicApiKey: process.env.ANTHROPIC_API_KEY?.trim() || undefined,
+  builderModel: process.env.BUILDER_MODEL?.trim() || "claude-opus-5-6",
+  anthropicUrl: (!process.env.VERCEL && process.env.ANTHROPIC_URL) || "https://api.anthropic.com",
   // Emails (receipts) go through Resend. Without a key, emails are logged instead of sent,
   // and sellers share the download link themselves (WhatsApp, copy link).
   resendApiKey: process.env.RESEND_API_KEY || undefined,
