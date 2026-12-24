@@ -97,6 +97,9 @@ export const LayersIcon = (p: P) => (
 export const StarIcon = (p: P) => (
   <svg {...base(p)}><path d="m12 4 2.4 5 5.6.7-4.1 3.8 1.1 5.5-5-2.7-5 2.7 1.1-5.5L4 9.7l5.6-.7z" /></svg>
 );
+export const BookIcon = (p: P) => (
+  <svg {...base(p)}><path d="M12 7c-2-1.6-4.7-2-7.5-2v13c2.8 0 5.5.4 7.5 2 2-1.6 4.7-2 7.5-2V5c-2.8 0-5.5.4-7.5 2z" /><path d="M12 7v13" /></svg>
+);
 export const ChatIcon = (p: P) => (
   <svg {...base(p)}><path d="M4.5 5.5h15v10h-8l-4.5 3.5v-3.5h-2.5z" /><path d="M8.5 9.5h7M8.5 12.5h4" /></svg>
 );

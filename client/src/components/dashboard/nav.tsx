@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ComponentType, SVGProps } from "react";
-import { BoxIcon, ChartIcon, ChatIcon, DotsIcon, HomeIcon, SparkIcon, StoreIcon, WalletIcon } from "./icons";
+import { BookIcon, BoxIcon, ChartIcon, ChatIcon, DotsIcon, HomeIcon, SparkIcon, StoreIcon, WalletIcon } from "./icons";
 
 type Item = { href: string; label: string; icon: ComponentType<SVGProps<SVGSVGElement>>; exact?: boolean };
 
@@ -14,6 +14,7 @@ const SALES: Item = { href: "/dashboard/sales", label: "Sales", icon: ChartIcon 
 const PAYOUTS: Item = { href: "/dashboard/payouts", label: "Earnings", icon: WalletIcon };
 const STORE: Item = { href: "/dashboard/store", label: "Store settings", icon: StoreIcon };
 const SUPPORT: Item = { href: "/dashboard/support", label: "Support", icon: ChatIcon };
+const ACADEMY: Item = { href: "/dashboard/academy", label: "Academy", icon: BookIcon };
 const MORE: Item = { href: "/dashboard/more", label: "More", icon: DotsIcon };
 
 const SIDEBAR = [HOME, PRODUCTS, BUILDER, SALES, PAYOUTS, STORE, SUPPORT];
@@ -22,15 +23,15 @@ const TABS = [HOME, PRODUCTS, SALES, PAYOUTS, MORE];
 function isActive(item: Item, path: string | null) {
   if (!path) return false;
   if (item.exact) return path === item.href;
-  if (item === MORE) return path.startsWith(MORE.href) || path.startsWith(STORE.href) || path.startsWith(SUPPORT.href) || path.startsWith(BUILDER.href) || path.startsWith("/dashboard/pro/") || path === "/dashboard/pro";
+  if (item === MORE) return path.startsWith(MORE.href) || path.startsWith(STORE.href) || path.startsWith(SUPPORT.href) || path.startsWith(BUILDER.href) || path.startsWith(ACADEMY.href) || path.startsWith("/dashboard/pro/") || path === "/dashboard/pro";
   return path === item.href || path.startsWith(item.href + "/");
 }
 
 /** Sidebar links. Without `active` it renders the same list with nothing highlighted (used as the prerender fallback). */
-export function SidebarNav({ path = null }: { path?: string | null }) {
+export function SidebarNav({ path = null, items = SIDEBAR }: { path?: string | null; items?: Item[] }) {
   return (
     <ul className="space-y-1">
-      {SIDEBAR.map((item) => {
+      {items.map((item) => {
         const active = isActive(item, path);
         const Icon = item.icon;
         return (
@@ -54,6 +55,11 @@ export function SidebarNav({ path = null }: { path?: string | null }) {
 
 export function ActiveSidebarNav() {
   return <SidebarNav path={usePathname()} />;
+}
+
+/** Below the other links, once the Academy has lessons and Pro is on sale (or they have it) */
+export function AcademyNav() {
+  return <SidebarNav path={usePathname()} items={[ACADEMY]} />;
 }
 
 export function TabBar({ path = null }: { path?: string | null }) {

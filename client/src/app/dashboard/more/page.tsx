@@ -6,7 +6,7 @@ import { signOut } from "@/app/(auth)/actions";
 import { getCurrentUser } from "@/lib/auth";
 import { brand } from "@/lib/brand";
 import { getMyStore, getProfile, getProPlan, initials } from "@/lib/data";
-import { ArrowIcon, ChatIcon, DownloadIcon, LogoutIcon, SparkIcon, StarIcon, StoreIcon, UploadIcon } from "@/components/dashboard/icons";
+import { ArrowIcon, BookIcon, ChatIcon, DownloadIcon, LogoutIcon, SparkIcon, StarIcon, StoreIcon, UploadIcon } from "@/components/dashboard/icons";
 
 export const metadata: Metadata = { title: "More" };
 
@@ -76,6 +76,16 @@ async function ProLink() {
   const pro = await getProPlan();
   if (!pro) return null;
   return (
+    <>
+    {pro.academy && (
+      <li className="border-b border-sand">
+        <Link href="/dashboard/academy" className="flex items-center gap-4 px-5 py-4 hover:bg-sand/40">
+          <BookIcon className="text-forest" />
+          <span className="flex-1 font-medium">Academy</span>
+          <ArrowIcon width={17} height={17} className="text-dust" />
+        </Link>
+      </li>
+    )}
     <li className="border-b border-sand">
       <Link href="/dashboard/pro" className="flex items-center gap-4 px-5 py-4 hover:bg-sand/40">
         <StarIcon className="text-accent" />
@@ -84,6 +94,7 @@ async function ProLink() {
         <ArrowIcon width={17} height={17} className="text-dust" />
       </Link>
     </li>
+    </>
   );
 }
 

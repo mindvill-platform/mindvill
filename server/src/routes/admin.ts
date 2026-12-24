@@ -13,6 +13,7 @@ import {
 } from "../services/admin.js";
 import { journal, storeStatement, trialBalance } from "../services/ledger.js";
 import { endPro, givePro } from "../services/pro.js";
+import { adminAcademyRouter } from "./academy.js";
 import { statementRange } from "./wallet.js";
 import { db } from "../db/index.js";
 import { stores } from "../db/schema.js";
@@ -24,6 +25,7 @@ adminRouter.use((_req, res, next) => {
   next();
 });
 adminRouter.use(requireAuth, requireAdmin);
+adminRouter.use("/academy", adminAcademyRouter);
 
 const reasonBody = z.object({
   reason: z.string().trim().min(5, "Say why in a few words (at least 5 characters)").max(500, "Use 500 characters or fewer"),

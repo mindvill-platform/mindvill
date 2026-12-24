@@ -152,6 +152,8 @@ export type ProPlan = {
   active: boolean; until: string | null; prices: { month: number | null; year: number | null }; open: boolean; payments: ProPayment[];
   /** The AI product builder is switched on */
   builder: boolean;
+  /** The Academy has at least one lesson to open */
+  academy: boolean;
 };
 
 // ---------- AI product builder ----------
@@ -169,6 +171,12 @@ export type BuilderDetail = BuilderAccess & {
   };
   messages: BuilderMessage[];
 };
+export type AcademyCourse = {
+  slug: string; title: string; subject: string; summary: string;
+  lessons: { slug: string; title: string; chapter: string | null; hasVideo: boolean; done: boolean }[];
+};
+export type QuizQuestion = { question: string; options: string[]; answer: number; why: string | null };
+export type AcademyLesson = { id: string; title: string; body: string; videoUrl: string | null; quiz: QuizQuestion[] };
 export type PayoutAccount = { bankCode: string; bankName: string; accountLast4: string; accountName: string; updatedAt: string };
 export type Wallet = { totals: EarningsTotals; sales: EarningSale[]; terms: FeeTerms; storeHeld: boolean; holdReason: string | null };
 
