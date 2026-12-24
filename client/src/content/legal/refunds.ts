@@ -59,8 +59,16 @@ export const refunds: LegalDoc = {
       ],
     },
     {
+      id: "pro",
+      heading: "5. {brand} Pro",
+      blocks: [
+        "The Pro plan is a payment from a creator to {brand}, so the rules above don't apply to it. **Payments for Pro aren't refundable**, including for time you don't use. Pro never renews by itself, so you're only charged when you choose to pay.",
+        "If you were charged twice for the same payment, or charged but never got Pro, write to {support} and we'll put it right.",
+      ],
+    },
+    {
       id: "rights",
-      heading: "5. Your legal rights",
+      heading: "6. Your legal rights",
       blocks: ["This policy doesn't limit your rights under the Federal Competition and Consumer Protection Act 2018 or other consumer protection law."],
     },
   ],

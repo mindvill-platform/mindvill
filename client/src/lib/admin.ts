@@ -1,7 +1,7 @@
 import "server-only";
 import { notFound } from "next/navigation";
 import {
-  apiFetch, ApiError, type EarningsTotals, type FeeTerms, type OrderStatus, type ProductStatus, type TicketMessage, type TicketSale, type TicketStatus, type TicketTopic,
+  apiFetch, ApiError, type EarningsTotals, type FeeTerms, type OrderStatus, type ProPlan, type ProductStatus, type TicketMessage, type TicketSale, type TicketStatus, type TicketTopic,
 } from "./api";
 import type { ReportReason } from "./reports";
 
@@ -34,6 +34,7 @@ export type Overview = {
   orders: { paid: number; paidAmount: number; held: number };
   support: { unresolved: number; overdue: number; overduePayout: number };
   reports: { open: number };
+  pro: { members: number; paid: number };
   ledger: { transactions: number; balanced: boolean; awaitingSettlement: number; platformFees: number };
   recentActions: AuditEntry[];
 };
@@ -115,6 +116,7 @@ export type AdminStoreDetail = {
   legal: { document: string; version: string; context: "signup" | "update" | "checkout"; acceptedAt: string }[];
   earnings: EarningsTotals;
   feeTerms: FeeTerms;
+  pro: ProPlan;
 };
 
 export type Setting = {
@@ -144,6 +146,8 @@ const ACTION_LABELS: Record<string, string> = {
   "report.action": "Acted on a report",
   "store.fee_waiver": "Set a fee waiver",
   "store.fee_waiver_end": "Ended a fee waiver",
+  "store.pro_give": "Gave free Pro",
+  "store.pro_end": "Ended Pro",
 };
 export const actionLabel = (action: string) => ACTION_LABELS[action] ?? action;
 

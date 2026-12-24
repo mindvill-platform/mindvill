@@ -21,7 +21,7 @@ const TABS = [HOME, PRODUCTS, SALES, PAYOUTS, MORE];
 function isActive(item: Item, path: string | null) {
   if (!path) return false;
   if (item.exact) return path === item.href;
-  if (item === MORE) return path.startsWith(MORE.href) || path.startsWith(STORE.href) || path.startsWith(SUPPORT.href);
+  if (item === MORE) return path.startsWith(MORE.href) || path.startsWith(STORE.href) || path.startsWith(SUPPORT.href) || path.startsWith("/dashboard/pro/") || path === "/dashboard/pro";
   return path === item.href || path.startsWith(item.href + "/");
 }
 

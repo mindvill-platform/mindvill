@@ -4,8 +4,8 @@ import Link from "next/link";
 import { LegalLinks } from "@/components/legal/legal-links";
 import { signOut } from "@/app/(auth)/actions";
 import { getCurrentUser } from "@/lib/auth";
-import { getMyStore, getProfile, initials } from "@/lib/data";
-import { ArrowIcon, ChatIcon, DownloadIcon, LogoutIcon, StoreIcon, UploadIcon } from "@/components/dashboard/icons";
+import { getMyStore, getProfile, getProPlan, initials } from "@/lib/data";
+import { ArrowIcon, ChatIcon, DownloadIcon, LogoutIcon, StarIcon, StoreIcon, UploadIcon } from "@/components/dashboard/icons";
 
 export const metadata: Metadata = { title: "More" };
 
@@ -17,6 +17,9 @@ export default function MorePage() {
         <Account />
       </Suspense>
       <ul className="overflow-hidden rounded-[1.75rem] border border-sand bg-paper">
+        <Suspense fallback={null}>
+          <ProLink />
+        </Suspense>
         <li>
           <Link href="/dashboard/store" className="flex items-center gap-4 px-5 py-4 hover:bg-sand/40">
             <StoreIcon className="text-forest" />
@@ -56,6 +59,22 @@ export default function MorePage() {
       </ul>
       <LegalLinks className="justify-center px-2 text-sm text-dust" linkClass="hover:text-ink" />
     </div>
+  );
+}
+
+/** Shown once Pro is on sale, or to someone who has it */
+async function ProLink() {
+  await getCurrentUser();
+  const pro = await getProPlan();
+  if (!pro?.active && !pro?.open) return null;
+  return (
+    <li className="border-b border-sand">
+      <Link href="/dashboard/pro" className="flex items-center gap-4 px-5 py-4 hover:bg-sand/40">
+        <StarIcon className="text-accent" />
+        <span className="flex-1 font-medium">{pro.active ? "Your Pro plan" : "Go Pro"}</span>
+        <ArrowIcon width={17} height={17} className="text-dust" />
+      </Link>
+    </li>
   );
 }
 

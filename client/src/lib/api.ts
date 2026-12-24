@@ -132,6 +132,14 @@ export type EarningSale = {
   settlementReference: string | null;
   refundedAt: string | null;
 };
+export type ProPayment = {
+  id: string; period: "month" | "year"; amount: number; status: "paid" | "refunded"; reference: string;
+  paidAt: string; startsAt: string; endsAt: string;
+};
+/** prices (kobo): null when that period isn't on sale. open: at least one can be bought now. */
+export type ProPlan = {
+  active: boolean; until: string | null; prices: { month: number | null; year: number | null }; open: boolean; payments: ProPayment[];
+};
 export type PayoutAccount = { bankCode: string; bankName: string; accountLast4: string; accountName: string; updatedAt: string };
 export type Wallet = { totals: EarningsTotals; sales: EarningSale[]; terms: FeeTerms; storeHeld: boolean; holdReason: string | null };
 

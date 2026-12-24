@@ -9,6 +9,7 @@ import { LEGAL_DOCS } from "@/content/legal";
 import { LEGAL_VERSIONS, type LegalKey } from "@/lib/legal";
 import { OrderRow, ProductRow } from "../../row-parts";
 import { ReasonAction } from "../../reason-action";
+import { GiveProForm } from "./give-pro-form";
 import { FeeWaiverForm } from "./fee-waiver-form";
 import { describeFee } from "@/lib/fee-text";
 import { formatAmount } from "@/lib/money";
@@ -151,6 +152,34 @@ async function StoreDetail({ params }: Pick<PageProps<"/admin/stores/[id]">, "pa
           <p className="mt-2 text-sm text-dust">No fee waiver.</p>
         )}
         <FeeWaiverForm storeId={store.id} active={data.feeTerms.waiver?.active ?? false} />
+      </Card>
+
+      <Card className="p-5">
+        <h2 className="font-display text-xl font-medium">Pro plan</h2>
+        <p className="mt-2 text-sm">
+          {data.pro.until && data.pro.active
+            ? `On Pro until ${adminDate.format(new Date(data.pro.until))}.`
+            : data.pro.until
+              ? `Pro ended ${adminDate.format(new Date(data.pro.until))}.`
+              : "Not on Pro."}
+        </p>
+        {data.pro.payments.length > 0 && (
+          <ul className="mt-3 space-y-1 text-sm">
+            {data.pro.payments.map((p) => (
+              <li key={p.id}>
+                {formatAmount(p.amount)} for one {p.period}
+                <span className="text-dust"> · {adminDate.format(new Date(p.paidAt))}{p.status === "refunded" ? " · refunded" : ""} · </span>
+                <span className="break-all font-mono text-xs text-dust">{p.reference}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+        <GiveProForm storeId={store.id} />
+        {data.pro.active && (
+          <div className="mt-3">
+            <ReasonAction action="pro.end" id={store.id} tone="danger" label="End Pro now" prompt="Why end it? This doesn't refund anything: refunds are made in Paystack." />
+          </div>
+        )}
       </Card>
 
       <section>

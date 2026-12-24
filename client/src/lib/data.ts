@@ -1,6 +1,6 @@
 import "server-only";
 import { cache } from "react";
-import { apiFetch, type FeeTerms, type PayoutAccount, type ProductSummary, type Profile, type Store } from "./api";
+import { apiFetch, type FeeTerms, type PayoutAccount, type ProductSummary, type ProPlan, type Profile, type Store } from "./api";
 
 // Deduplicated per request: the layout and the page can both ask without a second API call.
 export const getProfile = cache(async () => (await apiFetch<{ profile: Profile }>("/me")).profile);
@@ -20,6 +20,15 @@ export const getPayoutAccount = cache(async () => {
     return await apiFetch<{ open: boolean; account: PayoutAccount | null }>("/wallet/bank");
   } catch (error) {
     console.error("[payouts] Couldn't load the bank account:", error);
+    return null;
+  }
+});
+/** The creator's Pro plan, or null if it can't be loaded. */
+export const getProPlan = cache(async () => {
+  try {
+    return await apiFetch<ProPlan>("/pro");
+  } catch (error) {
+    console.error("[pro] Couldn't load the plan:", error);
     return null;
   }
 });

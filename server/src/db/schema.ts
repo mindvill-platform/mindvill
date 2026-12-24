@@ -68,6 +68,8 @@ export const profiles = pgTable("profiles", {
   phone: text("phone"),
   kycStatus: kycStatus("kyc_status").default("unverified").notNull(),
   role: platformRole("role").default("user").notNull(),
+  // On the Pro plan until this time. Null: never was.
+  proUntil: timestamp("pro_until", { withTimezone: true }),
   ...timestamps,
 }).enableRLS();
 
@@ -352,6 +354,27 @@ export const bankLookups = pgTable("bank_lookups", {
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
 }, (t) => [index("bank_lookups_store_idx").on(t.storeId, t.createdAt)]).enableRLS();
 
+// ---------- Pro plan ----------
+// One row per payment for a month or a year of Pro. profiles.pro_until is what decides access; time an
+// admin gives for free only changes that. This is Mindvill's own income, so it isn't in the creators' ledger.
+export const proPeriod = pgEnum("pro_period", ["month", "year"]);
+export const proPaymentStatus = pgEnum("pro_payment_status", ["pending", "paid", "refunded"]);
+export const proPayments = pgTable("pro_payments", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  userId: uuid("user_id").notNull().references(() => profiles.id, { onDelete: "restrict" }),
+  period: proPeriod("period").notNull(),
+  amount: integer("amount").notNull(), // kobo
+  status: proPaymentStatus("status").default("pending").notNull(),
+  provider: text("provider").notNull(), // paystack, or paystack-test
+  paymentReference: text("payment_reference").notNull().unique(),
+  paidAt: timestamp("paid_at", { withTimezone: true }),
+  // The time this payment bought, set when it's paid
+  startsAt: timestamp("starts_at", { withTimezone: true }),
+  endsAt: timestamp("ends_at", { withTimezone: true }),
+  refundedAt: timestamp("refunded_at", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+}, (t) => [index("pro_payments_user_idx").on(t.userId, t.createdAt)]).enableRLS();
+
 // ---------- Relations (for db.query.* with nested results) ----------
 export const profilesRelations = relations(profiles, ({ many }) => ({ stores: many(stores) }));
 export const storesRelations = relations(stores, ({ one, many }) => ({
@@ -379,5 +402,6 @@ export type TicketMessage = typeof ticketMessages.$inferSelect;
 export type LegalAcceptance = typeof legalAcceptances.$inferSelect;
 export type ProductReport = typeof productReports.$inferSelect;
 export type Import = typeof imports.$inferSelect;
+export type ProPayment = typeof proPayments.$inferSelect;
 export type LedgerTransaction = typeof ledgerTransactions.$inferSelect;
 export type LedgerEntry = typeof ledgerEntries.$inferSelect;

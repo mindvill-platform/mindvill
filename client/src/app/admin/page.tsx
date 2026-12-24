@@ -68,6 +68,7 @@ async function OverviewData() {
         />
         <Stat label="Creator earnings awaiting settlement" value={formatAmount(data.ledger.awaitingSettlement)} href="/admin/ledger" />
         <Stat label="Platform fees earned" value={formatAmount(data.ledger.platformFees)} href="/admin/ledger" />
+        <Stat label="Creators on Pro" value={data.pro.members} note={`${formatAmount(data.pro.paid)} paid for Pro`} />
       </div>
       <section>
         <div className="mb-3 flex items-baseline justify-between">

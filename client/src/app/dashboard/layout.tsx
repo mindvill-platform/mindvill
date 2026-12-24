@@ -2,11 +2,12 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { signOut } from "@/app/(auth)/actions";
 import { getCurrentUser } from "@/lib/auth";
-import { getMyStore, getProfile, initials } from "@/lib/data";
+import { getMyStore, getProfile, getProPlan, initials } from "@/lib/data";
 import { ActiveSidebarNav, ActiveTabBar, SidebarNav, TabBar } from "@/components/dashboard/nav";
-import { DownloadIcon, LogoutIcon, StoreIcon } from "@/components/dashboard/icons";
+import { DownloadIcon, LogoutIcon, StarIcon, StoreIcon } from "@/components/dashboard/icons";
 import { brand } from "@/lib/brand";
 import { HoldBanner } from "@/components/dashboard/hold-banner";
+import { ProBanner } from "@/components/dashboard/pro-banner";
 import { TermsGate } from "@/components/legal/terms-gate";
 
 function Wordmark() {
@@ -52,6 +53,9 @@ export default function DashboardLayout({ children }: LayoutProps<"/dashboard">)
             <HoldBanner />
           </Suspense>
           <Suspense fallback={null}>
+            <ProBanner />
+          </Suspense>
+          <Suspense fallback={null}>
             <TermsGate />
           </Suspense>
           {children}
@@ -73,7 +77,7 @@ export default function DashboardLayout({ children }: LayoutProps<"/dashboard">)
 
 async function AccountCard() {
   await getCurrentUser();
-  const [profile, store] = await Promise.all([getProfile(), getMyStore()]).catch(() => [null, null] as const);
+  const [profile, store, pro] = await Promise.all([getProfile(), getMyStore(), getProPlan()]).catch(() => [null, null, null] as const);
   return (
     <div className="rounded-2xl border border-sand bg-paper p-3">
       <div className="flex items-center gap-3">
@@ -92,6 +96,15 @@ async function AccountCard() {
         <DownloadIcon width={16} height={16} />
         My purchases
       </Link>
+      {(pro?.active || pro?.open) && (
+        <Link
+          href="/dashboard/pro"
+          className="flex h-9 w-full items-center gap-2 rounded-xl px-2 text-sm font-medium text-dust transition-colors hover:bg-sand/60 hover:text-ink"
+        >
+          <StarIcon width={16} height={16} />
+          {pro.active ? "Your Pro plan" : "Go Pro"}
+        </Link>
+      )}
       {profile?.role === "admin" && (
         <Link
           href="/admin"

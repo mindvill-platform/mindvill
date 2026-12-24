@@ -12,6 +12,7 @@ import {
   releaseOrder, releaseStore, setFeeWaiver, unblockProduct, updateSetting,
 } from "../services/admin.js";
 import { journal, storeStatement, trialBalance } from "../services/ledger.js";
+import { endPro, givePro } from "../services/pro.js";
 import { statementRange } from "./wallet.js";
 import { db } from "../db/index.js";
 import { stores } from "../db/schema.js";
@@ -72,6 +73,16 @@ adminRouter.put("/stores/:id/fee-waiver", async (req, res) => {
   const until = body.until ? new Date(body.until) : null;
   if (until && until <= new Date()) throw new HttpError(400, "Choose a date in the future", "past_date");
   res.json({ store: await setFeeWaiver(getAdmin(req), idParam(req.params.id, "Store"), { until, limit: body.limit }, body.reason) });
+});
+
+// Pro for the store's owner: give free days, or end it now
+adminRouter.post("/stores/:id/pro", async (req, res) => {
+  const body = reasonBody.extend({ days: z.number().int().min(1, "At least 1 day").max(366, "At most 366 days at a time") }).parse(req.body ?? {});
+  res.json(await givePro(getAdmin(req), idParam(req.params.id, "Store"), body.days, body.reason));
+});
+adminRouter.post("/stores/:id/pro/end", async (req, res) => {
+  const { reason } = reasonBody.parse(req.body ?? {});
+  res.json(await endPro(getAdmin(req), idParam(req.params.id, "Store"), reason));
 });
 
 // Settlement statement for one store (CSV), the same one the creator downloads
