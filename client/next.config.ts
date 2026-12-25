@@ -8,7 +8,10 @@ const nextConfig: NextConfig = {
   experimental: { serverActions: { bodySizeLimit: "3mb" } },
   // Short links people type or expect: mindvill.com/terms, /privacy, /refunds
   async redirects() {
-    return ["terms", "privacy", "refunds"].map((doc) => ({ source: `/${doc}`, destination: `/legal/${doc}`, permanent: true }));
+    return [
+      ...["terms", "privacy", "refunds"].map((doc) => ({ source: `/${doc}`, destination: `/legal/${doc}`, permanent: true })),
+      { source: "/register", destination: "/signup", permanent: false },
+    ];
   },
   // No other site may show ours inside its own page (a trick to steal clicks), and browsers
   // shouldn't guess file types or tell other sites which page a visitor came from

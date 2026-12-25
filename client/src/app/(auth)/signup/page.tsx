@@ -9,8 +9,8 @@ export const metadata: Metadata = { title: "Create your account" };
 export default function SignupPage() {
   return (
     <>
-      <h1 className="text-xl font-semibold text-neutral-900">Start selling on {brand.name}</h1>
-      <p className="mt-1 text-sm text-neutral-500">Free to join. You only pay when you make a sale.</p>
+      <h1 className="font-headline text-3xl font-bold tracking-tight text-night">Create your {brand.name} account</h1>
+      <p className="mt-2 text-neutral-600">Free to join. You only pay when you make a sale.</p>
       <div className="mt-6 space-y-5">
         <GoogleButton next="/dashboard" label="Sign up with Google" />
         <p className="-mt-2 text-center text-xs text-neutral-500">

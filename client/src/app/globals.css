@@ -29,6 +29,13 @@
   --color-navy-soft: #1a3a63;
   --color-slate-ink: #4c6380;
 
+  /* Brand artwork palette: deep navy, lit from teal to coral. Home page, sign-in pages, logo */
+  --color-night: #0b162b;
+  --color-night-soft: #14294d;
+  --color-teal: #4fc3d9;
+  --color-coral: #f57f62;
+
+  --font-headline: var(--font-bricolage), ui-sans-serif, system-ui, sans-serif;
   --font-sans: var(--font-ui), ui-sans-serif, system-ui, sans-serif;
   --font-display: var(--font-fraunces), ui-serif, Georgia, serif;
 
@@ -50,6 +57,81 @@
   * {
     animation: none !important;
     transition: none !important;
+  }
+}
+
+/* ---------- Home page ---------- */
+/* The teal → coral light from the brand artwork, readable on navy (lit) and on white (inked) */
+.text-lit {
+  background: linear-gradient(95deg, #5fd4e6 5%, #8fa6ff 48%, #ff9478 95%);
+  background-clip: text;
+  color: transparent;
+}
+.text-inked {
+  background: linear-gradient(95deg, #0f7f99 5%, #315cff 48%, #d5502f 95%);
+  background-clip: text;
+  color: transparent;
+}
+/* A raised platform, like the ones on the book cover: a card with a lit lower edge */
+.slab {
+  position: relative;
+  border-radius: 1.5rem;
+  background: #fff;
+  border: 1px solid #dbe6f3;
+}
+.slab::after {
+  content: "";
+  position: absolute;
+  inset: auto -1px -7px;
+  height: 2.25rem;
+  z-index: -1;
+  border-radius: 0 0 1.6rem 1.6rem;
+  background: linear-gradient(90deg, #4fc3d9, #315cff 50%, #f57f62);
+}
+.fade-edges {
+  mask-image: radial-gradient(closest-side, #000 72%, transparent 100%);
+}
+@keyframes float {
+  50% {
+    transform: translateY(-10px);
+  }
+}
+@keyframes word-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.45em) rotate(1.5deg);
+  }
+}
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.96);
+  }
+}
+@keyframes flow {
+  to {
+    stroke-dashoffset: -28;
+  }
+}
+@keyframes fill-x {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes reveal {
+  from {
+    opacity: 0;
+    transform: translateY(36px);
+  }
+}
+/* Sections rise as they scroll in. Browsers without scroll timelines just show them. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .reveal {
+      animation: reveal linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 55%;
+    }
   }
 }
 
