@@ -22,6 +22,7 @@ Locally nothing changes: `npm run dev` still starts a normal server on `PORT`.
 | `SUPABASE_JWT_SECRET` | Only for projects still on the legacy JWT secret |
 | `CLIENT_URL` | The client's URL(s) for CORS, comma-separated, no trailing slash, e.g. `https://mindvill.com,https://www.mindvill.com` |
 | `MAX_PRODUCT_FILE_MB` | Optional, default 50 |
+| `INTERNAL_API_KEY` | A long random value (`openssl rand -hex 32`), **the same in the website's project and this one**. Without it, per-visitor limits can be dodged by faking an address. Add it to the website first and redeploy it, then add it here and redeploy |
 | `SITE_URL` | Optional. Where buyers' download links point, e.g. `https://mindvill.com`. Defaults to the first `CLIENT_URL` |
 | `PAYSTACK_SECRET_KEY` | Production: the **live** key (`sk_live_…`). A test key in Production keeps paid checkout closed on purpose |
 | `PAYSTACK_WEBHOOK_SECRET` | Only if Paystack gives you a webhook signing secret (`whsec_…`) |

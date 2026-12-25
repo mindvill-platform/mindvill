@@ -9,6 +9,7 @@ import { env } from "../env.js";
 import { alertTeam } from "../lib/alerts.js";
 import { escapeHtml, formatNaira, sendEmail } from "../lib/email.js";
 import { HttpError } from "../lib/errors.js";
+import { takeTurns } from "../lib/limit.js";
 import { paystackProvider, paystackReady, refundedAmount, startPayment, verifyPayment } from "../lib/paystack.js";
 import { academyIsOpen } from "./academy.js";
 import { recordAudit, type Actor } from "./audit.js";
@@ -71,14 +72,17 @@ export async function startProPayment(user: { id: string; email: string }, perio
   const [store] = await db.select({ heldAt: stores.heldAt }).from(stores).where(eq(stores.ownerId, user.id));
   if (!store) throw new HttpError(409, "Create your store first", "no_store");
   if (store.heldAt) throw new HttpError(403, "Your store is on hold. Sort that out before paying for Pro.", "store_held");
-  const [recent] = await db
-    .select({ n: count() })
-    .from(proPayments)
-    .where(and(eq(proPayments.userId, user.id), gt(proPayments.createdAt, new Date(Date.now() - 3_600_000))));
-  if ((recent?.n ?? 0) >= MAX_STARTS_PER_HOUR) throw new HttpError(429, "Too many tries. Please wait a while and try again.", "too_many_checkouts");
 
   const reference = `pro-${randomBytes(16).toString("hex")}`;
-  await db.insert(proPayments).values({ userId: user.id, period, amount, provider: paystackProvider, paymentReference: reference });
+  await db.transaction(async (tx) => {
+    await takeTurns(tx, `pro-start:${user.id}`);
+    const [recent] = await tx
+      .select({ n: count() })
+      .from(proPayments)
+      .where(and(eq(proPayments.userId, user.id), gt(proPayments.createdAt, new Date(Date.now() - 3_600_000))));
+    if ((recent?.n ?? 0) >= MAX_STARTS_PER_HOUR) throw new HttpError(429, "Too many tries. Please wait a while and try again.", "too_many_checkouts");
+    await tx.insert(proPayments).values({ userId: user.id, period, amount, provider: paystackProvider, paymentReference: reference });
+  });
   const payUrl = await startPayment({ email: user.email, amount, reference, callbackUrl: `${env.siteUrl}/dashboard/pro` });
   return { payUrl };
 }

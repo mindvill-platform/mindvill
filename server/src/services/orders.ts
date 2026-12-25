@@ -229,9 +229,9 @@ export async function productHasOrders(productId: string) {
   return (row?.n ?? 0) > 0;
 }
 
-export async function downloadsInLastDay(orderId: string) {
+export async function downloadsInLastDay(orderId: string, on: Pick<typeof db, "select"> = db) {
   const since = new Date(Date.now() - 24 * 60 * 60 * 1000);
-  const [row] = await db
+  const [row] = await on
     .select({ n: count() })
     .from(downloads)
     .where(and(eq(downloads.orderId, orderId), gte(downloads.createdAt, since)));

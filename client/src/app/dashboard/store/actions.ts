@@ -8,7 +8,7 @@ import { getCurrentUser } from "@/lib/auth";
 export type StoreFormState = {
   error?: string;
   fieldErrors?: Record<string, string[] | undefined>;
-  values?: { name: string; slug: string; bio: string };
+  values?: { name: string; slug: string; bio: string; adult?: boolean };
   saved?: boolean;
 };
 
@@ -44,9 +44,11 @@ export async function checkSlug(slug: string): Promise<SlugCheck> {
 
 export async function createStoreAction(_prev: StoreFormState, formData: FormData): Promise<StoreFormState> {
   await getCurrentUser();
-  const values = readForm(formData);
+  const store = readForm(formData);
+  const values = { ...store, adult: formData.get("adult") === "on" };
+  if (!values.adult) return { fieldErrors: { adult: ["Tick the box to confirm you're 18 or over"] }, values };
   try {
-    await apiFetch<{ store: Store }>("/stores", { method: "POST", body: JSON.stringify(values) });
+    await apiFetch<{ store: Store }>("/stores", { method: "POST", body: JSON.stringify(store) });
   } catch (error) {
     if (error instanceof ApiError && error.code === "store_exists") redirect("/dashboard/store");
     return toFormError(error, values);

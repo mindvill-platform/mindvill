@@ -2,6 +2,7 @@ import { and, asc, desc, eq } from "drizzle-orm";
 import { db } from "../db/index.js";
 import { downloads, orders, productFiles, products, stores } from "../db/schema.js";
 import { HttpError } from "../lib/errors.js";
+import { takeTurns } from "../lib/limit.js";
 import { BUCKETS, storage } from "../lib/storage.js";
 import { downloadsInLastDay } from "./orders.js";
 import { getSetting } from "./settings.js";
@@ -51,16 +52,19 @@ export async function createDownload(token: string, fileId: string) {
   const file = (await activeFiles(product.id)).find((f) => f.id === fileId);
   if (!file) throw new HttpError(404, "File not found", "not_found");
 
-  if ((await downloadsInLastDay(order.id)) >= (await getSetting("downloads.maxPerDay"))) {
-    throw new HttpError(429, "You've reached today's download limit for this purchase. Please try again tomorrow.", "download_limit");
-  }
-
+  const limit = await getSetting("downloads.maxPerDay");
   const { data, error } = await storage().from(BUCKETS.files).createSignedUrl(file.storagePath, 120, { download: file.fileName });
   if (error || !data) {
     console.error(`[delivery] createSignedUrl failed for order ${order.id}: ${error?.message}`);
     throw new HttpError(502, "Couldn't prepare your download. Please try again.", "storage_error");
   }
-  await db.insert(downloads).values({ orderId: order.id, fileId: file.id });
+  await db.transaction(async (tx) => {
+    await takeTurns(tx, `download:${order.id}`);
+    if ((await downloadsInLastDay(order.id, tx)) >= limit) {
+      throw new HttpError(429, "You've reached today's download limit for this purchase. Please try again tomorrow.", "download_limit");
+    }
+    await tx.insert(downloads).values({ orderId: order.id, fileId: file.id });
+  });
   return { url: data.signedUrl };
 }
 

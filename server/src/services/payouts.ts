@@ -6,6 +6,7 @@ import { bankLookups, payoutAccounts, type Store } from "../db/schema.js";
 import { env } from "../env.js";
 import { escapeHtml, sendEmail } from "../lib/email.js";
 import { HttpError } from "../lib/errors.js";
+import { takeTurns } from "../lib/limit.js";
 import { listBanks, paystackMode, resolveAccount, saveSubaccount } from "../lib/paystack.js";
 
 const MAX_LOOKUPS_PER_DAY = 10;
@@ -26,12 +27,15 @@ export async function lookupAccount(store: Store, bankCode: string, accountNumbe
   if (store.heldAt) throw new HttpError(403, "Your store is on hold, so your bank account can't be changed.", "store_held");
   const bank = (await listBanks()).find((b) => b.code === bankCode);
   if (!bank) throw new HttpError(400, "Choose your bank from the list", "unknown_bank");
-  const [row] = await db
-    .select({ n: count() })
-    .from(bankLookups)
-    .where(and(eq(bankLookups.storeId, store.id), gt(bankLookups.createdAt, new Date(Date.now() - 86_400_000))));
-  if ((row?.n ?? 0) >= MAX_LOOKUPS_PER_DAY) throw new HttpError(429, "You've checked a lot of accounts today. Please try again tomorrow, or open a support ticket.", "too_many_lookups");
-  await db.insert(bankLookups).values({ storeId: store.id });
+  await db.transaction(async (tx) => {
+    await takeTurns(tx, `bank-lookup:${store.id}`);
+    const [row] = await tx
+      .select({ n: count() })
+      .from(bankLookups)
+      .where(and(eq(bankLookups.storeId, store.id), gt(bankLookups.createdAt, new Date(Date.now() - 86_400_000))));
+    if ((row?.n ?? 0) >= MAX_LOOKUPS_PER_DAY) throw new HttpError(429, "You've checked a lot of accounts today. Please try again tomorrow, or open a support ticket.", "too_many_lookups");
+    await tx.insert(bankLookups).values({ storeId: store.id });
+  });
   return { bank, accountName: await resolveAccount(bankCode, accountNumber) };
 }
 
