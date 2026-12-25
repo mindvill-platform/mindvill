@@ -10,6 +10,7 @@ import { alertTeam } from "../lib/alerts.js";
 import { escapeHtml, formatNaira, sendEmail } from "../lib/email.js";
 import { HttpError } from "../lib/errors.js";
 import { paystackProvider, paystackReady, refundedAmount, startPayment, verifyPayment } from "../lib/paystack.js";
+import { academyIsOpen } from "./academy.js";
 import { recordAudit, type Actor } from "./audit.js";
 import { builderOpen } from "./builder.js";
 import { getSetting } from "./settings.js";
@@ -59,6 +60,7 @@ export async function planFor(userId: string) {
     open: paystackReady && Boolean(month || year),
     builder: await builderOpen(), // the AI product builder is switched on
     payments: await history(userId),
+    academy: await academyIsOpen(),
   };
 }
 

@@ -3,7 +3,7 @@ import Link from "next/link";
 import { signOut } from "@/app/(auth)/actions";
 import { getCurrentUser } from "@/lib/auth";
 import { getMyStore, getProfile, getProPlan, initials } from "@/lib/data";
-import { ActiveSidebarNav, ActiveTabBar, SidebarNav, TabBar } from "@/components/dashboard/nav";
+import { AcademyNav, ActiveSidebarNav, ActiveTabBar, SidebarNav, TabBar } from "@/components/dashboard/nav";
 import { DownloadIcon, LogoutIcon, StarIcon, StoreIcon } from "@/components/dashboard/icons";
 import { brand } from "@/lib/brand";
 import { HoldBanner } from "@/components/dashboard/hold-banner";
@@ -30,6 +30,9 @@ export default function DashboardLayout({ children }: LayoutProps<"/dashboard">)
           {/* The active link depends on the URL, which isn't known while prerendering dynamic routes */}
           <Suspense fallback={<SidebarNav />}>
             <ActiveSidebarNav />
+          </Suspense>
+          <Suspense fallback={null}>
+            <AcademyLink />
           </Suspense>
         </nav>
         <div className="mt-auto">
@@ -73,6 +76,12 @@ export default function DashboardLayout({ children }: LayoutProps<"/dashboard">)
       </nav>
     </div>
   );
+}
+
+async function AcademyLink() {
+  await getCurrentUser();
+  const pro = await getProPlan();
+  return pro?.academy && (pro.active || pro.open) ? <div className="mt-1"><AcademyNav /></div> : null;
 }
 
 async function AccountCard() {

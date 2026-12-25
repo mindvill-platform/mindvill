@@ -8,7 +8,7 @@ type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
 export type AuditInput = {
   action: string;
-  targetType: "store" | "product" | "order" | "setting";
+  targetType: "store" | "product" | "order" | "setting" | "academy";
   targetId: string;
   reason?: string | null;
   details?: Record<string, unknown>;

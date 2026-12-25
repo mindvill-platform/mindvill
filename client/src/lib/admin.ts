@@ -16,11 +16,19 @@ export async function adminFetch<T>(path: string, init?: RequestInit): Promise<T
   }
 }
 
+export type AdminCourse = {
+  id: string; title: string; subject: string; summary: string; publishedAt: string | null;
+  lessons: { id: string; title: string; chapter: string | null; publishedAt: string | null; hasVideo: boolean; hasQuiz: boolean; finished: number }[];
+};
+export type AdminLesson = {
+  id: string; courseId: string; title: string; chapter: string | null; body: string; videoUrl: string | null; quiz: string; publishedAt: string | null;
+};
+
 export type AuditEntry = {
   id: string;
   actorEmail: string;
   action: string;
-  targetType: "store" | "product" | "order" | "setting";
+  targetType: "store" | "product" | "order" | "setting" | "academy";
   targetId: string;
   reason: string | null;
   details: Record<string, unknown> | null;
@@ -151,6 +159,16 @@ const ACTION_LABELS: Record<string, string> = {
   "store.fee_waiver_end": "Ended a fee waiver",
   "store.pro_give": "Gave free Pro",
   "store.pro_end": "Ended Pro",
+  "academy.course_create": "Added a course",
+  "academy.course_update": "Edited a course",
+  "academy.course_publish": "Published a course",
+  "academy.course_unpublish": "Hid a course",
+  "academy.course_delete": "Deleted a course",
+  "academy.lesson_create": "Added a lesson",
+  "academy.lesson_update": "Edited a lesson",
+  "academy.lesson_publish": "Published a lesson",
+  "academy.lesson_unpublish": "Hid a lesson",
+  "academy.lesson_delete": "Deleted a lesson",
 };
 export const actionLabel = (action: string) => ACTION_LABELS[action] ?? action;
 

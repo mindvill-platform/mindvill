@@ -14,8 +14,8 @@ import { ProForm } from "./pro-form";
 export const metadata: Metadata = { title: "Pro" };
 
 // What Pro gives. Creators pay because of this list, so a feature is ready only once it's live.
-const included = (builder: boolean): { title: string; text: string; ready: boolean; href?: string }[] => [
-  { title: "The Academy", text: "Learn how to pick, price and sell digital products in Nigeria.", ready: false },
+const included = (academy: boolean, builder: boolean): { title: string; text: string; ready: boolean; href?: string }[] => [
+  { title: "The Academy", text: "Short courses in skills you can sell, from crafts to marketing, with video where seeing it helps.", ready: academy, href: "/dashboard/academy" },
   { title: "AI product builder", text: "Describe who you want to help. It finds the idea, writes the product and puts it in your store.", ready: builder, href: "/dashboard/builder" },
 ];
 
@@ -79,7 +79,7 @@ async function Plan({ searchParams }: Pick<PageProps<"/dashboard/pro">, "searchP
           </>
         )}
         <ul className="mt-6 grid gap-5 sm:grid-cols-2">
-          {included(pro.builder).map((item) => (
+          {included(pro.academy, pro.builder).map((item) => (
             <li key={item.title}>
               <p className="font-semibold">
                 {item.title}

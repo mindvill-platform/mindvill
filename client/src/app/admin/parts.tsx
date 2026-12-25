@@ -59,6 +59,7 @@ export function Empty({ children }: { children: ReactNode }) {
 function targetHref(entry: AuditEntry) {
   if (entry.targetType === "store") return `/admin/stores/${entry.targetId}`;
   if (entry.targetType === "setting") return "/admin/settings";
+  if (entry.targetType === "academy") return "/admin/academy";
   return null;
 }
 
@@ -66,7 +67,7 @@ function describeDetails(entry: AuditEntry) {
   const d = entry.details ?? {};
   if (entry.action === "setting.update") {
     // Naira settings are stored in kobo
-    const naira = /\.(flat|cap)$/.test(entry.targetId);
+    const naira = /\.(flat|flatFrom|cap|monthly|yearly)$/.test(entry.targetId);
     const show = (v: unknown) => (naira && typeof v === "number" ? (v === 0 ? "₦0" : formatNaira(v)) : JSON.stringify(v));
     return `${entry.targetId}: ${show(d.from)} → ${show(d.to)}`;
   }

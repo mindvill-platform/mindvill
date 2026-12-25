@@ -1,6 +1,6 @@
 import "server-only";
 import { cache } from "react";
-import { apiFetch, type FeeTerms, type PayoutAccount, type ProductSummary, type ProPlan, type Profile, type Store } from "./api";
+import { apiFetch, type AcademyCourse, type FeeTerms, type PayoutAccount, type ProductSummary, type ProPlan, type Profile, type Store } from "./api";
 
 // Deduplicated per request: the layout and the page can both ask without a second API call.
 export const getProfile = cache(async () => (await apiFetch<{ profile: Profile }>("/me")).profile);
@@ -32,6 +32,9 @@ export const getProPlan = cache(async () => {
     return null;
   }
 });
+/** The Academy's courses. canRead: this creator can open lessons. */
+export const getAcademy = cache(() => apiFetch<{ canRead: boolean; courses: AcademyCourse[] }>("/academy"));
+export const lessonPath = (course: string, lesson: string) => `/dashboard/academy/${course}/${lesson}`;
 export const getMyProducts = cache(async () => (await apiFetch<{ products: ProductSummary[] }>("/products")).products);
 
 export function initials(name: string | null | undefined, email: string): string {

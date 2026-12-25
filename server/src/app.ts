@@ -12,6 +12,7 @@ import { supportRouter } from "./routes/support.js";
 import { legalRouter } from "./routes/legal.js";
 import { importsRouter } from "./routes/imports.js";
 import { checkoutRouter, webhooksRouter } from "./routes/checkout.js";
+import { academyRouter } from "./routes/academy.js";
 import { builderRouter } from "./routes/builder.js";
 import { proRouter } from "./routes/pro.js";
 import { walletRouter } from "./routes/wallet.js";
@@ -49,6 +50,7 @@ app.use("/imports", importsRouter);
 app.use("/wallet", walletRouter);
 app.use("/checkout", checkoutRouter);
 app.use("/pro", proRouter);
+app.use("/academy", academyRouter);
 app.use("/builder", builderRouter);
 
 app.use(notFound);

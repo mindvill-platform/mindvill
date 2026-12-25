@@ -1,5 +1,5 @@
 import {
-  pgTable, uuid, text, integer, bigint, boolean, timestamp, pgEnum, index, uniqueIndex, json, jsonb,
+  pgTable, uuid, text, integer, bigint, boolean, timestamp, pgEnum, index, uniqueIndex, json, jsonb, primaryKey,
 } from "drizzle-orm/pg-core";
 import { relations } from "drizzle-orm";
 import type { AnyPgColumn } from "drizzle-orm/pg-core";
@@ -428,6 +428,39 @@ export const builderUsage = pgTable("builder_usage", {
   index("builder_usage_chat_idx").on(t.chatId),
 ]).enableRLS();
 
+// ---------- Academy (Pro only) ----------
+export const academyCourses = pgTable("academy_courses", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  slug: text("slug").notNull().unique(), // fixed when it's created, so links keep working
+  title: text("title").notNull(),
+  subject: text("subject").notNull(), // courses are grouped by it: Marketing, Crafts…
+  summary: text("summary").notNull(),
+  position: integer("position").notNull(),
+  publishedAt: timestamp("published_at", { withTimezone: true }), // null: only the team sees it
+  ...timestamps,
+}).enableRLS();
+
+export const academyLessons = pgTable("academy_lessons", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  courseId: uuid("course_id").notNull().references(() => academyCourses.id, { onDelete: "restrict" }),
+  slug: text("slug").notNull(),
+  chapter: text("chapter"), // heading above it in the lesson list
+  title: text("title").notNull(),
+  body: text("body").notNull(), // the simple format in client/src/lib/lesson-text.ts
+  videoUrl: text("video_url"), // the player address, from videoEmbed() in lib/lesson.ts
+  quiz: text("quiz").default("").notNull(), // the format in lib/lesson.ts
+  position: integer("position").notNull(),
+  publishedAt: timestamp("published_at", { withTimezone: true }),
+  ...timestamps,
+}, (t) => [uniqueIndex("academy_lessons_course_slug_idx").on(t.courseId, t.slug)]).enableRLS();
+
+// A row for each lesson a creator has finished
+export const academyProgress = pgTable("academy_progress", {
+  userId: uuid("user_id").notNull().references(() => profiles.id, { onDelete: "cascade" }),
+  lessonId: uuid("lesson_id").notNull().references(() => academyLessons.id, { onDelete: "cascade" }),
+  doneAt: timestamp("done_at", { withTimezone: true }).defaultNow().notNull(),
+}, (t) => [primaryKey({ columns: [t.userId, t.lessonId] }), index("academy_progress_lesson_idx").on(t.lessonId)]).enableRLS();
+
 // ---------- Relations (for db.query.* with nested results) ----------
 export const profilesRelations = relations(profiles, ({ many }) => ({ stores: many(stores) }));
 export const storesRelations = relations(stores, ({ one, many }) => ({
@@ -455,6 +488,7 @@ export type TicketMessage = typeof ticketMessages.$inferSelect;
 export type LegalAcceptance = typeof legalAcceptances.$inferSelect;
 export type ProductReport = typeof productReports.$inferSelect;
 export type Import = typeof imports.$inferSelect;
+export type AcademyLesson = typeof academyLessons.$inferSelect;
 export type ProPayment = typeof proPayments.$inferSelect;
 export type LedgerTransaction = typeof ledgerTransactions.$inferSelect;
 export type LedgerEntry = typeof ledgerEntries.$inferSelect;
