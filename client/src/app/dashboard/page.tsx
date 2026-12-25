@@ -2,9 +2,9 @@ import { Suspense, type CSSProperties } from "react";
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import QRCode from "qrcode";
-import { ApiError, type ProductSummary } from "@/lib/api";
+import { ApiError, type EarningsTotals, type ProductSummary } from "@/lib/api";
 import { getCurrentUser } from "@/lib/auth";
-import { getMyProducts, getMyStore, getPayoutAccount, getProfile } from "@/lib/data";
+import { getEarnings, getMyProducts, getMyStore, getPayoutAccount, getProfile } from "@/lib/data";
 import { greeting, lagosDate, tipOfTheDay } from "@/lib/lagos";
 import { STORE_PAGES_LIVE, siteUrl, storeUrl } from "@/lib/site";
 import { Alert } from "@/components/ui/alert";
@@ -30,10 +30,10 @@ const rise = (ms: number): CSSProperties => ({ animationDelay: `${ms}ms` });
 async function Home({ searchParams }: Pick<PageProps<"/dashboard">, "searchParams">) {
   await getCurrentUser(); // verifies the session; redirects to /login if there is none
 
-  let profile, store, products: ProductSummary[], payout: Awaited<ReturnType<typeof getPayoutAccount>>;
+  let profile, store, products: ProductSummary[], payout: Awaited<ReturnType<typeof getPayoutAccount>>, earnings: EarningsTotals | null;
   try {
     [profile, store] = await Promise.all([getProfile(), getMyStore()]);
-    [products, payout] = store ? await Promise.all([getMyProducts(), getPayoutAccount()]) : [[], null];
+    [products, payout, earnings] = store ? await Promise.all([getMyProducts(), getPayoutAccount(), getEarnings()]) : [[], null, null];
   } catch (error) {
     console.error("[dashboard] Loading the account failed:", error);
     const message =
@@ -88,14 +88,8 @@ async function Home({ searchParams }: Pick<PageProps<"/dashboard">, "searchParam
             </ClosableSetup>
           )}
           <section aria-label="Your numbers" className="animate-rise rounded-[1.75rem] border border-sand bg-paper" style={rise(180)}>
-            <dl className="grid grid-cols-3 divide-x divide-sand">
-              <div className="p-5 sm:p-6">
-                <dt className="text-[0.7rem] font-semibold uppercase tracking-[0.16em] text-dust">Earnings</dt>
-                <dd className="font-display mt-2 text-[1.9rem] font-medium leading-none sm:text-[2.6rem]">
-                  <Amount kobo={0} zero="₦0" />
-                </dd>
-                <dd className="mt-2 text-xs text-dust">Checkout opens soon</dd>
-              </div>
+            <dl className="grid grid-cols-2 divide-x divide-sand">
+              <Earnings totals={earnings} hasStore={store !== null} open={payout?.open ?? null} />
               <Stat label="Live" value={live} note={live === 1 ? "product" : "products"} href="/dashboard/products" />
               <Stat label="Drafts" value={drafts} note={drafts ? "waiting to publish" : "all clear"} href="/dashboard/products" />
             </dl>
@@ -108,7 +102,7 @@ async function Home({ searchParams }: Pick<PageProps<"/dashboard">, "searchParam
             ) : (
               <section className="flex h-full flex-col justify-center rounded-[1.75rem] border border-dashed border-sand bg-paper/60 p-7">
                 <p className="text-[0.7rem] font-semibold uppercase tracking-[0.2em] text-dust">Your store link</p>
-                <p className="font-display mt-3 text-2xl font-medium leading-tight">{new URL(siteUrl()).host}/creator/<span className="text-dust">your-store</span></p>
+                <p className="font-display mt-3 text-2xl font-medium leading-tight [overflow-wrap:anywhere]">{new URL(siteUrl()).host}/creator/<span className="text-dust">your-store</span></p>
                 <p className="mt-2 text-sm text-dust">Create your store to claim a link. Short links are easier to say out loud and type into a bio.</p>
               </section>
             )}
@@ -119,6 +113,49 @@ async function Home({ searchParams }: Pick<PageProps<"/dashboard">, "searchParam
           </aside>
         </div>
       </div>
+    </div>
+  );
+}
+
+/** The same figures as the Earnings page. On its own row, so a big amount fits on a phone. */
+function Earnings({ totals, hasStore, open }: { totals: EarningsTotals | null; hasStore: boolean; open: boolean | null }) {
+  const parts = totals
+    ? [
+        { kobo: totals.awaitingSettlement, label: "awaiting settlement" },
+        { kobo: totals.settled, label: "settled to bank" },
+        { kobo: totals.refunded, label: "refunded" },
+        { kobo: totals.owedBack, label: "owed back" },
+      ].filter((p) => p.kobo > 0)
+    : [];
+  const failed = hasStore && !totals;
+  const note = !hasStore
+    ? "Create your store to start earning"
+    : failed
+      ? "We couldn’t load this. Refresh to try again."
+      : open === false
+        ? "Online payments open soon"
+        : "No online sales yet";
+  return (
+    <div className="col-span-2 border-b border-e-0 border-sand p-5 sm:p-6">
+      <dt className="text-[0.7rem] font-semibold uppercase tracking-[0.16em] text-dust">Total earned</dt>
+      <dd className="font-display mt-2 text-[2.2rem] font-medium leading-none sm:text-[2.6rem]">
+        <Link href="/dashboard/payouts" className="hover:text-forest">
+          {failed ? <span aria-label="Not available">–</span> : <Amount kobo={totals?.earned ?? 0} />}
+        </Link>
+      </dd>
+      <dd className="mt-2 text-xs text-dust">
+        {parts.length ? (
+          <span className="flex flex-wrap gap-x-3 gap-y-1">
+            {parts.map((p) => (
+              <span key={p.label}>
+                <Amount kobo={p.kobo} className="font-semibold text-ink" /> {p.label}
+              </span>
+            ))}
+          </span>
+        ) : (
+          note
+        )}
+      </dd>
     </div>
   );
 }
