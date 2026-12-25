@@ -1,5 +1,6 @@
 import { Suspense, type CSSProperties } from "react";
 import type { Metadata } from "next";
+import { cookies } from "next/headers";
 import QRCode from "qrcode";
 import { ApiError, type ProductSummary } from "@/lib/api";
 import { getCurrentUser } from "@/lib/auth";
@@ -8,6 +9,8 @@ import { greeting, lagosDate, tipOfTheDay } from "@/lib/lagos";
 import { STORE_PAGES_LIVE, siteUrl, storeUrl } from "@/lib/site";
 import { Alert } from "@/components/ui/alert";
 import { Amount, HideAmountsToggle } from "@/components/dashboard/amounts";
+import { ClosableSetup } from "@/components/dashboard/closable-setup";
+import { SETUP_CLOSED_COOKIE } from "@/lib/setup-closed";
 import { SetupSteps, buildSteps } from "@/components/dashboard/setup-steps";
 import { ShareKit } from "@/components/dashboard/share-kit";
 import Link from "next/link";
@@ -45,6 +48,7 @@ async function Home({ searchParams }: Pick<PageProps<"/dashboard">, "searchParam
   }
 
   const justCreated = (await searchParams).store === "created";
+  const setupClosed = store !== null && (await cookies()).get(SETUP_CLOSED_COOKIE)?.value === store.id;
   const now = new Date();
   const firstName = profile.fullName?.trim().split(/\s+/)[0];
   const live = products.filter((p) => p.status === "published").length;
@@ -78,9 +82,11 @@ async function Home({ searchParams }: Pick<PageProps<"/dashboard">, "searchParam
       {/* Two independent columns, so a short card never leaves a hole beside a tall one */}
       <div className="grid gap-6 lg:grid-cols-12 lg:gap-8">
         <div className="space-y-6 lg:col-span-7 lg:space-y-8">
-          <div className="animate-rise" style={rise(60)}>
-            <SetupSteps steps={buildSteps(store, products, payout)} />
-          </div>
+          {!(store && setupClosed) && (
+            <ClosableSetup storeId={store?.id ?? null} className="animate-rise" style={rise(60)}>
+              <SetupSteps steps={buildSteps(store, products, payout)} />
+            </ClosableSetup>
+          )}
           <section aria-label="Your numbers" className="animate-rise rounded-[1.75rem] border border-sand bg-paper" style={rise(180)}>
             <dl className="grid grid-cols-3 divide-x divide-sand">
               <div className="p-5 sm:p-6">
