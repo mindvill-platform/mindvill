@@ -7,6 +7,7 @@ import { orders, products, profiles, stores, ticketMessages, tickets, type Ticke
 import { env } from "../env.js";
 import { escapeHtml, sendEmail } from "../lib/email.js";
 import { HttpError } from "../lib/errors.js";
+import { takeTurns } from "../lib/limit.js";
 import { getSetting } from "./settings.js";
 
 export type TicketStatus = Ticket["status"];
@@ -90,23 +91,24 @@ export async function createTicket(
   creator: { id: string; email: string },
   input: { subject: string; topic: TicketTopic; body: string; orderId: string | null },
 ) {
-  const [open] = await db
-    .select({ n: count() })
-    .from(tickets)
-    .where(and(eq(tickets.creatorId, creator.id), ne(tickets.status, "resolved")));
-  if ((open?.n ?? 0) >= MAX_OPEN_TICKETS) {
-    throw new HttpError(429, `You have ${MAX_OPEN_TICKETS} open tickets. Add to one of them, or wait until they're resolved.`, "too_many_open");
-  }
-  const [today] = await db
-    .select({ n: count() })
-    .from(tickets)
-    .where(and(eq(tickets.creatorId, creator.id), gte(tickets.createdAt, new Date(Date.now() - 86_400_000))));
-  if ((today?.n ?? 0) >= MAX_NEW_TICKETS_PER_DAY) {
-    throw new HttpError(429, "You've opened a lot of tickets today. Please add to an existing one.", "too_many_today");
-  }
   const orderId = input.orderId ? await ownSale(creator.id, input.orderId) : null;
 
   const ticket = await db.transaction(async (tx) => {
+    await takeTurns(tx, `tickets:${creator.id}`);
+    const [open] = await tx
+      .select({ n: count() })
+      .from(tickets)
+      .where(and(eq(tickets.creatorId, creator.id), ne(tickets.status, "resolved")));
+    if ((open?.n ?? 0) >= MAX_OPEN_TICKETS) {
+      throw new HttpError(429, `You have ${MAX_OPEN_TICKETS} open tickets. Add to one of them, or wait until they're resolved.`, "too_many_open");
+    }
+    const [today] = await tx
+      .select({ n: count() })
+      .from(tickets)
+      .where(and(eq(tickets.creatorId, creator.id), gte(tickets.createdAt, new Date(Date.now() - 86_400_000))));
+    if ((today?.n ?? 0) >= MAX_NEW_TICKETS_PER_DAY) {
+      throw new HttpError(429, "You've opened a lot of tickets today. Please add to an existing one.", "too_many_today");
+    }
     const [t] = await tx
       .insert(tickets)
       .values({ creatorId: creator.id, subject: input.subject, topic: input.topic, orderId })

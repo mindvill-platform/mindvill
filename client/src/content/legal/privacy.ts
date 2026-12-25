@@ -57,6 +57,8 @@ export const privacy: LegalDoc = {
             "**Creators** you buy from get your name, email and purchase, to deliver and support it.",
             "**Payment providers** licensed by the Central Bank of Nigeria, to process payments, settlements and refunds.",
             "**Service providers** that run parts of {brand} for us: hosting and database, file storage, email delivery and identity checks. They may use your data only to provide their service to us.",
+            "**Anthropic**, whose AI model runs our AI product builder. When a creator uses it, we send what they type there and their store's name and description. We don't send buyers' details, so please don't type other people's personal information into it.",
+            "**Video hosts**, such as YouTube or Vimeo: when you press play on an Academy lesson, the host sees your IP address and browser, as if you'd visited its site.",
             "**Authorities**, when the law requires it or to prevent fraud or harm.",
           ],
         },

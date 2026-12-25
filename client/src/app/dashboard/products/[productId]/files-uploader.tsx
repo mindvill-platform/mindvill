@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRef, useState, useTransition } from "react";
 import type { ProductFile } from "@/lib/api";
 import { formatBytes } from "@/lib/money";
@@ -127,6 +128,10 @@ export function FilesUploader({ productId, files, maxMb }: { productId: string; 
           />
         </label>
       )}
+      <p className="text-xs text-neutral-500">
+        By uploading, you confirm that you made this or have the right to sell it. See what{" "}
+        <Link href="/legal/prohibited" target="_blank" className="font-medium text-brand underline-offset-2 hover:underline">can&apos;t be sold</Link>.
+      </p>
     </div>
   );
 }

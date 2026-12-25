@@ -21,6 +21,10 @@ import { errorHandler, notFound } from "./middleware/error.js";
 export const app = express();
 
 app.disable("x-powered-by");
+app.use((_req, res, next) => {
+  res.set({ "X-Content-Type-Options": "nosniff", "X-Frame-Options": "DENY" });
+  next();
+});
 app.use(cors({ origin: env.clientUrls, credentials: true }));
 app.use("/webhooks", webhooksRouter);
 // Imports carry up to a few hundred rows; every other route keeps the 1 MB limit

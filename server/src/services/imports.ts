@@ -6,6 +6,7 @@ import { and, count, desc, eq, gt, inArray, sql } from "drizzle-orm";
 import { db } from "../db/index.js";
 import { imports, orders, products, profiles, stores, type Order } from "../db/schema.js";
 import { HttpError } from "../lib/errors.js";
+import { takeTurns } from "../lib/limit.js";
 import { sendEmails } from "../lib/email.js";
 import { fetchRemoteImage } from "../lib/remote-image.js";
 import { BUCKETS, storage } from "../lib/storage.js";
@@ -27,8 +28,8 @@ async function storeFor(ownerId: string) {
   return store;
 }
 
-async function checkDailyLimit(storeId: string) {
-  const [row] = await db
+async function checkDailyLimit(storeId: string, on: Pick<typeof db, "select"> = db) {
+  const [row] = await on
     .select({ n: count() })
     .from(imports)
     .where(and(eq(imports.storeId, storeId), gt(imports.createdAt, new Date(Date.now() - 86_400_000))));
@@ -136,6 +137,8 @@ export async function importProducts(
     return slug;
   };
   const created = await db.transaction(async (tx) => {
+    await takeTurns(tx, `import:${store.id}`);
+    await checkDailyLimit(store.id, tx); // again, now that no other import can start
     const [record] = await tx
       .insert(imports)
       .values({ storeId: store.id, createdBy: ownerId, kind: "products", fileName: input.fileName, source: input.source, totalRows: input.rows.length, created: 0, skipped: 0, failed: 0 })
@@ -231,6 +234,8 @@ export async function importCustomers(
   await checkDailyLimit(store.id);
   const ok = checked.flatMap((c) => (c.status === "ok" ? [c] : []));
   const { record, made } = await db.transaction(async (tx) => {
+    await takeTurns(tx, `import:${store.id}`);
+    await checkDailyLimit(store.id, tx); // again, now that no other import can start
     const [record] = await tx
       .insert(imports)
       .values({ storeId: store.id, createdBy: ownerId, kind: "customers", fileName: input.fileName, source: input.source, totalRows: input.rows.length, created: 0, skipped: 0, failed: 0 })

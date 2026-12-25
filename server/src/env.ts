@@ -29,6 +29,8 @@ export const env = {
   // Server-only key for Supabase Storage (secret key, or the legacy service_role key).
   // Optional at startup so the rest of the API runs without it; uploads need it.
   supabaseSecretKey: process.env.SUPABASE_SECRET_KEY || undefined,
+  // The same long random value as on the website: proves that a request comes from it
+  internalApiKey: process.env.INTERNAL_API_KEY?.trim() || undefined,
   // Where buyers' links point (download pages, library). Defaults to the first CLIENT_URL.
   siteUrl: (process.env.SITE_URL || (process.env.CLIENT_URL ?? "http://localhost:3000").split(",")[0]!)
     .trim()
