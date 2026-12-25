@@ -32,6 +32,11 @@ walletRouter.get("/", async (req, res) => {
   res.json({ totals, sales, terms, storeHeld: store.heldAt !== null, holdReason: store.holdReason });
 });
 
+// GET /wallet/totals: just the figures, for the dashboard home
+walletRouter.get("/totals", async (req, res) => {
+  res.json({ totals: await storeTotals((await myStore(getAuth(req).id)).id) });
+});
+
 // GET /wallet/terms: fee settings, who pays and any waiver, for the product editor's "you'll get"
 walletRouter.get("/terms", async (req, res) => {
   res.json({ terms: await feeTerms(await myStore(getAuth(req).id)) });
