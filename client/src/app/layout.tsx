@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Fraunces, Instrument_Sans } from "next/font/google";
 import "./globals.css";
 import { brand } from "@/lib/brand";
+import { siteUrl } from "@/lib/site";
 
 const sans = Instrument_Sans({
   variable: "--font-ui",
@@ -16,6 +17,7 @@ const display = Fraunces({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(siteUrl()),
   title: {
     default: `${brand.name}: ${brand.tagline.toLowerCase()}`,
     template: `%s · ${brand.name}`,

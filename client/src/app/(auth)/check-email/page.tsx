@@ -25,7 +25,7 @@ export default function CheckEmailPage({ searchParams }: PageProps<"/check-email
       <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-brand/10 text-2xl" aria-hidden="true">
         ✉️
       </div>
-      <Suspense fallback={<h1 className="text-xl font-semibold text-neutral-900">Check your email</h1>}>
+      <Suspense fallback={<h1 className="font-headline text-3xl font-bold tracking-tight text-night">Check your email</h1>}>
         <Message searchParams={searchParams} />
       </Suspense>
       <p className="mt-4 text-xs text-neutral-500">
@@ -43,7 +43,7 @@ async function Message({ searchParams }: Pick<PageProps<"/check-email">, "search
   const message = MESSAGES[typeof reason === "string" ? reason : ""] ?? MESSAGES["magic-link"]!;
   return (
     <>
-      <h1 className="text-xl font-semibold text-neutral-900">{message.title}</h1>
+      <h1 className="font-headline text-3xl font-bold tracking-tight text-night">{message.title}</h1>
       <p className="mt-2 text-sm text-neutral-600">{message.body}</p>
     </>
   );
