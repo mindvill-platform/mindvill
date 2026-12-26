@@ -4,7 +4,7 @@ import { signOut } from "@/app/(auth)/actions";
 import { getCurrentUser } from "@/lib/auth";
 import { getMyStore, getProfile, getProPlan, initials } from "@/lib/data";
 import { AcademyNav, ActiveSidebarNav, ActiveTabBar, SidebarNav, TabBar } from "@/components/dashboard/nav";
-import { DownloadIcon, LogoutIcon, StarIcon, StoreIcon } from "@/components/dashboard/icons";
+import { DotsIcon, DownloadIcon, LogoutIcon, StarIcon, StoreIcon } from "@/components/dashboard/icons";
 import { brand } from "@/lib/brand";
 import { HoldBanner } from "@/components/dashboard/hold-banner";
 import { ProBanner } from "@/components/dashboard/pro-banner";
@@ -20,7 +20,7 @@ function Wordmark() {
 
 export default function DashboardLayout({ children }: LayoutProps<"/dashboard">) {
   return (
-    <div className="flex min-h-full flex-1 bg-cream text-ink">
+    <div className="themed flex min-h-full flex-1 bg-cream text-ink">
       {/* Laptop: slim sidebar */}
       <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col border-r border-sand px-4 pb-5 pt-7 lg:flex">
         <div className="px-3.5">
@@ -124,6 +124,13 @@ async function AccountCard() {
           Admin panel
         </Link>
       )}
+      <Link
+        href="/dashboard/more"
+        className="flex h-9 w-full items-center gap-2 rounded-xl px-2 text-sm font-medium text-dust transition-colors hover:bg-sand/60 hover:text-ink"
+      >
+        <DotsIcon width={16} height={16} />
+        More settings
+      </Link>
       <form action={signOut}>
         <button
           type="submit"

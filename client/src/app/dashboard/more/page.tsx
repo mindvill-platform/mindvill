@@ -4,6 +4,7 @@ import Link from "next/link";
 import { LegalLinks } from "@/components/legal/legal-links";
 import { signOut } from "@/app/(auth)/actions";
 import { getCurrentUser } from "@/lib/auth";
+import { Appearance } from "@/components/dashboard/appearance";
 import { brand } from "@/lib/brand";
 import { getMyStore, getProfile, getProPlan, initials } from "@/lib/data";
 import { ArrowIcon, BookIcon, ChatIcon, DownloadIcon, LogoutIcon, SparkIcon, StarIcon, StoreIcon, UploadIcon } from "@/components/dashboard/icons";
@@ -48,6 +49,9 @@ export default function MorePage() {
             <span className="flex-1 font-medium">Support</span>
             <ArrowIcon width={17} height={17} className="text-dust" />
           </Link>
+        </li>
+        <li className="border-t border-sand">
+          <Appearance />
         </li>
         <li className="border-t border-sand">
           <Link href="/library" className="flex items-center gap-4 px-5 py-4 hover:bg-sand/40">

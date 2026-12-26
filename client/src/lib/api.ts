@@ -121,6 +121,26 @@ export type FeeTerms = {
   waiver: null | { active: boolean; until: string | null; limit: number | null; used: number };
 };
 export type EarningsTotals = { earned: number; awaitingSettlement: number; settled: number; refunded: number; owedBack: number };
+/** 30d: day by day. 12m: month by month. */
+export type InsightRange = "7d" | "30d" | "90d" | "12m";
+/** online: through checkout. manual: bank transfers and gifts the creator recorded. */
+export type InsightSource = "all" | "online" | "manual";
+export type InsightPeriod = {
+  points: { date: string; earned: number; sales: number }[]; // date: a Lagos day, or the first of a month
+  earned: number; sales: number; free: number; customers: number; returning: number;
+};
+/** earned: what the creator keeps, after fees (kobo) */
+export type Insights = {
+  range: InsightRange; source: InsightSource; unit: "day" | "month";
+  current: InsightPeriod;
+  previous: InsightPeriod;
+  products: { id: string; title: string; coverImageUrl: string | null; earned: number; sales: number; free: number }[];
+  latest: { id: string; productTitle: string; buyerName: string | null; buyerEmail: string; source: "checkout" | "manual"; paidAt: string; free: boolean; earned: number }[];
+  downloads: number;
+  weekdays: number[]; // orders through checkout, Monday first
+  hours: number[]; // the same orders by hour, 0 to 23
+  everEarned: number;
+};
 export type SettlementState = "awaiting_settlement" | "settled" | "refunded" | "failed" | "disputed" | "on_hold";
 export type EarningSale = {
   id: string;
