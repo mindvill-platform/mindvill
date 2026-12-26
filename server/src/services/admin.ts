@@ -106,6 +106,8 @@ export async function getStoreDetail(storeId: string) {
   const productRows = await db
     .select({
       id: products.id,
+      kind: products.kind,
+      nextSteps: products.nextSteps,
       title: products.title,
       slug: products.slug,
       price: products.price,

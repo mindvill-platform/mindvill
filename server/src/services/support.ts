@@ -34,14 +34,14 @@ function ticketEmail(opts: { to: string; ticket: Ticket; heading: string; lines:
     `Ticket ${ref} · ${opts.ticket.subject}`,
     `${env.brandName} support`,
   ].join("\n");
-  const html = `<!doctype html><html><body style="margin:0;background:#f4ede1;font-family:Arial,Helvetica,sans-serif;color:#1d1b17">
+  const html = `<!doctype html><html><body style="margin:0;background:#f5f7fc;font-family:Arial,Helvetica,sans-serif;color:#0b1230">
 <div style="max-width:520px;margin:0 auto;padding:32px 20px">
-  <p style="font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:#6f675a;margin:0 0 8px">${escapeHtml(env.brandName)} support · ${ref}</p>
+  <p style="font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:#4a5578;margin:0 0 8px">${escapeHtml(env.brandName)} support · ${ref}</p>
   <h1 style="font-size:22px;line-height:1.3;margin:0 0 16px">${escapeHtml(opts.heading)}</h1>
   ${opts.lines.map((l) => `<p style="font-size:16px;line-height:1.5;margin:0 0 12px">${escapeHtml(l)}</p>`).join("\n  ")}
-  ${opts.quote ? `<div style="border-left:3px solid #315cff;background:#fbf7f0;padding:12px 16px;margin:16px 0;white-space:pre-wrap;font-size:15px;line-height:1.5">${escapeHtml(opts.quote)}</div>` : ""}
-  <a href="${link}" style="display:inline-block;background:#0f3a2b;color:#f4ede1;text-decoration:none;font-weight:bold;padding:12px 22px;border-radius:999px;margin-top:8px">${escapeHtml(opts.cta)}</a>
-  <p style="font-size:13px;color:#6f675a;margin:24px 0 0">Ticket ${ref}: ${escapeHtml(opts.ticket.subject)}</p>
+  ${opts.quote ? `<div style="border-left:3px solid #315cff;background:#f5f7fc;padding:12px 16px;margin:16px 0;white-space:pre-wrap;font-size:15px;line-height:1.5">${escapeHtml(opts.quote)}</div>` : ""}
+  <a href="${link}" style="display:inline-block;background:#0b1230;color:#f5f7fc;text-decoration:none;font-weight:bold;padding:12px 22px;border-radius:999px;margin-top:8px">${escapeHtml(opts.cta)}</a>
+  <p style="font-size:13px;color:#4a5578;margin:24px 0 0">Ticket ${ref}: ${escapeHtml(opts.ticket.subject)}</p>
 </div></body></html>`;
   return sendEmail({ to: opts.to, subject: `[${ref}] ${opts.ticket.subject}`, text, html, replyTo: env.supportEmail });
 }
