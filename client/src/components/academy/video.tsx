@@ -16,7 +16,7 @@ function autoplay(url: string) {
 export function LessonVideo({ url, title }: { url: string; title: string }) {
   const [playing, setPlaying] = useState(false);
   return (
-    <div className="aspect-video overflow-hidden rounded-[1.5rem] bg-forest">
+    <div className="aspect-video overflow-hidden rounded-2xl bg-forest">
       {playing ? (
         <iframe
           src={autoplay(url)}

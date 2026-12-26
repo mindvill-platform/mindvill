@@ -2,6 +2,7 @@ import Link from "next/link";
 import { LEGAL_DOCS, LEGAL_ORDER } from "@/content/legal";
 import { brand } from "@/lib/brand";
 import { legalPath } from "@/lib/legal";
+import { ThemeToggle } from "@/components/theme";
 import { Logo } from "./logo";
 
 const COLUMNS = [
@@ -20,6 +21,7 @@ export function MarketingFooter() {
           <p className="mt-4 text-slate-ink">
             Questions? <a href={`mailto:${brand.supportEmail}`} className="font-semibold text-brand hover:underline">{brand.supportEmail}</a>
           </p>
+          <ThemeToggle className="mt-4 text-sm font-medium text-slate-ink" />
         </div>
         {COLUMNS.map((c) => (
           <nav key={c.title} aria-label={c.title}>

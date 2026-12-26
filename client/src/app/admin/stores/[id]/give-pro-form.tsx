@@ -10,7 +10,7 @@ export function GiveProForm({ storeId }: { storeId: string }) {
   return (
     <form action={action} className="mt-4 space-y-3">
       {state.error && <p role="alert" className="rounded-xl bg-clay/10 p-3 text-sm text-clay">{state.error}</p>}
-      {state.ok && <p role="status" className="rounded-xl bg-forest/10 p-3 text-sm text-forest">Done. The days were added.</p>}
+      {state.ok && <p role="status" className="rounded-xl bg-leaf/10 p-3 text-sm text-leaf">Done. The days were added.</p>}
       <div className="grid gap-3 sm:grid-cols-[9rem_1fr]">
         <label className="space-y-1 text-sm">
           <span className="font-medium">Free Pro days</span>
@@ -21,7 +21,7 @@ export function GiveProForm({ storeId }: { storeId: string }) {
           <input name="reason" required minLength={5} maxLength={500} placeholder="e.g. Launch partner" defaultValue={state.values?.reason} className={input} />
         </label>
       </div>
-      <button type="submit" disabled={pending} className="inline-flex h-10 items-center rounded-full bg-forest px-4 text-sm font-semibold text-cream hover:bg-forest-soft disabled:opacity-50">
+      <button type="submit" disabled={pending} className="inline-flex h-10 items-center rounded-full bg-brand px-4 text-sm font-semibold text-white hover:bg-brand-dark disabled:opacity-50">
         {pending ? "Adding…" : "Give free Pro"}
       </button>
     </form>

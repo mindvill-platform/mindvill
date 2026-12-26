@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useState, type CSSProperties, type ReactNode } from "react";
 import { SETUP_CLOSED_COOKIE } from "@/lib/setup-closed";
 import { CloseIcon } from "./icons";
@@ -11,10 +12,10 @@ function remember(storeId: string) {
 
 /** Puts a close button on "Getting started". There's none before the store exists: the panel is the way to create it. */
 export function ClosableSetup({ storeId, className, style, children }: { storeId: string | null; className: string; style: CSSProperties; children: ReactNode }) {
+  const router = useRouter();
   const [closed, setClosed] = useState(false);
-  if (closed) return null;
   return (
-    <div className={`relative ${className}`} style={style}>
+    <div inert={closed} className={`relative ${closed ? "opacity-0 transition-opacity duration-300" : className}`} style={style}>
       {children}
       {storeId && (
         <button
@@ -22,7 +23,8 @@ export function ClosableSetup({ storeId, className, style, children }: { storeId
           aria-label="Close getting started"
           onClick={() => {
             remember(storeId);
-            setClosed(true);
+            setClosed(true); // fades out while the page rearranges itself without the panel
+            router.refresh();
           }}
           className="absolute right-3 top-3 flex h-11 w-11 items-center justify-center rounded-full text-cream/70 hover:bg-cream/10 hover:text-cream focus-visible:outline-2 focus-visible:outline-accent-light sm:right-5 sm:top-5"
         >

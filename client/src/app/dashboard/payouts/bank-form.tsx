@@ -74,13 +74,13 @@ export function BankForm({ banks, account }: { banks: { code: string; name: stri
       </div>
       {banks.length === 0 && <p role="alert" className="text-sm text-clay">We couldn&apos;t load the list of banks. Refresh the page to try again.</p>}
       {name !== null && (
-        <p role="status" className="rounded-xl bg-forest/5 p-3 text-sm">
+        <p role="status" className="rounded-xl bg-ink/5 p-3 text-sm">
           Name on the account: <strong className="font-semibold text-forest">{name}</strong>. Is this you or your business?
         </p>
       )}
       {error && <p role="alert" className="rounded-xl bg-clay/10 p-3 text-sm text-clay">{error}</p>}
       <div className="flex flex-wrap gap-2">
-        <button type="submit" disabled={!ready || pending} className={`${button} bg-forest text-cream hover:bg-forest-soft`}>
+        <button type="submit" disabled={!ready || pending} className={`${button} bg-brand text-white hover:bg-brand-dark`}>
           {pending ? "One moment…" : name === null ? "Check account" : "Yes, save this account"}
         </button>
         {account && <button type="button" disabled={pending} onClick={close} className={`${button} bg-sand/60 hover:bg-sand`}>Cancel</button>}

@@ -121,3 +121,43 @@ export const ChatIcon = (p: P) => (
 export const UploadIcon = (p: P) => (
   <svg {...base(p)}><path d="M12 15V4.5M7.5 9 12 4.5 16.5 9" /><path d="M4.5 14.5v4h15v-4" /></svg>
 );
+export const SearchIcon = (p: P) => (
+  <svg {...base(p)}><circle cx="11" cy="11" r="6" /><path d="m15.5 15.5 4 4" /></svg>
+);
+export const PlusIcon = (p: P) => (
+  <svg {...base(p)}><path d="M12 5.5v13M5.5 12h13" /></svg>
+);
+export const ShuffleIcon = (p: P) => (
+  <svg {...base(p)}><path d="M4 7h3.5c5 0 5 10 10 10H20M4 17h3.5c1.8 0 3-1.3 4-3M13 9.6C14 8.1 15.4 7 17.5 7H20" /><path d="m17.5 4.5 2.5 2.5-2.5 2.5M17.5 14.5l2.5 2.5-2.5 2.5" /></svg>
+);
+export const PencilIcon = (p: P) => (
+  <svg {...base(p)}><path d="m5 19 .9-3.8L16.3 4.8a1.6 1.6 0 0 1 2.3 0l.6.6a1.6 1.6 0 0 1 0 2.3L8.8 18.1z" /><path d="m14.5 6.6 2.9 2.9" /></svg>
+);
+export const BulbIcon = (p: P) => (
+  <svg {...base(p)}><path d="M9.5 17.5c0-2.5-3-3.6-3-7.3a5.5 5.5 0 0 1 11 0c0 3.7-3 4.8-3 7.3z" /><path d="M10 20.5h4" /></svg>
+);
+export const ListIcon = (p: P) => (
+  <svg {...base(p)}><path d="M10 6.5h9.5M10 12h9.5M10 17.5h9.5" /><path d="m4 6.5 1.2 1.2L7.3 5.5M4 12l1.2 1.2L7.3 11M4 17.5l1.2 1.2 2.1-2.2" /></svg>
+);
+// Status marks
+export const WarnIcon = (p: P) => (
+  <svg {...base(p)}><path d="M10.3 5 3.8 16.5A2 2 0 0 0 5.5 19.5h13a2 2 0 0 0 1.7-3L13.7 5a2 2 0 0 0-3.4 0Z" /><path d="M12 9.5v3.5M12 16h.01" /></svg>
+);
+export const ProgressIcon = (p: P) => (
+  <svg {...base(p)}><circle cx="12" cy="12" r="8" strokeDasharray="4 3.18" /></svg>
+);
+export const SentIcon = (p: P) => (
+  <svg {...base(p)}><path d="M20 4.5 3.5 9.8l7 3.7 3.7 7z" /></svg>
+);
+export const DoneIcon = (p: P) => (
+  <svg {...base(p)}><circle cx="12" cy="12" r="8.2" /><path d="m8.5 12.3 2.5 2.5 4.5-5" /></svg>
+);
+export const FailIcon = (p: P) => (
+  <svg {...base(p)}><circle cx="12" cy="12" r="8.2" /><path d="m9.3 9.3 5.4 5.4M14.7 9.3l-5.4 5.4" /></svg>
+);
+export const ClockIcon = (p: P) => (
+  <svg {...base(p)}><circle cx="12" cy="12" r="8.2" /><path d="M12 7.5V12l2.8 1.8" /></svg>
+);
+export const ReviewIcon = (p: P) => (
+  <svg {...base(p)}><path d="M19 15a8 8 0 1 0-4.5 4.5" /><path d="m17 17 3.5 3.5" /><path d="M12.5 8 10 12.3h4L11.5 16" /></svg>
+);

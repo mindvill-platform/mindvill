@@ -25,7 +25,7 @@ function Stat({ label, value, href, note }: { label: string; value: string | num
     </>
   );
   return href ? (
-    <Link href={href} className="block rounded-[1.5rem] border border-sand bg-paper p-5 transition-colors hover:border-forest/40">
+    <Link href={href} className="block rounded-2xl border border-sand bg-paper p-5 transition-colors hover:border-forest/40">
       {body}
     </Link>
   ) : (

@@ -65,7 +65,7 @@ export function SettingForm({ setting, updated }: Props) {
           <button
             type="submit"
             disabled={pending}
-            className="inline-flex h-9 items-center rounded-full bg-forest px-4 text-[0.8rem] font-semibold text-cream hover:bg-forest-soft disabled:opacity-50"
+            className="inline-flex h-9 items-center rounded-full bg-brand px-4 text-[0.8rem] font-semibold text-white hover:bg-brand-dark disabled:opacity-50"
           >
             {pending ? "Saving…" : "Save"}
           </button>

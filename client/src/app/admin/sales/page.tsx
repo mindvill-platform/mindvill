@@ -36,7 +36,7 @@ async function Sales({ searchParams }: Pick<PageProps<"/admin/sales">, "searchPa
       {orders.length === 0 ? (
         <Empty>No sales match.</Empty>
       ) : (
-        <ul className="divide-y divide-sand overflow-hidden rounded-[1.5rem] border border-sand bg-paper">
+        <ul className="divide-y divide-sand overflow-hidden rounded-2xl border border-sand bg-paper">
           {orders.map((o) => (
             <OrderRow key={o.id} order={o} />
           ))}

@@ -19,7 +19,7 @@ const SOURCES: { value: InsightSource; label: string }[] = [
   { value: "online", label: "Paid online" },
   { value: "manual", label: "Recorded by you" },
 ];
-const card = "rounded-[1.75rem] border border-sand bg-paper";
+const card = "rounded-2xl border border-sand bg-paper";
 const when = new Intl.DateTimeFormat("en-GB", { timeZone: "Africa/Lagos", day: "numeric", month: "short", hour: "numeric", minute: "2-digit", hour12: true });
 
 /** Sales over a period, and everything that explains them. The two filters apply to all of it. */

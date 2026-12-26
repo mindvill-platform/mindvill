@@ -6,7 +6,7 @@ import type { AdminLesson } from "@/lib/admin";
 import { deleteAction, saveCourseAction, saveLessonAction, type FormState } from "./actions";
 
 const control = "block w-full rounded-xl border border-sand bg-white px-3 py-2 text-base focus:outline-2 focus:outline-accent sm:text-sm";
-const primary = "inline-flex h-10 items-center rounded-full bg-forest px-5 text-sm font-semibold text-cream hover:bg-forest-soft disabled:opacity-50";
+const primary = "inline-flex h-10 items-center rounded-full bg-brand px-5 text-sm font-semibold text-white hover:bg-brand-dark disabled:opacity-50";
 
 function Label({ title, hint, errors, children }: { title: string; hint?: string; errors?: string[]; children: React.ReactNode }) {
   return (
@@ -21,7 +21,7 @@ function Label({ title, hint, errors, children }: { title: string; hint?: string
 
 function Status({ state }: { state: FormState }) {
   if (state.error) return <p role="alert" className="rounded-xl bg-clay/10 p-3 text-sm text-clay">{state.error}</p>;
-  if (state.ok) return <p role="status" className="rounded-xl bg-forest/10 p-3 text-sm text-forest">Saved.</p>;
+  if (state.ok) return <p role="status" className="rounded-xl bg-leaf/10 p-3 text-sm text-leaf">Saved.</p>;
   return null;
 }
 

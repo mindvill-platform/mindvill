@@ -1,21 +1,23 @@
+import { PageWorking } from "@/components/ui/working";
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { apiFetch, ApiError, type BuilderHome } from "@/lib/api";
 import { getCurrentUser } from "@/lib/auth";
-import { getProPlan } from "@/lib/data";
+import { getProfile, getProPlan } from "@/lib/data";
 import { longDate } from "@/lib/dates";
-import { ArrowIcon, SparkIcon } from "@/components/dashboard/icons";
+import { ArrowIcon, LayersIcon } from "@/components/dashboard/icons";
 import { Alert } from "@/components/ui/alert";
 import { DeleteChat } from "./delete-chat";
+import { Chip } from "@/components/ui/chip";
 import { StartForm } from "./start-form";
 
 export const metadata: Metadata = { title: "AI product builder" };
 
 export default function BuilderPage() {
   return (
-    <div className="mx-auto max-w-3xl">
-      <Suspense fallback={<div className="h-96 animate-pulse rounded-[1.75rem] bg-sand/60" />}>
+    <div className="mx-auto max-w-4xl">
+      <Suspense fallback={<PageWorking className="h-96" />}>
         <Builder />
       </Suspense>
     </div>
@@ -24,9 +26,11 @@ export default function BuilderPage() {
 
 async function Builder() {
   await getCurrentUser();
-  let home: BuilderHome;
+  let home: BuilderHome, name: string | undefined;
   try {
-    home = await apiFetch<BuilderHome>("/builder");
+    const [builder, profile] = await Promise.all([apiFetch<BuilderHome>("/builder"), getProfile()]);
+    home = builder;
+    name = profile.fullName?.trim().split(/\s+/)[0];
   } catch (error) {
     console.error("[builder]", error);
     return <Alert>{error instanceof ApiError ? error.message : "We couldn't load the builder. Refresh the page to try again."}</Alert>;
@@ -34,40 +38,45 @@ async function Builder() {
 
   return (
     <div className="space-y-10">
-      <header className="pt-2 sm:pt-8">
-        <SparkIcon className="text-accent" width={30} height={30} />
-        <h1 className="font-display mt-3 text-[2.4rem] font-medium leading-[1.05] tracking-tight sm:text-5xl">What do you want to sell?</h1>
-        <p className="mt-3 max-w-xl text-dust">
-          Describe a guide, workbook, planner or template pack. The AI plans it, writes it and prepares the price and store page. No idea yet? Ask for some.
+      <header className="animate-rise pt-4 text-center sm:pt-12">
+        <h1 className="font-display text-[2rem] leading-tight sm:text-[2.6rem]">
+          Good to see you{name && <>, <span className="text-dust">{name}</span></>}
+        </h1>
+        <p className="mx-auto mt-3 max-w-md text-dust">
+          {home.allowed ? "Tell me what you know. I’ll plan the product, write it, and get its price and store page ready." : "An AI that plans a product with you, writes it, and gets its price and store page ready."}
         </p>
+        {home.chats.length > 0 && (
+          <a href="#in-progress" className="mt-5 inline-flex h-9 items-center gap-2 rounded-lg border border-sand bg-paper px-3.5 text-sm font-medium hover:border-ink/25">
+            <LayersIcon width={16} height={16} className="text-accent" /> {home.chats.length} in progress
+          </a>
+        )}
       </header>
 
       {!home.allowed ? (
         <ProPitch open={home.open} />
       ) : !home.open ? (
-        <p className="rounded-[1.5rem] border border-dashed border-sand p-6 text-dust">The builder isn&apos;t switched on yet. Check back soon.</p>
+        <p className="rounded-2xl border border-dashed border-sand p-6 text-center text-dust">The builder isn&apos;t switched on yet. Check back soon.</p>
       ) : (
         <>
           <StartForm />
-          <p className="!mt-3 text-xs text-dust">
+          <p className="mx-auto !mt-6 max-w-2xl text-center text-xs text-dust">
             {home.usedPercent}% of this month&apos;s AI allowance used. It resets on {longDate.format(new Date(home.resetsAt))}. What you type goes to our AI provider, Anthropic, so leave out passwords and customers&apos; details.
           </p>
         </>
       )}
 
       {home.chats.length > 0 && (
-        <section>
-          <h2 className="font-display mb-3 text-2xl font-medium">Your products in progress</h2>
-          <ul className="divide-y divide-sand overflow-hidden rounded-[1.5rem] border border-sand bg-paper">
+        <section id="in-progress" className="scroll-mt-6">
+          <h2 className="mb-3 text-lg font-semibold">Your products in progress</h2>
+          <ul className="grid gap-3 sm:grid-cols-2">
             {home.chats.map((chat) => (
-              <li key={chat.id} className="flex items-center hover:bg-sand/30">
-                <Link href={`/dashboard/builder/${chat.id}`} className="min-w-0 flex-1 py-4 pl-5">
-                  <span className="block truncate font-medium">{chat.title}</span>
-                  <span className="text-sm text-dust">
-                    {chat.productId ? "In your store" : chat.sections ? `${chat.sections} ${chat.sections === 1 ? "section" : "sections"}` : "Just an idea so far"} · {longDate.format(new Date(chat.updatedAt))}
-                  </span>
-                </Link>
-                <DeleteChat id={chat.id} title={chat.title} />
+              <li key={chat.id} className="group relative flex items-start rounded-2xl border border-sand bg-paper hover:border-ink/20">
+                <div className="min-w-0 flex-1 p-4 pr-0">
+                  {chat.productId ? <Chip tone="good">In your store</Chip> : chat.sections ? <Chip tone="active">{`${chat.sections} ${chat.sections === 1 ? "section" : "sections"}`}</Chip> : <Chip tone="idle">Just an idea so far</Chip>}
+                  <Link href={`/dashboard/builder/${chat.id}`} className="mt-2.5 block truncate font-medium after:absolute after:inset-0 after:rounded-2xl">{chat.title}</Link>
+                  <span className="text-sm text-dust">{longDate.format(new Date(chat.updatedAt))}</span>
+                </div>
+                <div className="relative z-10"><DeleteChat id={chat.id} title={chat.title} /></div>
               </li>
             ))}
           </ul>
@@ -86,7 +95,7 @@ async function ProPitch({ open }: { open: boolean }) {
     ["Put it in your store", "It arrives as a draft with its PDF, cover, description and price. You read it, add your own touch and publish."],
   ];
   return (
-    <section className="rounded-[1.75rem] bg-forest p-6 text-cream sm:p-9">
+    <section className="mx-auto max-w-2xl rounded-2xl border border-cream/10 bg-forest p-6 text-cream sm:p-9">
       <ol className="space-y-6">
         {steps.map(([title, text], i) => (
           <li key={title} className="flex gap-4">

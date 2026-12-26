@@ -43,7 +43,7 @@ async function Courses() {
             <div className="min-w-0">
               <h2 className="font-display text-2xl font-medium">{c.title}</h2>
               <p className="mt-0.5 text-sm text-dust">{c.summary}</p>
-              <p className="mt-2 flex flex-wrap items-center gap-2 text-sm text-dust"><Badge tone={c.publishedAt ? "good" : "neutral"}>{c.publishedAt ? "Published" : "Hidden"}</Badge>{c.subject}</p>
+              <p className="mt-2 flex flex-wrap items-center gap-2 text-sm text-dust"><Badge tone={c.publishedAt ? "good" : "waiting"}>{c.publishedAt ? "Published" : "Hidden"}</Badge>{c.subject}</p>
             </div>
             <Move kind="courses" id={c.id} first={i === 0} last={i === courses.length - 1} name={c.title} />
           </div>
@@ -63,7 +63,7 @@ async function Courses() {
             </ol>
           )}
           <div className="mt-4 flex flex-wrap items-center gap-3">
-            <Link href={`/admin/academy/lessons/new?course=${c.id}`} className="inline-flex h-10 items-center rounded-full bg-forest px-4 text-sm font-semibold text-cream hover:bg-forest-soft">Add a lesson</Link>
+            <Link href={`/admin/academy/lessons/new?course=${c.id}`} className="inline-flex h-10 items-center rounded-full bg-brand px-4 text-sm font-semibold text-white hover:bg-brand-dark">Add a lesson</Link>
             {c.lessons.length === 0 && <DeleteButton kind="courses" id={c.id} warning="Delete this course?" />}
           </div>
           <details className="mt-4">

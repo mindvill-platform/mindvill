@@ -13,7 +13,7 @@ export async function ProBanner() {
   const left = new Date(pro.until).getTime() - nowMs();
   if (Math.abs(left) > WEEK) return null;
   return (
-    <div role="status" className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-[1.5rem] border border-accent/25 bg-accent/5 p-5">
+    <div role="status" className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-accent/25 bg-accent/5 p-5">
       <p>
         {pro.active ? "Your Pro plan ends on " : "Your Pro plan ended on "}
         <strong className="font-semibold">{longDate.format(new Date(pro.until))}</strong>.

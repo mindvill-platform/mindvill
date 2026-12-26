@@ -77,7 +77,7 @@ async function Reports({ searchParams }: Pick<PageProps<"/admin/reports">, "sear
                   <div className="flex flex-wrap gap-1.5">
                     {r.status === "open" && r.openOnProduct > 1 && <Badge tone="danger">{r.openOnProduct} open reports</Badge>}
                     {r.product.blockedAt && <Badge tone="danger">Taken down</Badge>}
-                    {r.status !== "open" && <Badge tone={r.status === "actioned" ? "good" : "neutral"}>{r.status === "actioned" ? "Acted on" : "Dismissed"}</Badge>}
+                    {r.status !== "open" && <Badge tone={r.status === "actioned" ? "good" : "idle"}>{r.status === "actioned" ? "Acted on" : "Dismissed"}</Badge>}
                   </div>
                 </div>
                 <p className="mt-3 whitespace-pre-wrap break-words rounded-xl bg-cream/70 p-3 text-sm leading-relaxed">{r.details}</p>
