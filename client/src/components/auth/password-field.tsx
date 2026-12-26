@@ -33,7 +33,7 @@ export function PasswordField({ errors }: { errors?: string[] | undefined }) {
           {shown ? <EyeOffIcon width={18} height={18} /> : <EyeIcon width={18} height={18} />}
         </button>
       </div>
-      <p id="password-rule" className={`flex items-center gap-1.5 text-xs ${error ? "text-red-600" : enough ? "font-medium text-[#0d6a4b]" : "text-neutral-500"}`}>
+      <p id="password-rule" className={`flex items-center gap-1.5 text-xs ${error ? "text-red-600" : enough ? "font-medium text-leaf" : "text-neutral-500"}`}>
         {enough && <CheckIcon width={14} height={14} strokeWidth={2.5} />}
         {error ?? "At least 8 characters"}
       </p>

@@ -1,3 +1,4 @@
+import { PageWorking } from "@/components/ui/working";
 import { Suspense } from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -17,8 +18,8 @@ export default function NewStorePage() {
       </Link>
       <h1 className="mt-3 font-display text-[2rem] font-medium leading-tight text-ink">Create your store</h1>
       <p className="mt-1 text-sm text-neutral-500">You can change all of this later.</p>
-      <div className="mt-6 rounded-[1.75rem] border border-sand bg-paper p-5 sm:p-6">
-        <Suspense fallback={<div className="h-80 animate-pulse rounded-lg bg-neutral-100" />}>
+      <div className="mt-6 rounded-2xl border border-sand bg-paper p-5 sm:p-6">
+        <Suspense fallback={<PageWorking className="h-80" />}>
           <NewStoreForm />
         </Suspense>
       </div>

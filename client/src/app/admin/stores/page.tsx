@@ -36,7 +36,7 @@ async function Stores({ searchParams }: Pick<PageProps<"/admin/stores">, "search
       {stores.length === 0 ? (
         <Empty>No stores match.</Empty>
       ) : (
-        <ul className="divide-y divide-sand overflow-hidden rounded-[1.5rem] border border-sand bg-paper">
+        <ul className="divide-y divide-sand overflow-hidden rounded-2xl border border-sand bg-paper">
           {stores.map((s) => (
             <li key={s.id}>
               <Link href={`/admin/stores/${s.id}`} className="flex items-start justify-between gap-4 p-4 hover:bg-cream/60">
@@ -51,7 +51,7 @@ async function Stores({ searchParams }: Pick<PageProps<"/admin/stores">, "search
                   {s.heldAt && <p className="mt-1 text-sm text-clay">On hold: {s.holdReason}</p>}
                 </div>
                 <div className="shrink-0 text-right text-sm">
-                  {s.heldAt ? <Badge tone="danger">On hold</Badge> : <Badge tone="good">Active</Badge>}
+                  {s.heldAt ? <Badge tone="waiting">On hold</Badge> : <Badge tone="good">Active</Badge>}
                   <p className="mt-1 text-dust">
                     {s.productCount} products · {s.paidOrders} orders
                   </p>

@@ -27,7 +27,7 @@ export function StaffReplyForm({ ticketId, resolved }: { ticketId: string; resol
           <option value="in_progress">Send, we&apos;re working on it</option>
           <option value="resolved">Send and resolve</option>
         </select>
-        <button type="submit" disabled={pending} className="inline-flex h-10 items-center rounded-full bg-forest px-5 text-sm font-semibold text-cream hover:bg-forest-soft disabled:opacity-50">
+        <button type="submit" disabled={pending} className="inline-flex h-10 items-center rounded-full bg-brand px-5 text-sm font-semibold text-white hover:bg-brand-dark disabled:opacity-50">
           {pending ? "Sending…" : "Send reply"}
         </button>
         {state.error && <p role="alert" className="text-sm text-clay">{state.error}</p>}

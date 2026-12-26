@@ -25,7 +25,7 @@ export function StatementForm({ error }: { error?: string | undefined }) {
           <input type="date" name="to" defaultValue={today} max={today} required className={input} />
         </label>
       </div>
-      <button type="submit" className="inline-flex h-11 items-center justify-center rounded-full bg-forest px-5 text-sm font-semibold text-cream hover:bg-forest-soft">
+      <button type="submit" className="inline-flex h-11 items-center justify-center rounded-full bg-brand px-5 text-sm font-semibold text-white hover:bg-brand-dark">
         Download statement (CSV)
       </button>
     </form>

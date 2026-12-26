@@ -28,7 +28,7 @@ async function Settings() {
       {groups.map((group) => (
         <section key={group}>
           <h2 className="font-display mb-3 text-2xl font-medium">{group}</h2>
-          <div className="divide-y divide-sand overflow-hidden rounded-[1.5rem] border border-sand bg-paper">
+          <div className="divide-y divide-sand overflow-hidden rounded-2xl border border-sand bg-paper">
             {settings
               .filter((s) => s.group === group)
               .map((s) => (

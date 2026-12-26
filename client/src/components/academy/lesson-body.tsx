@@ -20,7 +20,7 @@ function Inline({ text }: { text: string }) {
 }
 
 const boxes = {
-  example: { label: "Example", look: "border-l-4 border-forest bg-forest/5", title: "text-forest" },
+  example: { label: "Example", look: "border-l-4 border-forest bg-ink/5", title: "text-forest" },
   tip: { label: "Tip", look: "border-l-4 border-sand bg-sand/40", title: "text-ink" },
   try: { label: "Try it yourself", look: "border-l-4 border-accent bg-accent/5", title: "text-accent" },
 };

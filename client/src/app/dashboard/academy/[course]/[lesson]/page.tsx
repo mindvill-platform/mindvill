@@ -1,3 +1,4 @@
+import { PageWorking } from "@/components/ui/working";
 import { Fragment, Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -15,7 +16,7 @@ export const metadata: Metadata = { title: "Lesson" };
 
 export default function LessonPage({ params }: PageProps<"/dashboard/academy/[course]/[lesson]">) {
   return (
-    <Suspense fallback={<div className="h-96 animate-pulse rounded-[1.75rem] bg-sand/60" />}>
+    <Suspense fallback={<PageWorking className="h-96" />}>
       <Lesson params={params} />
     </Suspense>
   );
@@ -68,7 +69,7 @@ async function Lesson({ params }: Pick<PageProps<"/dashboard/academy/[course]/[l
           <h1 className="font-display mt-2 text-[2.2rem] font-medium leading-[1.08] tracking-tight sm:text-[2.8rem]">{lesson.title}</h1>
           <div className="mt-5 flex items-center justify-between gap-3">
             {before}
-            {next && <Link href={nextPath} className={`${button} bg-forest text-cream hover:bg-forest-soft`}>Next →</Link>}
+            {next && <Link href={nextPath} className={`${button} bg-brand text-white hover:bg-brand-dark`}>Next →</Link>}
           </div>
         </header>
         {lesson.videoUrl && <LessonVideo key={lesson.id} url={lesson.videoUrl} title={lesson.title} />}
@@ -77,7 +78,7 @@ async function Lesson({ params }: Pick<PageProps<"/dashboard/academy/[course]/[l
         <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-sand pt-6">
           {before}
           <form action={finishLessonAction.bind(null, lesson.id, nextPath)}>
-            <button type="submit" className={`${button} bg-forest text-cream hover:bg-forest-soft`}>{next ? "Done, next lesson →" : "Finish the course"}</button>
+            <button type="submit" className={`${button} bg-brand text-white hover:bg-brand-dark`}>{next ? "Done, next lesson →" : "Finish the course"}</button>
           </form>
         </footer>
       </article>

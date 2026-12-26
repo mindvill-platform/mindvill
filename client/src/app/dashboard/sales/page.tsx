@@ -1,3 +1,4 @@
+import { PageWorking } from "@/components/ui/working";
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -8,6 +9,7 @@ import { Amount, HideAmountsToggle } from "@/components/dashboard/amounts";
 import { GiveAccessForm, type GiveableProduct } from "./give-access-form";
 import { OrderActions } from "./order-actions";
 import { brand } from "@/lib/brand";
+import { Chip } from "@/components/ui/chip";
 
 export const metadata: Metadata = { title: "Sales" };
 
@@ -15,7 +17,7 @@ export default function SalesPage() {
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between gap-4">
-        <h1 className="font-display text-[2.4rem] font-medium leading-none tracking-tight sm:text-5xl">Sales</h1>
+        <h1 className="font-display text-[1.9rem] font-medium leading-tight tracking-tight sm:text-[2.2rem]">Sales</h1>
         <div className="flex items-center gap-2">
           <Link href="/dashboard/import?kind=customers" className="inline-flex h-10 items-center rounded-full border border-sand bg-paper px-4 text-sm font-semibold hover:bg-sand/50">
             Import customers
@@ -23,7 +25,7 @@ export default function SalesPage() {
           <HideAmountsToggle />
         </div>
       </div>
-      <Suspense fallback={<div className="h-96 animate-pulse rounded-[1.75rem] bg-sand/60" />}>
+      <Suspense fallback={<PageWorking className="h-96" />}>
         <Sales />
       </Suspense>
     </div>
@@ -38,10 +40,10 @@ async function Sales() {
   } catch (error) {
     if (error instanceof ApiError && error.code === "no_store") {
       return (
-        <section className="rounded-[1.75rem] border border-sand bg-paper p-7 sm:p-10">
+        <section className="rounded-2xl border border-sand bg-paper p-7 sm:p-10">
           <h2 className="font-display text-2xl font-medium">Create your store first</h2>
           <p className="mt-2 text-dust">Your sales will show up here once you have a store and products.</p>
-          <Link href="/dashboard/store/new" className="mt-5 inline-flex h-11 items-center rounded-full bg-forest px-5 text-sm font-semibold text-cream hover:bg-forest-soft">
+          <Link href="/dashboard/store/new" className="mt-5 inline-flex h-11 items-center rounded-full bg-brand px-5 text-sm font-semibold text-white hover:bg-brand-dark">
             Create store
           </Link>
         </section>
@@ -58,11 +60,11 @@ async function Sales() {
   return (
     <>
       <section className="grid grid-cols-2 gap-3 sm:gap-4">
-        <div className="rounded-[1.5rem] border border-sand bg-paper p-5">
+        <div className="rounded-2xl border border-sand bg-paper p-5">
           <p className="text-sm text-dust">Orders</p>
           <p className="font-display tabular mt-1 text-3xl font-medium">{data.totals.paidCount}</p>
         </div>
-        <div className="rounded-[1.5rem] border border-sand bg-paper p-5">
+        <div className="rounded-2xl border border-sand bg-paper p-5">
           <p className="text-sm text-dust">Recorded income</p>
           <p className="font-display mt-1 text-3xl font-medium">
             <Amount kobo={data.totals.paidAmount} />
@@ -70,7 +72,7 @@ async function Sales() {
         </div>
       </section>
 
-      <section className="rounded-[1.75rem] border border-sand bg-paper p-5 sm:p-7">
+      <section className="rounded-2xl border border-sand bg-paper p-5 sm:p-7">
         <h2 className="font-display text-2xl font-medium leading-tight">Give a buyer access</h2>
         <p className="mt-1.5 max-w-2xl text-sm text-dust">
           Got paid by bank transfer, or giving a copy to a reviewer? Add the buyer here and they get a private download link.
@@ -93,11 +95,11 @@ async function Sales() {
       <section>
         <h2 className="font-display mb-3 text-2xl font-medium">Orders</h2>
         {data.orders.length === 0 ? (
-          <p className="rounded-[1.5rem] border border-dashed border-sand p-8 text-center text-dust">
+          <p className="rounded-2xl border border-dashed border-sand p-8 text-center text-dust">
             No orders yet. Buyers you give access to will show up here.
           </p>
         ) : (
-          <ul className="divide-y divide-sand overflow-hidden rounded-[1.75rem] border border-sand bg-paper">
+          <ul className="divide-y divide-sand overflow-hidden rounded-2xl border border-sand bg-paper">
             {data.orders.map((order) => (
               <OrderRow key={order.id} order={order} />
             ))}
@@ -130,11 +132,13 @@ function OrderRow({ order }: { order: Order }) {
         </div>
       </div>
       <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
-        <span className="rounded-full bg-sand/70 px-2.5 py-1 font-medium text-ink/80">
+        {order.heldAt && <Chip tone="waiting">On hold</Chip>}
+        {order.status === "paid" && !order.heldAt && <Chip tone="good">{order.amount === 0 && !order.imported ? "Given" : "Paid"}</Chip>}
+        <span className="rounded-lg bg-sand/70 px-2 py-1 font-medium text-ink/80">
           {order.imported ? "Imported" : order.source === "manual" ? "Added by you" : "Checkout"}
         </span>
-        {order.status === "revoked" && <span className="rounded-full bg-clay/10 px-2.5 py-1 font-medium text-clay">Access removed</span>}
-        {order.status === "refunded" && <span className="rounded-full bg-clay/10 px-2.5 py-1 font-medium text-clay">Refunded</span>}
+        {order.status === "revoked" && <Chip tone="bad">Access removed</Chip>}
+        {order.status === "refunded" && <Chip tone="idle">Refunded</Chip>}
         <span className="text-dust">
           {order.downloadCount === 0 ? "Not downloaded yet" : `Downloaded ${order.downloadCount} ${order.downloadCount === 1 ? "time" : "times"}`}
         </span>

@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { LogoMark } from "@/components/marketing/logo";
 import { brand } from "@/lib/brand";
 import { ActiveAdminNav, AdminNav } from "./admin-nav";
 
@@ -11,13 +12,12 @@ export const metadata: Metadata = {
 
 export default function AdminLayout({ children }: LayoutProps<"/admin">) {
   return (
-    <div className="themed min-h-full flex-1 bg-cream text-ink">
+    <div className="console min-h-full flex-1 bg-cream text-ink">
       <header className="border-b border-sand bg-paper/80">
         <div className="mx-auto flex max-w-6xl flex-col gap-3 px-4 pt-5 sm:px-6 lg:px-10">
           <div className="flex items-center justify-between gap-4">
-            <Link href="/admin" className="font-display text-2xl font-semibold leading-none tracking-tight text-forest">
-              {brand.name}
-              <span className="text-accent">.</span> <span className="text-base font-medium text-dust">Admin</span>
+            <Link href="/admin" className="inline-flex items-center gap-2 text-xl font-bold leading-none tracking-tight">
+            <LogoMark id="mv-admin" className="h-6 w-auto" /> {brand.name} <span className="text-base font-medium text-dust">Admin</span>
             </Link>
             <Link href="/dashboard" className="text-sm font-semibold text-accent hover:text-accent-dark">
               Back to dashboard

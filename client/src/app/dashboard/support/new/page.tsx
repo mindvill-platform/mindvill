@@ -1,3 +1,4 @@
+import { PageWorking } from "@/components/ui/working";
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -15,8 +16,8 @@ export default function NewTicketPage({ searchParams }: PageProps<"/dashboard/su
         ← Support
       </Link>
       <h1 className="font-display text-[2.4rem] font-medium leading-none tracking-tight">New ticket</h1>
-      <section className="rounded-[1.75rem] border border-sand bg-paper p-5 sm:p-7">
-        <Suspense fallback={<div className="h-80 animate-pulse rounded-2xl bg-sand/60" />}>
+      <section className="rounded-2xl border border-sand bg-paper p-5 sm:p-7">
+        <Suspense fallback={<PageWorking className="h-80" />}>
           <Form searchParams={searchParams} />
         </Suspense>
       </section>

@@ -36,7 +36,7 @@ export function FeePayerForm({ terms }: { terms: FeeTerms }) {
         {options.map((o) => {
           const b = feeBreakdown(EXAMPLE, terms.config, o.value, false, terms.processing);
           return (
-            <label key={o.value} className="flex cursor-pointer items-start gap-3 rounded-2xl border border-sand bg-white p-4 has-[:checked]:border-forest has-[:checked]:bg-forest/5">
+            <label key={o.value} className="flex cursor-pointer items-start gap-3 rounded-2xl border border-sand bg-white p-4 has-[:checked]:border-forest has-[:checked]:bg-ink/5">
               <input type="radio" name="feePayer" value={o.value} defaultChecked={terms.feePayer === o.value} className="mt-1 h-4 w-4 accent-forest" />
               <span className="text-sm">
                 <span className="block font-semibold">{o.title}</span>

@@ -17,7 +17,9 @@ const SUPPORT: Item = { href: "/dashboard/support", label: "Support", icon: Chat
 const ACADEMY: Item = { href: "/dashboard/academy", label: "Academy", icon: BookIcon };
 const MORE: Item = { href: "/dashboard/more", label: "More", icon: DotsIcon };
 
-const SIDEBAR = [HOME, PRODUCTS, BUILDER, SALES, PAYOUTS, STORE, SUPPORT];
+// Two groups, with a line between: selling, then the store and help
+const SELLING = [HOME, PRODUCTS, BUILDER, SALES, PAYOUTS];
+const RUNNING = [STORE, SUPPORT];
 const TABS = [HOME, PRODUCTS, SALES, PAYOUTS, MORE];
 
 function isActive(item: Item, path: string | null) {
@@ -27,10 +29,9 @@ function isActive(item: Item, path: string | null) {
   return path === item.href || path.startsWith(item.href + "/");
 }
 
-/** Sidebar links. Without `active` it renders the same list with nothing highlighted (used as the prerender fallback). */
-export function SidebarNav({ path = null, items = SIDEBAR }: { path?: string | null; items?: Item[] }) {
+function Links({ path, items }: { path: string | null; items: Item[] }) {
   return (
-    <ul className="space-y-1">
+    <ul className="space-y-0.5">
       {items.map((item) => {
         const active = isActive(item, path);
         const Icon = item.icon;
@@ -39,11 +40,11 @@ export function SidebarNav({ path = null, items = SIDEBAR }: { path?: string | n
             <Link
               href={item.href}
               aria-current={active ? "page" : undefined}
-              className={`group flex h-11 items-center gap-3 rounded-2xl px-3.5 text-[0.95rem] font-medium transition-colors ${
-                active ? "bg-forest text-cream" : "text-ink/75 hover:bg-sand/60 hover:text-ink"
+              className={`group flex h-10 items-center gap-3 rounded-xl border px-3 text-[0.92rem] font-medium ${
+                active ? "border-sand bg-paper text-ink shadow-[0_1px_2px_rgba(0,0,0,.05)]" : "border-transparent text-dust hover:bg-sand/50 hover:text-ink"
               }`}
             >
-              <Icon className={active ? "text-accent" : "text-dust group-hover:text-ink"} />
+              <Icon className={active ? "text-accent" : "transition-transform duration-200 group-hover:scale-110"} />
               {item.label}
             </Link>
           </li>
@@ -53,13 +54,24 @@ export function SidebarNav({ path = null, items = SIDEBAR }: { path?: string | n
   );
 }
 
+/** Sidebar links. Without `path` it's the same list with nothing highlighted (used as the prerender fallback). */
+export function SidebarNav({ path = null }: { path?: string | null }) {
+  return (
+    <>
+      <Links path={path} items={SELLING} />
+      <hr className="my-3 border-sand" />
+      <Links path={path} items={RUNNING} />
+    </>
+  );
+}
+
 export function ActiveSidebarNav() {
   return <SidebarNav path={usePathname()} />;
 }
 
 /** Below the other links, once the Academy has lessons and Pro is on sale (or they have it) */
 export function AcademyNav() {
-  return <SidebarNav path={usePathname()} items={[ACADEMY]} />;
+  return <Links path={usePathname()} items={[ACADEMY]} />;
 }
 
 export function TabBar({ path = null }: { path?: string | null }) {
@@ -74,10 +86,10 @@ export function TabBar({ path = null }: { path?: string | null }) {
               href={item.href}
               aria-current={active ? "page" : undefined}
               className={`flex flex-col items-center gap-1 pb-2 pt-2.5 text-[0.7rem] font-semibold tracking-wide ${
-                active ? "text-forest" : "text-dust"
+                active ? "text-ink" : "text-dust"
               }`}
             >
-              <span className={`flex h-8 w-14 items-center justify-center rounded-full transition-colors ${active ? "bg-forest text-accent-light" : ""}`}>
+              <span className={`flex h-8 w-14 items-center justify-center rounded-full transition-colors ${active ? "bg-accent/12 text-accent" : ""}`}>
                 <Icon width={21} height={21} />
               </span>
               {item.label}

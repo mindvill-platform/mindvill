@@ -19,7 +19,7 @@ export default function LegalIndex() {
           const doc = LEGAL_DOCS[key];
           return (
             <li key={key}>
-              <Link href={legalPath(key)} className="block h-full rounded-[1.5rem] border border-sand bg-paper p-5 transition-colors hover:border-forest/40 sm:p-6">
+              <Link href={legalPath(key)} className="block h-full rounded-2xl border border-sand bg-paper p-5 transition-colors hover:border-forest/40 sm:p-6">
                 <p className="font-display text-2xl font-medium">{doc.title}</p>
                 <p className="mt-2 text-sm leading-relaxed text-dust">{plain(doc.summary)}</p>
                 <p className="mt-3 text-xs font-semibold uppercase tracking-[0.15em] text-dust">Updated {versionDate(key)}</p>

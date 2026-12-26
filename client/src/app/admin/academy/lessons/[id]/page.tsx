@@ -27,7 +27,7 @@ async function Editor({ params, searchParams }: PageProps<"/admin/academy/lesson
   const { lesson } = await adminFetch<{ lesson: AdminLesson }>(`/academy/lessons/${encodeURIComponent(id)}`);
   return (
     <div className="space-y-8">
-      {saved === "1" && <p role="status" className="rounded-xl bg-forest/10 p-3 text-sm text-forest">Lesson added. <Link href={`/admin/academy/lessons/new?course=${lesson.courseId}`} className="font-semibold underline">Add another</Link></p>}
+      {saved === "1" && <p role="status" className="rounded-xl bg-leaf/10 p-3 text-sm text-leaf">Lesson added. <Link href={`/admin/academy/lessons/new?course=${lesson.courseId}`} className="font-semibold underline">Add another</Link></p>}
       <LessonForm courseId={lesson.courseId} lesson={lesson} />
       <DeleteButton kind="lessons" id={lesson.id} warning="Delete this lesson for good? Unpublishing hides it instead." />
     </div>

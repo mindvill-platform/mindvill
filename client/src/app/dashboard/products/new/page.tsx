@@ -1,3 +1,4 @@
+import { PageWorking } from "@/components/ui/working";
 import { Suspense } from "react";
 import Link from "next/link";
 import type { Metadata } from "next";
@@ -12,7 +13,7 @@ export const metadata: Metadata = { title: "New product" };
 
 export default function NewProductPage({ searchParams }: PageProps<"/dashboard/products/new">) {
   return (
-    <Suspense fallback={<div className="mx-auto h-96 max-w-3xl animate-pulse rounded-2xl bg-sand/40" />}>
+    <Suspense fallback={<PageWorking className="h-96" />}>
       <NewProduct searchParams={searchParams} />
     </Suspense>
   );
@@ -33,7 +34,7 @@ async function NewProduct({ searchParams }: Pick<PageProps<"/dashboard/products/
         <p className="mt-1 text-sm text-neutral-500">Pick a product type. You can’t change it later, so choose the one that fits best.</p>
         <Link
           href="/dashboard/builder"
-          className="mt-6 flex items-center gap-4 rounded-2xl bg-forest p-5 text-cream hover:bg-forest-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          className="mt-6 flex items-center gap-4 rounded-2xl border border-cream/10 bg-forest p-5 text-cream hover:bg-forest-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
         >
           <SparkIcon className="shrink-0 text-accent-light" width={26} height={26} />
           <span className="min-w-0 flex-1">
@@ -55,7 +56,7 @@ async function NewProduct({ searchParams }: Pick<PageProps<"/dashboard/products/
       <p className="mt-3 text-[0.7rem] font-semibold uppercase tracking-[0.2em] text-accent">{chosen.name}</p>
       <h1 className="mt-1 font-display text-[2rem] font-medium leading-tight text-ink">New product</h1>
       <p className="mt-1 text-sm text-neutral-500">Start with the basics. You’ll upload files and a cover on the next step.</p>
-      <div className="mt-6 rounded-[1.75rem] border border-sand bg-paper p-5 sm:p-6">
+      <div className="mt-6 rounded-2xl border border-sand bg-paper p-5 sm:p-6">
         <ProductForm action={createProductAction} submitLabel="Continue" pendingLabel="Creating…" fees={await getFeeTerms()} />
       </div>
     </div>

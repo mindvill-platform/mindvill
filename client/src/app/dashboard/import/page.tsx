@@ -1,3 +1,4 @@
+import { PageWorking } from "@/components/ui/working";
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -26,13 +27,13 @@ export default function ImportPage({ searchParams }: PageProps<"/dashboard/impor
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="font-display text-[2.4rem] font-medium leading-none tracking-tight sm:text-5xl">Import</h1>
+        <h1 className="font-display text-[1.9rem] font-medium leading-tight tracking-tight sm:text-[2.2rem]">Import</h1>
         <p className="mt-2 max-w-2xl text-dust">
           Moving from Selar, Gumroad, Paystack or a spreadsheet? Bring your products and customers with a CSV file. Customers keep
           access to what they bought, without paying again.
         </p>
       </div>
-      <Suspense fallback={<div className="h-96 animate-pulse rounded-[1.75rem] bg-sand/60" />}>
+      <Suspense fallback={<PageWorking className="h-96" />}>
         <Importer searchParams={searchParams} />
       </Suspense>
     </div>
@@ -44,7 +45,7 @@ async function Importer({ searchParams }: Pick<PageProps<"/dashboard/import">, "
   const store = await getMyStore();
   if (!store) {
     return (
-      <p className="rounded-[1.5rem] border border-dashed border-sand p-8 text-center text-dust">
+      <p className="rounded-2xl border border-dashed border-sand p-8 text-center text-dust">
         <Link href="/dashboard/store" className="font-semibold text-accent">Create your store</Link> first, then import into it.
       </p>
     );
@@ -67,7 +68,7 @@ async function Importer({ searchParams }: Pick<PageProps<"/dashboard/import">, "
       {imports.length > 0 && (
         <section>
           <h2 className="font-display mb-3 text-2xl font-medium">Past imports</h2>
-          <ul className="divide-y divide-sand overflow-hidden rounded-[1.5rem] border border-sand bg-paper text-sm">
+          <ul className="divide-y divide-sand overflow-hidden rounded-2xl border border-sand bg-paper text-sm">
             {imports.map((i) => (
               <li key={i.id} className="flex flex-wrap items-center justify-between gap-2 p-4">
                 <span className="min-w-0">

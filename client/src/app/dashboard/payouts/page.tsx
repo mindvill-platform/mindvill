@@ -1,3 +1,4 @@
+import { PageWorking } from "@/components/ui/working";
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -11,16 +12,17 @@ import { formatAmount } from "@/lib/money";
 import { getPayoutAccount } from "@/lib/data";
 import { BankForm } from "./bank-form";
 import { StatementForm } from "./statement-form";
+import { Chip, type ChipTone } from "@/components/ui/chip";
 
 export const metadata: Metadata = { title: "Earnings" };
 
-const STATUS: Record<SettlementState, { label: string; className: string }> = {
-  awaiting_settlement: { label: "Awaiting settlement", className: "bg-accent/10 text-accent" },
-  settled: { label: "Settled to bank", className: "bg-forest/10 text-forest" },
-  refunded: { label: "Refunded", className: "bg-sand text-ink" },
-  on_hold: { label: "On hold", className: "bg-clay/10 text-clay" },
-  failed: { label: "Failed", className: "bg-clay/10 text-clay" },
-  disputed: { label: "Disputed", className: "bg-clay/10 text-clay" },
+const STATUS: Record<SettlementState, { label: string; tone: ChipTone }> = {
+  awaiting_settlement: { label: "Awaiting settlement", tone: "active" },
+  settled: { label: "Settled to bank", tone: "good" },
+  refunded: { label: "Refunded", tone: "idle" },
+  on_hold: { label: "On hold", tone: "waiting" },
+  failed: { label: "Failed", tone: "bad" },
+  disputed: { label: "Disputed", tone: "review" },
 };
 
 const day = new Intl.DateTimeFormat("en-GB", { timeZone: "Africa/Lagos", day: "numeric", month: "short" });
@@ -30,10 +32,10 @@ export default function EarningsPage({ searchParams }: PageProps<"/dashboard/pay
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
-        <h1 className="font-display text-[2.4rem] font-medium leading-none tracking-tight sm:text-5xl">Earnings</h1>
+        <h1 className="font-display text-[1.9rem] font-medium leading-tight tracking-tight sm:text-[2.2rem]">Earnings</h1>
         <HideAmountsToggle />
       </div>
-      <Suspense fallback={<div className="h-96 animate-pulse rounded-[1.75rem] bg-sand/60" />}>
+      <Suspense fallback={<PageWorking className="h-96" />}>
         <Earnings searchParams={searchParams} />
       </Suspense>
     </div>
@@ -48,7 +50,7 @@ async function Earnings({ searchParams }: Pick<PageProps<"/dashboard/payouts">, 
   } catch (error) {
     if (error instanceof ApiError && error.code === "no_store") {
       return (
-        <p className="rounded-[1.5rem] border border-dashed border-sand p-8 text-center text-dust">
+        <p className="rounded-2xl border border-dashed border-sand p-8 text-center text-dust">
           <Link href="/dashboard/store/new" className="font-semibold text-accent">Create your store</Link> to start earning.
         </p>
       );
@@ -65,7 +67,7 @@ async function Earnings({ searchParams }: Pick<PageProps<"/dashboard/payouts">, 
 
   return (
     <>
-      <section className="relative overflow-hidden rounded-[1.75rem] bg-forest p-6 text-cream sm:p-9">
+      <section className="relative overflow-hidden rounded-2xl border border-cream/10 bg-forest p-6 text-cream sm:p-9">
         <p className="text-[0.7rem] font-semibold uppercase tracking-[0.2em] text-accent-light">Awaiting settlement</p>
         <p className="font-display mt-3 text-5xl font-medium leading-none sm:text-6xl">
           <Amount kobo={totals.awaitingSettlement} zero="₦0.00" />
@@ -100,7 +102,7 @@ async function Earnings({ searchParams }: Pick<PageProps<"/dashboard/payouts">, 
         </p>
       )}
 
-      <section id="bank" className="scroll-mt-6 rounded-[1.75rem] border border-sand bg-paper p-5 sm:p-6">
+      <section id="bank" className="scroll-mt-6 rounded-2xl border border-sand bg-paper p-5 sm:p-6">
         <h2 className="font-display text-2xl font-medium">Your bank account</h2>
         {!payout ? (
           <p className="mt-2 text-sm text-dust">We couldn&apos;t load your bank account. Refresh the page to try again.</p>
@@ -112,7 +114,7 @@ async function Earnings({ searchParams }: Pick<PageProps<"/dashboard/payouts">, 
       </section>
 
       <section className="grid gap-4 lg:grid-cols-2">
-        <div className="rounded-[1.75rem] border border-sand bg-paper p-5 sm:p-6">
+        <div className="rounded-2xl border border-sand bg-paper p-5 sm:p-6">
           <h2 className="font-display text-2xl font-medium">Your fees</h2>
           <ul className="mt-3 space-y-2 text-sm">
             <li>
@@ -125,7 +127,7 @@ async function Earnings({ searchParams }: Pick<PageProps<"/dashboard/payouts">, 
               provider takes it from your share. Each sale shows the exact amount.
             </li>
             {terms.waiver?.active && (
-              <li className="rounded-xl bg-forest/5 p-3 text-forest">
+              <li className="rounded-xl bg-ink/5 p-3 text-forest">
                 Launch promotion: no platform fee
                 {terms.waiver.until ? ` until ${day.format(new Date(terms.waiver.until))}` : ""}
                 {terms.waiver.limit !== null ? ` on your first ${formatAmount(terms.waiver.limit)} of sales (${formatAmount(terms.waiver.used)} so far)` : ""}.
@@ -133,7 +135,7 @@ async function Earnings({ searchParams }: Pick<PageProps<"/dashboard/payouts">, 
             )}
           </ul>
         </div>
-        <div className="rounded-[1.75rem] border border-sand bg-paper p-5 sm:p-6">
+        <div className="rounded-2xl border border-sand bg-paper p-5 sm:p-6">
           <h2 className="font-display text-2xl font-medium">Statement</h2>
           <p className="mt-1 text-sm text-dust">Every sale, settlement and refund in a date range, as a spreadsheet (CSV).</p>
           <StatementForm error={typeof error === "string" ? error : undefined} />
@@ -143,7 +145,7 @@ async function Earnings({ searchParams }: Pick<PageProps<"/dashboard/payouts">, 
       <section>
         <h2 className="font-display mb-3 text-2xl font-medium">Sales through checkout</h2>
         {sales.length === 0 ? (
-          <div className="rounded-[1.5rem] border border-dashed border-sand p-6 text-sm text-dust sm:p-8">
+          <div className="rounded-2xl border border-dashed border-sand p-6 text-sm text-dust sm:p-8">
             <p className="font-semibold text-ink">No checkout sales yet.</p>
             <p className="mt-1">
               When customers pay through {brand.name}, each sale shows here with the fee, what you get and when it reaches your bank.
@@ -161,7 +163,7 @@ async function Earnings({ searchParams }: Pick<PageProps<"/dashboard/payouts">, 
 
 function StatusPill({ sale }: { sale: EarningSale }) {
   const s = STATUS[sale.status];
-  return <span className={`inline-flex whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-semibold ${s.className}`}>{s.label}</span>;
+  return <Chip tone={s.tone}>{s.label}</Chip>;
 }
 
 function When({ sale }: { sale: EarningSale }) {
@@ -197,7 +199,7 @@ function SalesList({ sales }: { sales: EarningSale[] }) {
         ))}
       </ul>
       {/* Laptop: table */}
-      <div className="hidden overflow-hidden rounded-[1.5rem] border border-sand bg-paper md:block">
+      <div className="hidden overflow-hidden rounded-2xl border border-sand bg-paper md:block">
         <table className="w-full text-left text-sm">
           <thead className="bg-cream text-xs uppercase tracking-wider text-dust">
             <tr>

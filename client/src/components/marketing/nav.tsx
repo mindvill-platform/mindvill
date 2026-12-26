@@ -42,7 +42,7 @@ export function MarketingNav() {
         </nav>
         <div className="flex items-center gap-2 sm:gap-4">
           <Link href="/login" className="hidden text-[0.94rem] font-medium text-white/90 hover:text-white sm:block">Log in</Link>
-          <Link href="/signup" className="inline-flex h-10 items-center whitespace-nowrap rounded-full bg-white px-4 text-sm max-[359px]:hidden sm:px-5 font-semibold text-night transition-transform hover:-translate-y-0.5">Start selling</Link>
+          <Link href="/signup" className="inline-flex h-10 items-center whitespace-nowrap rounded-full bg-snow px-4 text-sm max-[359px]:hidden sm:px-5 font-semibold text-coal transition-transform hover:-translate-y-0.5">Start selling</Link>
           <button
             type="button"
             onClick={() => setOpen(!open)}
@@ -52,8 +52,8 @@ export function MarketingNav() {
             className="grid h-10 w-10 place-items-center rounded-full border border-white/20 lg:hidden"
           >
             <span aria-hidden="true" className="relative block h-3 w-4.5">
-              <span className={`absolute inset-x-0 top-0 h-0.5 rounded bg-white transition-transform ${open ? "translate-y-[5px] rotate-45" : ""}`} />
-              <span className={`absolute inset-x-0 bottom-0 h-0.5 rounded bg-white transition-transform ${open ? "-translate-y-[5px] -rotate-45" : ""}`} />
+              <span className={`absolute inset-x-0 top-0 h-0.5 rounded bg-snow transition-transform ${open ? "translate-y-[5px] rotate-45" : ""}`} />
+              <span className={`absolute inset-x-0 bottom-0 h-0.5 rounded bg-snow transition-transform ${open ? "-translate-y-[5px] -rotate-45" : ""}`} />
             </span>
           </button>
         </div>
