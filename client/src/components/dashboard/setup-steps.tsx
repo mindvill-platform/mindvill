@@ -22,14 +22,14 @@ export function buildSteps(store: Store | null, products: ProductSummary[], payo
       action: { href: "/dashboard/store/new", label: "Create store" },
     },
     {
-      title: "Add your first product",
-      detail: products.length ? `${products.length} added so far.` : "An ebook, template, course or preset. Upload it once, sell it on repeat.",
+      title: "Add something to sell",
+      detail: products.length ? `${products.length} added so far.` : "A digital product people can download, or a service you offer.",
       state: products.length ? "done" : "todo",
       action: { href: "/dashboard/products/new", label: "Add product" },
     },
     {
       title: "Publish it",
-      detail: hasLive ? "At least one product is live." : "Add a file, set a price, then publish.",
+      detail: hasLive ? "At least one product is live." : "Check the details and the price, then publish.",
       state: hasLive ? "done" : "todo",
       ...(firstDraft ? { action: { href: `/dashboard/products/${firstDraft.id}`, label: "Finish it" } } : {}),
     },

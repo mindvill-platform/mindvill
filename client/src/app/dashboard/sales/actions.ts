@@ -2,7 +2,7 @@
 
 import { refresh } from "next/cache";
 import { z } from "zod";
-import { apiFetch, ApiError, type Order } from "@/lib/api";
+import { apiFetch, ApiError, type Order, type ProductKind } from "@/lib/api";
 import { getCurrentUser } from "@/lib/auth";
 import { nairaToKobo } from "@/lib/money";
 
@@ -11,7 +11,7 @@ export type GiveAccessState = {
   fieldErrors?: Record<string, string[] | undefined>;
   values?: { productId: string; buyerEmail: string; buyerName: string; amount: string; note: string; sendEmail: boolean };
   /** Set after a success, so the seller can share the link right away */
-  given?: { orderId: string; productTitle: string; buyerEmail: string; buyerName: string | null; downloadUrl: string; emailSent: boolean };
+  given?: { orderId: string; productTitle: string; productKind: ProductKind; buyerEmail: string; buyerName: string | null; downloadUrl: string; emailSent: boolean };
 };
 export type OrderActionResult = { ok: true; message?: string } | { ok: false; error: string };
 
@@ -49,6 +49,7 @@ export async function giveAccessAction(_prev: GiveAccessState, formData: FormDat
       given: {
         orderId: order.id,
         productTitle: order.productTitle,
+        productKind: order.productKind,
         buyerEmail: order.buyerEmail,
         buyerName: order.buyerName,
         downloadUrl: order.downloadUrl!,

@@ -31,15 +31,15 @@ async function NewProduct({ searchParams }: Pick<PageProps<"/dashboard/products/
           ← Products
         </Link>
         <h1 className="mt-3 font-display text-[2rem] font-medium leading-tight text-ink">What are you selling?</h1>
-        <p className="mt-1 text-sm text-neutral-500">Pick a product type. You can’t change it later, so choose the one that fits best.</p>
+        <p className="mt-1 text-sm text-neutral-500">Choose what fits best. You can’t change it later.</p>
         <Link
           href="/dashboard/builder"
           className="mt-6 flex items-center gap-4 rounded-2xl border border-cream/10 bg-forest p-5 text-cream hover:bg-forest-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
         >
           <SparkIcon className="shrink-0 text-accent-light" width={26} height={26} />
           <span className="min-w-0 flex-1">
-            <span className="block font-semibold">Nothing to sell yet? Let AI build it</span>
-            <span className="mt-0.5 block text-sm text-cream/75">Describe an idea, or ask for one, and it writes the product. Part of Pro.</span>
+            <span className="block font-semibold">Need an idea? Build a digital product with AI</span>
+            <span className="mt-0.5 block text-sm text-cream/75">Talk it through and get a first draft in your store. Part of Pro.</span>
           </span>
           <ArrowIcon className="shrink-0" />
         </Link>
@@ -48,16 +48,18 @@ async function NewProduct({ searchParams }: Pick<PageProps<"/dashboard/products/
     );
   }
 
+  const service = chosen.id === "service";
   return (
     <div className="mx-auto max-w-lg">
       <Link href="/dashboard/products/new" className="text-sm text-neutral-500 hover:text-neutral-800">
-        ← Product types
+        ← Choose something else
       </Link>
-      <p className="mt-3 text-[0.7rem] font-semibold uppercase tracking-[0.2em] text-accent">{chosen.name}</p>
-      <h1 className="mt-1 font-display text-[2rem] font-medium leading-tight text-ink">New product</h1>
-      <p className="mt-1 text-sm text-neutral-500">Start with the basics. You’ll upload files and a cover on the next step.</p>
+      <h1 className="mt-3 font-display text-[2rem] font-medium leading-tight text-ink">{service ? "New service" : "New digital product"}</h1>
+      <p className="mt-1 text-sm text-neutral-500">
+        {service ? "Describe the work, set your price and say what happens after someone pays. You can add a cover next." : "Start with the basics. You’ll upload your files and a cover next."}
+      </p>
       <div className="mt-6 rounded-2xl border border-sand bg-paper p-5 sm:p-6">
-        <ProductForm action={createProductAction} submitLabel="Continue" pendingLabel="Creating…" fees={await getFeeTerms()} />
+        <ProductForm kind={service ? "service" : "digital"} isNew action={createProductAction} submitLabel="Continue" pendingLabel="Creating…" fees={await getFeeTerms()} />
       </div>
     </div>
   );

@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useId, useState } from "react";
-import { LogoMark } from "@/components/marketing/logo";
+import { useEffect, useState } from "react";
+import { LogoDrawing } from "@/components/marketing/logo";
 
 const WORDS = ["Mindvilling", "Stirring the pot", "Threading the beads", "Sharpening pencils", "Tying the gele", "Mindvilling some more", "Adding the pepper", "Counting the stitches", "Pressing the Ankara"];
 
@@ -10,7 +10,6 @@ const WORDS = ["Mindvilling", "Stirring the pot", "Threading the beads", "Sharpe
  * exactly what's going on. Screen readers hear one steady phrase, `say`, instead of the changing words.
  */
 export function Working({ label, say = "Working", large = false, className = "" }: { label?: string | null; say?: string; large?: boolean; className?: string }) {
-  const id = useId();
   const [at, setAt] = useState(0);
   useEffect(() => {
     if (label || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
@@ -19,7 +18,7 @@ export function Working({ label, say = "Working", large = false, className = "" 
   }, [label]);
   return (
     <span role="status" className={`inline-flex items-center ${large ? "flex-col gap-4 text-lg" : "gap-2.5 text-sm"} font-medium ${className}`}>
-      <LogoMark id={`mark${id}`} className={`drawing shrink-0 ${large ? "h-12" : "h-4.5"} w-auto`} />
+      <LogoDrawing className={`shrink-0 ${large ? "h-12" : "h-4.5"} w-auto`} />
       {label ? <span className="shimmer min-w-0 break-words">{label}…</span> : (
         <>
           <span className="sr-only">{say}…</span>

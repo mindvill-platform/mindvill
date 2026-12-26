@@ -36,15 +36,15 @@
   --border-color-forest: var(--mv-forest-line);
   --accent-color-forest: var(--mv-forest-line);
 
-  /* Storefront palette: light sky blue, deepening to navy. Pale names are surfaces and stay pale as
+  /* Public pages: white and pale grey-blue, with navy words. Pale names are surfaces and stay pale as
      text (on navy buttons); navy names are text and turn pale in dark mode. */
-  --color-frost: #f5f9fe;
+  --color-frost: #f6f7fb;
   --color-mist: var(--mv-mist);
   --color-ice: var(--mv-ice);
-  --color-tide: #8fb3dc;
-  --color-harbour: #2c5f93;
-  --color-navy: #0c2444;
-  --color-navy-soft: #1a3a63;
+  --color-tide: #a9b6d8;
+  --color-harbour: #2447d9;
+  --color-navy: #0b1230;
+  --color-navy-soft: #1a2452;
   --color-slate-ink: var(--mv-slate);
   --background-color-frost: var(--mv-frost);
   --background-color-navy: var(--mv-navy-shade);
@@ -53,15 +53,15 @@
   --border-color-navy: var(--mv-harbour-text);
   --border-color-tide: var(--mv-tide-line);
 
-  /* Brand artwork palette: deep navy, lit from teal to coral. Home page, sign-in pages, logo */
-  --color-night: #0b162b;
-  --color-night-soft: #14294d;
-  --color-teal: #4fc3d9;
-  --color-coral: #f57f62;
+  /* Logo palette: deep navy and Mindvill blue. Brass is the only warm colour: use it for one small thing at a time */
+  --color-night: #0b1230;
+  --color-night-soft: #1a2452;
+  --color-brass: var(--mv-brass);
+  --color-steel: #7f8db0;
   --text-color-night: var(--mv-night-text);
   /* The same in both modes: a white button on navy, dark lettering on a pastel cover */
   --color-snow: #fff;
-  --color-coal: #0b162b;
+  --color-coal: #0b1230;
 
   /* Status chips */
   --color-chip-amber: var(--mv-chip-amber);
@@ -72,9 +72,10 @@
   --color-chip-red: var(--mv-chip-red);
   --color-chip-grey: var(--mv-chip-grey);
 
-  --font-headline: var(--font-bricolage), ui-sans-serif, system-ui, sans-serif;
+  /* Headlines in Newsreader, to sit beside the logo; everything else in Libre Franklin. Both have a ₦. */
+  --font-headline: var(--font-serif-face), ui-serif, Georgia, serif;
   --font-sans: var(--font-ui), ui-sans-serif, system-ui, sans-serif;
-  --font-display: var(--font-fraunces), ui-serif, Georgia, serif;
+  --font-display: var(--font-serif-face), ui-serif, Georgia, serif;
 
   --animate-rise: rise 0.55s cubic-bezier(0.2, 0.7, 0.2, 1) both;
 }
@@ -87,9 +88,9 @@
   --mv-ink: #14171d;
   --mv-shade: #14171d;
   --mv-dust: #5d6470;
-  --mv-forest: #0b162b;
-  --mv-forest-soft: #1a2b4c;
-  --mv-forest-text: #0b162b;
+  --mv-forest: #0b1230;
+  --mv-forest-soft: #1a2452;
+  --mv-forest-text: #0b1230;
   --mv-forest-line: #315cff;
   --mv-leaf: #137a3d;
   --mv-clay-text: #b4402a;
@@ -97,15 +98,16 @@
   --mv-accent-text-strong: #2447d9;
   --mv-series: #315cff;
 
-  --mv-frost: #f5f9fe;
-  --mv-mist: #e7f0fa;
-  --mv-ice: #cddff3;
-  --mv-slate: #4c6380;
-  --mv-navy-shade: #0c2444;
-  --mv-navy-text: #0c2444;
-  --mv-harbour-text: #2c5f93;
-  --mv-tide-line: #8fb3dc;
-  --mv-night-text: #0b162b;
+  --mv-frost: #f6f7fb;
+  --mv-mist: #edf0f7;
+  --mv-ice: #dde2ee;
+  --mv-slate: #4b5675;
+  --mv-navy-shade: #0b1230;
+  --mv-navy-text: #0b1230;
+  --mv-harbour-text: #2447d9;
+  --mv-tide-line: #a9b6d8;
+  --mv-night-text: #0b1230;
+  --mv-brass: #b7832a;
 
   --mv-chip-amber: #a35200;
   --mv-chip-blue: #1766c0;
@@ -142,11 +144,12 @@ html[data-theme="dark"] {
   --mv-mist: #1c2027;
   --mv-ice: #2b303a;
   --mv-slate: #a3abb9;
-  --mv-navy-shade: #24508f;
+  --mv-navy-shade: #2c4bc4;
   --mv-navy-text: #edf1f7;
-  --mv-harbour-text: #92b9ea;
+  --mv-harbour-text: #97aaff;
   --mv-tide-line: #47566b;
   --mv-night-text: #f0f3f9;
+  --mv-brass: #c4913a;
 
   --mv-chip-amber: #f79a4b;
   --mv-chip-blue: #4aa8ff;
@@ -184,7 +187,7 @@ html[data-theme="dark"] {
 html[data-theme="dark"] .bg-forest {
   --mv-page: #f5f6f8;
   --mv-white: #fff;
-  --mv-forest-text: #0b162b;
+  --mv-forest-text: #0b1230;
 }
 /* A preview of a product in its own printed colours: light in dark mode too */
 .printed {
@@ -205,7 +208,7 @@ html[data-theme="dark"] .bg-forest {
 .console :not(.printed *).font-display {
   font-family: var(--font-ui), ui-sans-serif, system-ui, sans-serif;
   font-weight: 600;
-  letter-spacing: -0.025em;
+  letter-spacing: -0.02em;
 }
 .console :is(a, button, summary, select):active:not(:disabled) {
   scale: 0.985;
@@ -233,9 +236,6 @@ html[data-theme="dark"] .bg-forest {
 }
 .drawing path:nth-of-type(2) {
   animation-delay: 0.16s;
-}
-.drawing path:nth-of-type(3) {
-  animation-delay: 0.32s;
 }
 @keyframes shimmer {
   to {
@@ -278,39 +278,6 @@ html[data-theme="dark"] .bg-forest {
 }
 
 /* ---------- Home page ---------- */
-/* The teal → coral light from the brand artwork, readable on navy (lit) and on white (inked) */
-.text-lit {
-  background: linear-gradient(95deg, #5fd4e6 5%, #8fa6ff 48%, #ff9478 95%);
-  background-clip: text;
-  color: transparent;
-}
-.text-inked {
-  background: linear-gradient(95deg, #0f7f99 5%, #315cff 48%, #d5502f 95%);
-  background-clip: text;
-  color: transparent;
-}
-html[data-theme="dark"] .text-inked {
-  background-image: linear-gradient(95deg, #5fd4e6 5%, #8fa6ff 48%, #ff9478 95%);
-}
-/* A raised platform, like the ones on the book cover: a card with a lit lower edge */
-.slab {
-  position: relative;
-  border-radius: 1.5rem;
-  background: var(--mv-white);
-  border: 1px solid var(--mv-ice);
-}
-.slab::after {
-  content: "";
-  position: absolute;
-  inset: auto -1px -7px;
-  height: 2.25rem;
-  z-index: -1;
-  border-radius: 0 0 1.6rem 1.6rem;
-  background: linear-gradient(90deg, #4fc3d9, #315cff 50%, #f57f62);
-}
-.fade-edges {
-  mask-image: radial-gradient(closest-side, #000 72%, transparent 100%);
-}
 @keyframes float {
   50% {
     transform: translateY(-10px);
@@ -373,24 +340,23 @@ body {
   color: var(--mv-ink);
 }
 
-/* Fraunces at large sizes: lean on the soft, wonky optical axis for warmth */
+/* One weight for the serif: size does the work, not boldness */
+.font-headline,
 .font-display {
-  font-variation-settings: "SOFT" 100;
+  font-weight: 500;
+  letter-spacing: -0.022em;
 }
 
 .tabular {
   font-variant-numeric: tabular-nums;
 }
 
-/* Storefront backdrop: light blue, with a navy wash at the top that fades out */
+/* Storefront backdrop: pale grey-blue, fading to white */
 .storefront-bg {
-  background:
-    radial-gradient(120% 60% at 50% -10%, rgba(12, 36, 68, 0.55), rgba(12, 36, 68, 0) 70%),
-    linear-gradient(180deg, #9fc2e7 0%, #cddff3 220px, #e7f0fa 520px, #eef4fb 100%);
-  background-attachment: scroll;
+  background: linear-gradient(180deg, #e6eaf5 0%, #f6f7fb 26rem, #ffffff 60rem);
 }
 html[data-theme="dark"] .storefront-bg {
   background:
-    radial-gradient(110% 34rem at 50% -8rem, rgba(49, 92, 255, 0.24), rgba(49, 92, 255, 0) 75%),
+    radial-gradient(110% 34rem at 50% -8rem, rgba(49, 92, 255, 0.14), rgba(49, 92, 255, 0) 75%),
     var(--mv-page);
 }

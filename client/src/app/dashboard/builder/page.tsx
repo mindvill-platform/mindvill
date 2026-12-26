@@ -90,9 +90,9 @@ async function Builder() {
 async function ProPitch({ open }: { open: boolean }) {
   const pro = await getProPlan();
   const steps = [
-    ["Say it in your own words", "“A guide for starting a small chops business in Ibadan with ₦50,000.” Or: “I'm a nurse. What can I sell?”"],
-    ["Watch it get written", "A cover, chapters, worked examples in naira, checklists and pages to fill in. Ask for changes the way you'd text a friend."],
-    ["Put it in your store", "It arrives as a draft with its PDF, cover, description and price. You read it, add your own touch and publish."],
+    ["Say it in your own words", "“Invoice and contract templates for freelance designers in Lagos.” Or: “I'm a nurse. What can I sell?”"],
+    ["Watch it get written", "Templates, checklists, planners and guides, with examples in naira and pages to fill in. Ask for changes the way you'd text a friend."],
+    ["Put it in your store", "It arrives as a draft with its file, cover, description and price. You read it, add your own touch and publish."],
   ];
   return (
     <section className="mx-auto max-w-2xl rounded-2xl border border-cream/10 bg-forest p-6 text-cream sm:p-9">

@@ -17,7 +17,7 @@ import { FilesUploader } from "./files-uploader";
 import { DeleteProductButton, PublishPanel } from "./publish-panel";
 import { brand } from "@/lib/brand";
 
-export const metadata: Metadata = { title: "Edit product" };
+export const metadata: Metadata = { title: "Edit" };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -51,7 +51,17 @@ async function ProductEditor({ params, searchParams }: PageProps<"/dashboard/pro
   }
 
   const store = product.status === "published" ? await getMyStore().catch(() => null) : null;
+  const service = product.kind === "service";
   const liveUrl = store ? productUrl(store.slug, product.slug) : null;
+
+  const files = (
+    <Card
+      title={service ? "Files (optional)" : "Files"}
+      subtitle={service ? "Anything clients should have once they’ve paid, such as a form to fill in or a price guide." : "What buyers download after paying. Kept private until they buy."}
+    >
+      <FilesUploader productId={product.id} files={product.files} maxMb={product.limits.maxFileMb} />
+    </Card>
+  );
 
   return (
     <div className="mt-3 space-y-6">
@@ -67,7 +77,7 @@ async function ProductEditor({ params, searchParams }: PageProps<"/dashboard/pro
       {product.blockedAt && (
         <Alert>
           The {brand.name} team took this product down, so buyers can&apos;t see it and it can&apos;t be published: “{product.blockReason}”.
-          Buyers who already have it keep their downloads. Questions? Email{" "}
+          People who already bought it keep their access. Questions? Email{" "}
           <a href={`mailto:${brand.supportEmail}`} className="font-semibold underline">
             {brand.supportEmail}
           </a>
@@ -79,22 +89,24 @@ async function ProductEditor({ params, searchParams }: PageProps<"/dashboard/pro
           It&apos;s in your store as a draft, so buyers can&apos;t see it yet. Open the PDF and read it through, check the price, then publish.
         </Alert>
       )}
-      {isNew && product.files.length === 0 && <Alert tone="success">Product created. Now upload what buyers get, then publish.</Alert>}
+      {isNew && product.status === "draft" && (service || product.files.length === 0) && (
+        <Alert tone="success">{service ? "Your service is saved as a draft. Add a cover if you have one, then publish." : "Saved as a draft. Now upload what buyers get, then publish."}</Alert>
+      )}
 
       <div className="grid gap-6 lg:grid-cols-[1fr_17rem]">
         <div className="min-w-0 space-y-6">
-          <Card title="Files" subtitle="What buyers download after paying. Kept private until they buy.">
-            <FilesUploader productId={product.id} files={product.files} maxMb={product.limits.maxFileMb} />
-          </Card>
+          {!service && files}
           <Card title="Details">
             <ProductForm
+              kind={product.kind}
               action={updateProductAction.bind(null, product.id)}
-              initial={{ title: product.title, price: koboToInput(product.price), description: product.description ?? "" }}
+              initial={{ title: product.title, price: koboToInput(product.price), description: product.description ?? "", nextSteps: product.nextSteps ?? "" }}
               submitLabel="Save changes"
               pendingLabel="Saving…"
               fees={await getFeeTerms()}
             />
           </Card>
+          {service && files}
         </div>
         <div className="min-w-0 space-y-6">
           <Card title={product.status === "published" ? "Live" : "Publish"}>

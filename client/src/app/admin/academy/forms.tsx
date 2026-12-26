@@ -101,7 +101,7 @@ export function LessonForm({ courseId, lesson }: { courseId: string; lesson: Adm
       </div>
       <Label title="Quiz (optional)" hint="* marks the right answer, - a wrong one, = says why. Leave an empty line between questions." errors={e?.quiz}>
         <textarea name="quiz" rows={8} maxLength={10000} defaultValue={v?.quiz ?? lesson?.quiz ?? ""}
-          placeholder={"What sells best just before JAMB?\n* Past questions with answers\n- A fitness plan\n= Buyers want it right then."} className={`${control} font-mono text-sm`} />
+          placeholder={"What should a service page always say?\n* What’s included and how long it takes\n- Your life story\n= People pay faster when it’s clear."} className={`${control} font-mono text-sm`} />
       </Label>
       <Published on={v ? v.published === "1" : Boolean(lesson?.publishedAt)} noun="lesson" />
       <button type="submit" disabled={pending} className={primary}>{pending ? "Saving…" : "Save lesson"}</button>

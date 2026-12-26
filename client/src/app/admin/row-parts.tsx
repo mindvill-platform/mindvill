@@ -15,9 +15,10 @@ export function ProductRow({ product, showStore = true }: { product: AdminProduc
           <p className="text-sm text-dust">
             {formatNaira(product.price)}
             {showStore && product.store && <> · {product.store.name}</>}
-            {product.fileCount !== undefined && <> · {product.fileCount} files</>}
+            {product.kind === "service" ? " · service" : product.fileCount !== undefined && <> · {product.fileCount} files</>}
             {" · "}added {adminDate.format(new Date(product.createdAt))}
           </p>
+          {product.nextSteps && <p className="mt-1 max-w-xl whitespace-pre-line text-sm text-dust [overflow-wrap:anywhere]">After paying: “{product.nextSteps}”</p>}
           {product.blockedAt && <p className="mt-1 text-sm text-clay">Taken down: {product.blockReason}</p>}
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -42,7 +43,7 @@ export function ProductRow({ product, showStore = true }: { product: AdminProduc
             id={product.id}
             tone="danger"
             label="Take down"
-            prompt="Why take it down? The seller sees this reason. Buyers who already have it keep their downloads."
+            prompt="Why take it down? The seller sees this reason. People who already bought it keep their access."
           />
         )}
       </div>

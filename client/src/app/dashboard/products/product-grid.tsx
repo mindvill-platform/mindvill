@@ -79,7 +79,7 @@ function ProductCard({ product: p, link }: { product: ProductSummary; link: stri
         <Link href={`/dashboard/products/${p.id}`} className="after:absolute after:inset-0 after:rounded-2xl focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-accent">{p.title}</Link>
       </h2>
       <p className="mb-4 mt-1 text-sm text-dust">
-        <span className="font-semibold text-ink">{formatNaira(p.price)}</span> · {p.fileCount} {p.fileCount === 1 ? "file" : "files"}{p.importId && " · Imported"}
+        <span className="font-semibold text-ink">{formatNaira(p.price)}</span> · {p.kind === "service" ? "Service" : `${p.fileCount} ${p.fileCount === 1 ? "file" : "files"}`}{p.importId && " · Imported"}
       </p>
       <div className="mt-auto flex gap-2">
         {link && <ShareLink title={p.title} url={link} />}

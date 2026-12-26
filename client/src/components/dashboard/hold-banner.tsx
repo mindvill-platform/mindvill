@@ -13,7 +13,7 @@ export async function HoldBanner() {
       <p className="font-semibold text-clay">Your store is on hold</p>
       <p className="mt-1">“{store.holdReason}”</p>
       <p className="mt-2 text-sm text-dust">
-        While it&apos;s on hold, your store page is hidden and new sales are paused. Buyers who already paid can still download.
+        While it&apos;s on hold, your store page is hidden and new sales are paused. People who already paid can still open what they bought.
         Questions?{" "}
         <Link href="/dashboard/support/new" className="font-semibold text-accent hover:text-accent-dark">
           Open a support ticket

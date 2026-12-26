@@ -16,6 +16,6 @@ export const brand = {
    * optionally its RC number and address, e.g. "Mindvill Technologies Ltd (RC 1234567), Lagos".
    */
   operator: process.env.NEXT_PUBLIC_LEGAL_OPERATOR || process.env.NEXT_PUBLIC_BRAND_NAME || "Mindvill",
-  /** Positioning (Addendum A §2): for anyone turning an idea into a digital business, not only courses */
-  tagline: "Turn what you know into a digital business",
+  /** Positioning: anyone who makes something or offers a skill, not only authors and teachers */
+  tagline: "Get paid for what you do",
 };

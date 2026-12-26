@@ -134,7 +134,7 @@ async function drawPoster(storeName: string, url: string, display: string) {
   const QRCode = (await import("qrcode")).default;
   await document.fonts.ready;
   const css = getComputedStyle(document.documentElement);
-  const displayFont = css.getPropertyValue("--font-fraunces").trim() || "Georgia, serif";
+  const displayFont = css.getPropertyValue("--font-serif-face").trim() || "Georgia, serif";
   const uiFont = css.getPropertyValue("--font-ui").trim() || "system-ui, sans-serif";
 
   const W = 1080, H = 1350;
@@ -145,7 +145,7 @@ async function drawPoster(storeName: string, url: string, display: string) {
 
   ctx.fillStyle = "#ffffff";
   ctx.fillRect(0, 0, W, H);
-  ctx.fillStyle = "#0b162b";
+  ctx.fillStyle = "#0b1230";
   ctx.beginPath();
   ctx.roundRect(60, 60, W - 120, H - 120, 56);
   ctx.fill();
@@ -165,7 +165,7 @@ async function drawPoster(storeName: string, url: string, display: string) {
   ctx.fillText(storeName, W / 2, 315);
 
   const qr = document.createElement("canvas");
-  await QRCode.toCanvas(qr, url, { width: 560, margin: 0, color: { dark: "#0b162b", light: "#ffffff" }, errorCorrectionLevel: "M" });
+  await QRCode.toCanvas(qr, url, { width: 560, margin: 0, color: { dark: "#0b1230", light: "#ffffff" }, errorCorrectionLevel: "M" });
   ctx.fillStyle = "#ffffff";
   ctx.beginPath();
   ctx.roundRect((W - 640) / 2, 390, 640, 640, 40);

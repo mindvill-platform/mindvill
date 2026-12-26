@@ -24,7 +24,7 @@ export async function drawCover(doc: ProductDoc, by: string): Promise<File | nul
   if (!ctx) return null;
   const css = getComputedStyle(document.documentElement);
   const family = (name: string, fallback: string) => [css.getPropertyValue(name).trim(), fallback].filter(Boolean).join(", ");
-  const serif = family("--font-fraunces", "Georgia, serif");
+  const serif = family("--font-serif-face", "Georgia, serif");
   const sans = family("--font-ui", "system-ui, sans-serif");
   await Promise.all([document.fonts.load(`600 90px ${serif}`), document.fonts.load(`500 40px ${sans}`)]).catch(() => {});
 
