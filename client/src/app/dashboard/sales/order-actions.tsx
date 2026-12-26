@@ -21,7 +21,7 @@ export function OrderActions({ order }: { order: Order }) {
     <div className="flex flex-wrap items-center gap-1.5">
       {order.status === "paid" && order.downloadUrl && (
         <>
-          <WhatsAppLink text={whatsappText(order.productTitle, order.downloadUrl, order.buyerName)} className={`${small} bg-[#1fa855]/10 text-[#137a3d] hover:bg-[#1fa855]/20`} />
+          <WhatsAppLink text={whatsappText(order.productTitle, order.downloadUrl, order.buyerName)} className={`${small} bg-[#1fa855]/10 text-leaf hover:bg-[#1fa855]/20`} />
           <CopyLinkButton url={order.downloadUrl} className={`${small} bg-sand/60 text-ink hover:bg-sand`} />
           <button type="button" disabled={pending} onClick={() => run(resendEmailAction)} className={`${small} bg-sand/60 text-ink hover:bg-sand`}>
             Resend email

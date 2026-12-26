@@ -15,6 +15,21 @@ const base = (props: P) => ({
   ...props,
 });
 
+export const RefreshIcon = (p: P) => (
+  <svg {...base(p)}><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3L19.5 9" /><path d="M19.5 4.5V9H15" /></svg>
+);
+export const ChevronIcon = (p: P) => (
+  <svg {...base(p)}><path d="m7 10 5 5 5-5" /></svg>
+);
+export const SunIcon = (p: P) => (
+  <svg {...base(p)}><circle cx="12" cy="12" r="4" /><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M18.4 5.6 17 7M7 17l-1.4 1.4" /></svg>
+);
+export const MoonIcon = (p: P) => (
+  <svg {...base(p)}><path d="M19.5 14.2A8 8 0 0 1 9.8 4.5a8 8 0 1 0 9.7 9.7Z" /></svg>
+);
+export const PhoneIcon = (p: P) => (
+  <svg {...base(p)}><rect x="7" y="3" width="10" height="18" rx="2.5" /><path d="M11 18h2" /></svg>
+);
 export const HomeIcon = (p: P) => (
   <svg {...base(p)}><path d="M3.5 10.5 12 4l8.5 6.5" /><path d="M5.5 9v10.5h13V9" /><path d="M10 19.5v-5h4v5" /></svg>
 );

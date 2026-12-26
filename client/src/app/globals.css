@@ -11,13 +11,27 @@
 
   /* Dashboard palette: warm paper, deep forest, an electric blue accent used sparingly */
   --color-cream: #f4ede1;
-  --color-paper: #fbf7f0;
-  --color-sand: #e6dccb;
-  --color-ink: #1d1b17;
-  --color-dust: #6f675a;
-  --color-forest: #0f3a2b;
-  --color-forest-soft: #1d5240;
+  --color-paper: var(--mv-paper);
+  --color-sand: var(--mv-sand);
+  --color-ink: var(--mv-ink);
+  --color-dust: var(--mv-dust);
+  --color-forest: var(--mv-forest);
+  --color-forest-soft: var(--mv-forest-soft);
   --color-clay: #b4502f;
+  --color-leaf: var(--mv-leaf);
+  /* Chart series */
+  --color-series: var(--mv-series);
+  /* Where one name is both a background and a text colour, dark mode moves them in opposite directions */
+  --background-color-cream: var(--mv-page);
+  --background-color-white: var(--mv-white);
+  --background-color-ink: var(--mv-shade);
+  --text-color-forest: var(--mv-forest-text);
+  --text-color-clay: var(--mv-clay-text);
+  --text-color-accent: var(--mv-accent-text);
+  --text-color-accent-dark: var(--mv-accent-text-strong);
+  --text-color-brand: var(--mv-accent-text);
+  --border-color-forest: var(--mv-forest-line);
+  --accent-color-forest: var(--mv-forest-line);
 
   /* Storefront palette: light sky blue, deepening to navy */
   --color-frost: #f5f9fe;
@@ -40,6 +54,85 @@
   --font-display: var(--font-fraunces), ui-serif, Georgia, serif;
 
   --animate-rise: rise 0.55s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+/* .printed: a preview of a page in the product's own colours, so it's light in dark mode too */
+:root,
+.themed .printed {
+  --mv-page: #f4ede1;
+  --mv-paper: #fbf7f0;
+  --mv-white: #fff;
+  --mv-sand: #e6dccb;
+  --mv-ink: #1d1b17;
+  --mv-shade: #1d1b17;
+  --mv-dust: #6f675a;
+  --mv-forest: #0f3a2b;
+  --mv-forest-soft: #1d5240;
+  --mv-forest-text: #0f3a2b;
+  --mv-forest-line: #0f3a2b;
+  --mv-leaf: #137a3d;
+  --mv-clay-text: #b4502f;
+  --mv-accent-text: #315cff;
+  --mv-accent-text-strong: #2447d9;
+  --mv-series: #315cff;
+}
+
+/* ---------- Dark mode ----------
+   Chosen in More → Appearance, for the creator dashboard and admin only (.themed). ThemeScript puts
+   data-theme on <html> before the first paint. Stores, checkout and sign-in stay light. */
+html[data-theme="dark"]:has(.themed) {
+  color-scheme: dark;
+  background: #111411;
+}
+.themed .printed {
+  color-scheme: light;
+}
+html[data-theme="dark"] .themed {
+  --mv-page: #111411;
+  --mv-paper: #1a1f1a;
+  --mv-white: #141814;
+  --mv-sand: #30372f;
+  --mv-ink: #f1ebdf;
+  --mv-shade: #000;
+  --mv-dust: #aba394;
+  --mv-forest: #174838;
+  --mv-forest-soft: #21604b;
+  --mv-forest-text: #93d2b5;
+  --mv-forest-line: #3f8c70;
+  --mv-leaf: #74d79c;
+  --mv-clay-text: #f2a085;
+  --mv-accent-text: #97aaff;
+  --mv-accent-text-strong: #aebcff;
+  --mv-series: #6f8aff;
+  --color-neutral-50: #1f251f;
+  --color-neutral-100: #262d26;
+  --color-neutral-200: #30372f;
+  --color-neutral-300: #414a40;
+  --color-neutral-400: #8d8678;
+  --color-neutral-500: #aba394;
+  --color-neutral-600: #bfb8a9;
+  --color-neutral-700: #d2cabb;
+  --color-neutral-800: #e6dfd1;
+  --color-neutral-900: #f1ebdf;
+  --color-red-50: #381a16;
+  --color-red-200: #6d3028;
+  --color-red-500: #ef7565;
+  --color-red-600: #ff9c8c;
+  --color-red-700: #ffb0a2;
+  --color-red-800: #ffc3b8;
+  --color-green-50: #13301f;
+  --color-green-200: #2a5b3e;
+  --color-green-700: #8fd9ad;
+  --color-green-800: #aae4c1;
+  --color-amber-50: #33270f;
+  --color-amber-700: #f0c26e;
+  --color-amber-900: #f8da9f;
+}
+/* Forest panels are dark in both modes, so the light buttons on them stay light */
+html[data-theme="dark"] .themed .bg-forest {
+  --mv-page: #f4ede1;
+  --mv-white: #fff;
+  --mv-forest-text: #0f3a2b;
 }
 
 @keyframes rise {
@@ -111,6 +204,19 @@
 @keyframes flow {
   to {
     stroke-dashoffset: -28;
+  }
+}
+@keyframes grow-y {
+  from {
+    transform: scaleY(0);
+  }
+}
+@keyframes draw-in {
+  from {
+    clip-path: inset(-10% 100% -10% 0);
+  }
+  to {
+    clip-path: inset(-10% -2% -10% 0);
   }
 }
 @keyframes fill-x {

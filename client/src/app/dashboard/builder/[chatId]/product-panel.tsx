@@ -97,7 +97,7 @@ export function ProductPanel({ className, chatId, doc, writing, running, product
         )}
       </div>
 
-      <div ref={scroller} className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+      <div ref={scroller} className="printed min-h-0 flex-1 overflow-y-auto overscroll-contain bg-white text-ink">
         <div className="px-6 pb-10 pt-16 text-white sm:px-10" style={{ background: theme.main }}>
           <span className="block h-1 w-11" style={{ background: theme.accent }} />
           <p className="font-display mt-5 text-3xl font-medium leading-tight sm:text-4xl">{doc.title}</p>

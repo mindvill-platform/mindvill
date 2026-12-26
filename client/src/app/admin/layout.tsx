@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 
 export default function AdminLayout({ children }: LayoutProps<"/admin">) {
   return (
-    <div className="min-h-full flex-1 bg-cream text-ink">
+    <div className="themed min-h-full flex-1 bg-cream text-ink">
       <header className="border-b border-sand bg-paper/80">
         <div className="mx-auto flex max-w-6xl flex-col gap-3 px-4 pt-5 sm:px-6 lg:px-10">
           <div className="flex items-center justify-between gap-4">

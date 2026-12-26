@@ -66,8 +66,8 @@ export function ShareKit({ storeName, url, qrSvg, live }: Props) {
       </p>
 
       <div className="mt-5 flex gap-5">
-        <div className="grid flex-1 grid-cols-2 content-start gap-2">
-          <button type="button" onClick={copy} disabled={!live} className={`${btn} col-span-2 border-forest bg-forest text-cream hover:bg-forest-soft`}>
+        <div className="grid flex-1 grid-cols-2 content-start gap-2 lg:grid-cols-1 min-[1500px]:grid-cols-2">
+          <button type="button" onClick={copy} disabled={!live} className={`${btn} col-span-full border-forest bg-forest text-cream hover:bg-forest-soft`}>
             {copied ? <CheckIcon width={17} height={17} /> : <CopyIcon width={17} height={17} />}
             {copied ? "Copied" : "Copy link"}
           </button>
@@ -89,13 +89,13 @@ export function ShareKit({ storeName, url, qrSvg, live }: Props) {
               <XIcon /> Post on X
             </button>
           )}
-          <button type="button" onClick={nativeShare} disabled={!live} className={`${btn} col-span-2 border-sand bg-cream text-ink hover:border-ink/30`}>
-            <ShareIcon width={17} height={17} /> Instagram, Telegram & more
+          <button type="button" onClick={nativeShare} disabled={!live} className={`${btn} col-span-full border-sand bg-cream text-ink hover:border-ink/30`}>
+            <ShareIcon width={17} height={17} /> Instagram & more
           </button>
         </div>
 
         <div className="hidden w-32 shrink-0 flex-col items-center gap-2 min-[420px]:flex">
-          <div className={`relative w-full rounded-2xl border border-sand bg-cream p-2.5 ${live ? "" : "opacity-40"}`}>
+          <div className={`relative w-full rounded-2xl border border-sand bg-[#f4ede1] p-2.5 ${live ? "" : "opacity-40"}`}>
             <div className="aspect-square w-full [&>svg]:h-full [&>svg]:w-full" dangerouslySetInnerHTML={{ __html: qrSvg }} />
           </div>
           <button

@@ -12,6 +12,7 @@ import { listBanks, paystackReady } from "../lib/paystack.js";
 import { requireCurrentTerms } from "../services/legal.js";
 import { lookupAccount, payoutView, savePayoutAccount } from "../services/payouts.js";
 import { getOrCreateProfile } from "../services/profiles.js";
+import { INSIGHT_RANGES, INSIGHT_SOURCES, storeInsights } from "../services/insights.js";
 import { storeSales, storeStatement, storeTotals } from "../services/ledger.js";
 
 export const walletRouter = Router();
@@ -35,6 +36,14 @@ walletRouter.get("/", async (req, res) => {
 // GET /wallet/totals: just the figures, for the dashboard home
 walletRouter.get("/totals", async (req, res) => {
   res.json({ totals: await storeTotals((await myStore(getAuth(req).id)).id) });
+});
+
+const insightQuery = z.object({ range: z.enum(INSIGHT_RANGES).default("30d"), source: z.enum(INSIGHT_SOURCES).default("all") });
+
+// GET /wallet/insights?range=30d&source=all: the sales chart and what's around it on the dashboard home
+walletRouter.get("/insights", async (req, res) => {
+  const { range, source } = insightQuery.parse(req.query);
+  res.json({ insights: await storeInsights((await myStore(getAuth(req).id)).id, range, source) });
 });
 
 // GET /wallet/terms: fee settings, who pays and any waiver, for the product editor's "you'll get"
