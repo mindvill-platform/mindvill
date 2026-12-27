@@ -1,5 +1,7 @@
 @import "tailwindcss";
 
+@custom-variant dark (html[data-theme="dark"] &);
+
 @theme inline {
   /* Accent: Electric Royal Blue */
   --color-brand: #315cff;
@@ -9,8 +11,9 @@
   /* Lighter blue for text and marks on the dark forest panels, where #315cff is too dim to read */
   --color-accent-light: #9db0ff;
 
-  /* Dashboard palette: warm paper, deep forest, an electric blue accent used sparingly */
-  --color-cream: #f4ede1;
+  /* Dashboard palette: cool neutrals, Mindvill blue for the one thing to press.
+     --color-forest is the dark panel colour: navy in light mode, raised charcoal in dark. */
+  --color-cream: #f7f8fa;
   --color-paper: var(--mv-paper);
   --color-sand: var(--mv-sand);
   --color-ink: var(--mv-ink);
@@ -33,21 +36,41 @@
   --border-color-forest: var(--mv-forest-line);
   --accent-color-forest: var(--mv-forest-line);
 
-  /* Storefront palette: light sky blue, deepening to navy */
+  /* Storefront palette: light sky blue, deepening to navy. Pale names are surfaces and stay pale as
+     text (on navy buttons); navy names are text and turn pale in dark mode. */
   --color-frost: #f5f9fe;
-  --color-mist: #e7f0fa;
-  --color-ice: #cddff3;
+  --color-mist: var(--mv-mist);
+  --color-ice: var(--mv-ice);
   --color-tide: #8fb3dc;
   --color-harbour: #2c5f93;
   --color-navy: #0c2444;
   --color-navy-soft: #1a3a63;
-  --color-slate-ink: #4c6380;
+  --color-slate-ink: var(--mv-slate);
+  --background-color-frost: var(--mv-frost);
+  --background-color-navy: var(--mv-navy-shade);
+  --text-color-navy: var(--mv-navy-text);
+  --text-color-harbour: var(--mv-harbour-text);
+  --border-color-navy: var(--mv-harbour-text);
+  --border-color-tide: var(--mv-tide-line);
 
   /* Brand artwork palette: deep navy, lit from teal to coral. Home page, sign-in pages, logo */
   --color-night: #0b162b;
   --color-night-soft: #14294d;
   --color-teal: #4fc3d9;
   --color-coral: #f57f62;
+  --text-color-night: var(--mv-night-text);
+  /* The same in both modes: a white button on navy, dark lettering on a pastel cover */
+  --color-snow: #fff;
+  --color-coal: #0b162b;
+
+  /* Status chips */
+  --color-chip-amber: var(--mv-chip-amber);
+  --color-chip-blue: var(--mv-chip-blue);
+  --color-chip-violet: var(--mv-chip-violet);
+  --color-chip-yellow: var(--mv-chip-yellow);
+  --color-chip-green: var(--mv-chip-green);
+  --color-chip-red: var(--mv-chip-red);
+  --color-chip-grey: var(--mv-chip-grey);
 
   --font-headline: var(--font-bricolage), ui-sans-serif, system-ui, sans-serif;
   --font-sans: var(--font-ui), ui-sans-serif, system-ui, sans-serif;
@@ -56,83 +79,180 @@
   --animate-rise: rise 0.55s cubic-bezier(0.2, 0.7, 0.2, 1) both;
 }
 
-/* .printed: a preview of a page in the product's own colours, so it's light in dark mode too */
-:root,
-.themed .printed {
+:root {
+  --mv-page: #f5f6f8;
+  --mv-paper: #ffffff;
+  --mv-white: #fff;
+  --mv-sand: #e3e6eb;
+  --mv-ink: #14171d;
+  --mv-shade: #14171d;
+  --mv-dust: #5d6470;
+  --mv-forest: #0b162b;
+  --mv-forest-soft: #1a2b4c;
+  --mv-forest-text: #0b162b;
+  --mv-forest-line: #315cff;
+  --mv-leaf: #137a3d;
+  --mv-clay-text: #b4402a;
+  --mv-accent-text: #315cff;
+  --mv-accent-text-strong: #2447d9;
+  --mv-series: #315cff;
+
+  --mv-frost: #f5f9fe;
+  --mv-mist: #e7f0fa;
+  --mv-ice: #cddff3;
+  --mv-slate: #4c6380;
+  --mv-navy-shade: #0c2444;
+  --mv-navy-text: #0c2444;
+  --mv-harbour-text: #2c5f93;
+  --mv-tide-line: #8fb3dc;
+  --mv-night-text: #0b162b;
+
+  --mv-chip-amber: #a35200;
+  --mv-chip-blue: #1766c0;
+  --mv-chip-violet: #6540d8;
+  --mv-chip-yellow: #7d6500;
+  --mv-chip-green: #137a3d;
+  --mv-chip-red: #c0392b;
+  --mv-chip-grey: #5d6470;
+}
+
+/* ---------- Dark mode ----------
+   Chosen in More → Appearance, or at the foot of any public page, and it covers the whole site.
+   THEME_SCRIPT puts data-theme on <html> before the first paint. */
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --mv-page: #0e0f12;
+  --mv-paper: #17191d;
+  --mv-white: #131519;
+  --mv-sand: #2a2d34;
+  --mv-ink: #f0f1f4;
+  --mv-shade: #000;
+  --mv-dust: #9ea3ae;
+  --mv-forest: #1d2026;
+  --mv-forest-soft: #282c34;
+  --mv-forest-text: #f0f1f4;
+  --mv-forest-line: #6f8aff;
+  --mv-leaf: #5fd38d;
+  --mv-clay-text: #ff9583;
+  --mv-accent-text: #97aaff;
+  --mv-accent-text-strong: #aebcff;
+  --mv-series: #6f8aff;
+
+  --mv-frost: #15181e;
+  --mv-mist: #1c2027;
+  --mv-ice: #2b303a;
+  --mv-slate: #a3abb9;
+  --mv-navy-shade: #24508f;
+  --mv-navy-text: #edf1f7;
+  --mv-harbour-text: #92b9ea;
+  --mv-tide-line: #47566b;
+  --mv-night-text: #f0f3f9;
+
+  --mv-chip-amber: #f79a4b;
+  --mv-chip-blue: #4aa8ff;
+  --mv-chip-violet: #a18bff;
+  --mv-chip-yellow: #dbc33c;
+  --mv-chip-green: #4fce7b;
+  --mv-chip-red: #ff7a6b;
+  --mv-chip-grey: #9ea3ae;
+
+  --color-neutral-50: #1b1e23;
+  --color-neutral-100: #22252b;
+  --color-neutral-200: #2a2d34;
+  --color-neutral-300: #3c4049;
+  --color-neutral-400: #858b97;
+  --color-neutral-500: #9ea3ae;
+  --color-neutral-600: #b4b8c2;
+  --color-neutral-700: #cbced6;
+  --color-neutral-800: #e0e2e8;
+  --color-neutral-900: #f0f1f4;
+  --color-red-50: #351917;
+  --color-red-200: #6b302b;
+  --color-red-500: #ef7565;
+  --color-red-600: #ff9c8c;
+  --color-red-700: #ffb0a2;
+  --color-red-800: #ffc3b8;
+  --color-green-50: #112b1c;
+  --color-green-200: #27573a;
+  --color-green-700: #8fd9ad;
+  --color-green-800: #aae4c1;
+  --color-amber-50: #30240f;
+  --color-amber-700: #f0c26e;
+  --color-amber-900: #f8da9f;
+}
+/* Forest panels are dark in both modes, so the light buttons on them stay light */
+html[data-theme="dark"] .bg-forest {
+  --mv-page: #f5f6f8;
+  --mv-white: #fff;
+  --mv-forest-text: #0b162b;
+}
+/* A preview of a product in its own printed colours: light in dark mode too */
+.printed {
+  color-scheme: light;
   --mv-page: #f4ede1;
   --mv-paper: #fbf7f0;
   --mv-white: #fff;
   --mv-sand: #e6dccb;
   --mv-ink: #1d1b17;
-  --mv-shade: #1d1b17;
   --mv-dust: #6f675a;
   --mv-forest: #0f3a2b;
-  --mv-forest-soft: #1d5240;
   --mv-forest-text: #0f3a2b;
   --mv-forest-line: #0f3a2b;
-  --mv-leaf: #137a3d;
-  --mv-clay-text: #b4502f;
   --mv-accent-text: #315cff;
-  --mv-accent-text-strong: #2447d9;
-  --mv-series: #315cff;
 }
 
-/* ---------- Dark mode ----------
-   Chosen in More → Appearance, for the creator dashboard and admin only (.themed). ThemeScript puts
-   data-theme on <html> before the first paint. Stores, checkout and sign-in stay light. */
-html[data-theme="dark"]:has(.themed) {
-  color-scheme: dark;
-  background: #111411;
+/* ---------- Dashboard and admin ---------- */
+.console :not(.printed *).font-display {
+  font-family: var(--font-ui), ui-sans-serif, system-ui, sans-serif;
+  font-weight: 600;
+  letter-spacing: -0.025em;
 }
-.themed .printed {
-  color-scheme: light;
+.console :is(a, button, summary, select):active:not(:disabled) {
+  scale: 0.985;
 }
-html[data-theme="dark"] .themed {
-  --mv-page: #111411;
-  --mv-paper: #1a1f1a;
-  --mv-white: #141814;
-  --mv-sand: #30372f;
-  --mv-ink: #f1ebdf;
-  --mv-shade: #000;
-  --mv-dust: #aba394;
-  --mv-forest: #174838;
-  --mv-forest-soft: #21604b;
-  --mv-forest-text: #93d2b5;
-  --mv-forest-line: #3f8c70;
-  --mv-leaf: #74d79c;
-  --mv-clay-text: #f2a085;
-  --mv-accent-text: #97aaff;
-  --mv-accent-text-strong: #aebcff;
-  --mv-series: #6f8aff;
-  --color-neutral-50: #1f251f;
-  --color-neutral-100: #262d26;
-  --color-neutral-200: #30372f;
-  --color-neutral-300: #414a40;
-  --color-neutral-400: #8d8678;
-  --color-neutral-500: #aba394;
-  --color-neutral-600: #bfb8a9;
-  --color-neutral-700: #d2cabb;
-  --color-neutral-800: #e6dfd1;
-  --color-neutral-900: #f1ebdf;
-  --color-red-50: #381a16;
-  --color-red-200: #6d3028;
-  --color-red-500: #ef7565;
-  --color-red-600: #ff9c8c;
-  --color-red-700: #ffb0a2;
-  --color-red-800: #ffc3b8;
-  --color-green-50: #13301f;
-  --color-green-200: #2a5b3e;
-  --color-green-700: #8fd9ad;
-  --color-green-800: #aae4c1;
-  --color-amber-50: #33270f;
-  --color-amber-700: #f0c26e;
-  --color-amber-900: #f8da9f;
+.console :is(a, button, summary, select) {
+  transition-property: color, background-color, border-color, translate, scale, box-shadow, opacity;
+  transition-duration: 0.16s;
 }
-/* Forest panels are dark in both modes, so the light buttons on them stay light */
-html[data-theme="dark"] .themed .bg-forest {
-  --mv-page: #f4ede1;
-  --mv-white: #fff;
-  --mv-forest-text: #0f3a2b;
+/* Fine diagonal lines, as under the sales chart */
+.hatch {
+  background-image: repeating-linear-gradient(45deg, currentColor 0 1px, transparent 1px 7px);
+}
+
+/* ---------- "Mindvilling…" ----------
+   The logo draws itself while light runs across the words */
+.shimmer {
+  background: linear-gradient(100deg, var(--mv-dust) 35%, var(--mv-accent-text) 47%, var(--mv-ink) 52%, var(--mv-dust) 65%) 100% 0 / 260% 100%;
+  background-clip: text;
+  color: transparent;
+  animation: shimmer 2.1s linear infinite;
+}
+.drawing path {
+  stroke-dasharray: 100;
+  animation: draw-mark 2.6s cubic-bezier(0.5, 0, 0.3, 1) infinite;
+}
+.drawing path:nth-of-type(2) {
+  animation-delay: 0.16s;
+}
+.drawing path:nth-of-type(3) {
+  animation-delay: 0.32s;
+}
+@keyframes shimmer {
+  to {
+    background-position: 0 0;
+  }
+}
+@keyframes draw-mark {
+  0% {
+    stroke-dashoffset: 100;
+  }
+  45%,
+  60% {
+    stroke-dashoffset: 0;
+  }
+  100% {
+    stroke-dashoffset: -100;
+  }
 }
 
 @keyframes rise {
@@ -151,6 +271,10 @@ html[data-theme="dark"] .themed .bg-forest {
     animation: none !important;
     transition: none !important;
   }
+  .shimmer {
+    background: none;
+    color: var(--mv-dust);
+  }
 }
 
 /* ---------- Home page ---------- */
@@ -165,12 +289,15 @@ html[data-theme="dark"] .themed .bg-forest {
   background-clip: text;
   color: transparent;
 }
+html[data-theme="dark"] .text-inked {
+  background-image: linear-gradient(95deg, #5fd4e6 5%, #8fa6ff 48%, #ff9478 95%);
+}
 /* A raised platform, like the ones on the book cover: a card with a lit lower edge */
 .slab {
   position: relative;
   border-radius: 1.5rem;
-  background: #fff;
-  border: 1px solid #dbe6f3;
+  background: var(--mv-white);
+  border: 1px solid var(--mv-ice);
 }
 .slab::after {
   content: "";
@@ -242,8 +369,8 @@ html[data-theme="dark"] .themed .bg-forest {
 }
 
 body {
-  background: #ffffff;
-  color: #171717;
+  background: var(--mv-white);
+  color: var(--mv-ink);
 }
 
 /* Fraunces at large sizes: lean on the soft, wonky optical axis for warmth */
@@ -261,4 +388,9 @@ body {
     radial-gradient(120% 60% at 50% -10%, rgba(12, 36, 68, 0.55), rgba(12, 36, 68, 0) 70%),
     linear-gradient(180deg, #9fc2e7 0%, #cddff3 220px, #e7f0fa 520px, #eef4fb 100%);
   background-attachment: scroll;
+}
+html[data-theme="dark"] .storefront-bg {
+  background:
+    radial-gradient(110% 34rem at 50% -8rem, rgba(49, 92, 255, 0.24), rgba(49, 92, 255, 0) 75%),
+    var(--mv-page);
 }

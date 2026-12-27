@@ -1,3 +1,4 @@
+import { PageWorking } from "@/components/ui/working";
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -11,7 +12,7 @@ export const metadata: Metadata = { title: "AI product builder" };
 
 export default function BuilderChatPage({ params }: PageProps<"/dashboard/builder/[chatId]">) {
   return (
-    <Suspense fallback={<div className="h-[70dvh] animate-pulse rounded-[1.75rem] bg-sand/60" />}>
+    <Suspense fallback={<PageWorking className="h-[70dvh]" />}>
       <Chat params={params} />
     </Suspense>
   );

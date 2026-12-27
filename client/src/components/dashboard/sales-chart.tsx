@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type KeyboardEvent, type PointerEvent } from "react";
+import { useId, useState, type KeyboardEvent, type PointerEvent } from "react";
 import type { Insights } from "@/lib/api";
 import { formatAmount } from "@/lib/money";
 import { useAmountsHidden } from "./amounts";
@@ -42,6 +42,7 @@ function smooth(ys: number[]) {
 
 export function SalesChart({ data }: { data: Insights }) {
   const hidden = useAmountsHidden();
+  const area = useId();
   const [at, setAt] = useState<number | null>(null);
   const { current, previous, unit } = data;
   const n = current.points.length;
@@ -99,11 +100,15 @@ export function SalesChart({ data }: { data: Insights }) {
             <span key={v} className="absolute inset-x-0 h-px bg-sand" style={{ top: `${y(v)}%` }} />
           ))}
           {/* Keyed by what's plotted, so a new period draws itself in */}
-          <svg key={`${data.range}-${data.source}`} aria-hidden="true" viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute inset-0 h-full w-full animate-[draw-in_.9s_cubic-bezier(.3,.7,.2,1)_both] overflow-visible">
-            {compare && <path d={before} fill="none" className="stroke-dust/60" strokeWidth="1.5" strokeLinecap="round" vectorEffect="non-scaling-stroke" />}
-            <path d={`${line}L100,100L0,100Z`} className="fill-series/12" />
+          <div key={`${data.range}-${data.source}`} aria-hidden="true" className="absolute inset-0 animate-[draw-in_.9s_cubic-bezier(.3,.7,.2,1)_both]">
+          {/* The lines under the curve are a background cut to its shape, so they keep their angle at any width */}
+          <span className="absolute inset-0 bg-gradient-to-b from-series/16 to-series/2" style={{ clipPath: `url(#${area})` }}><span className="hatch absolute inset-0 text-series/30" /></span>
+          <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute inset-0 h-full w-full overflow-visible">
+            <clipPath id={area} clipPathUnits="objectBoundingBox"><path d={`${line}L100,100L0,100Z`} transform="scale(.01)" /></clipPath>
+            {compare && <path d={before} fill="none" className="stroke-dust/70" strokeWidth="1.5" strokeDasharray="5 5" vectorEffect="non-scaling-stroke" />}
             <path d={line} fill="none" className="stroke-series" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
           </svg>
+          </div>
           {active !== null && (
             <>
               <span className="pointer-events-none absolute inset-y-0 w-px bg-dust/60" style={{ left: `${(active / (n - 1)) * 100}%` }} />
@@ -115,7 +120,7 @@ export function SalesChart({ data }: { data: Insights }) {
                 <p className="text-xs text-dust">{dateLabel(current.points[active]!.date, unit, true)}</p>
                 <p className="mt-1 flex items-center gap-2"><span className="h-0.5 w-3 rounded bg-series" /><strong className="font-semibold">{money(current.points[active]!.earned)}</strong> <span className="text-dust">{count(current.points[active]!.sales, "sale")}</span></p>
                 {compare && (
-                  <p className="mt-0.5 flex items-center gap-2 text-xs text-dust"><span className="h-0.5 w-3 rounded bg-dust/60" /><span className="font-semibold text-ink">{money(previous.points[active]!.earned)}</span> {dateLabel(previous.points[active]!.date, unit, true)}</p>
+                  <p className="mt-0.5 flex items-center gap-2 text-xs text-dust"><span className="w-3 border-t-2 border-dashed border-dust/70" /><span className="font-semibold text-ink">{money(previous.points[active]!.earned)}</span> {dateLabel(previous.points[active]!.date, unit, true)}</p>
                 )}
               </div>
             </>
@@ -133,7 +138,7 @@ export function SalesChart({ data }: { data: Insights }) {
         {compare ? (
           <p className="flex flex-wrap gap-x-4 gap-y-1">
             <span className="flex items-center gap-2"><span className="h-0.5 w-4 rounded bg-series" /> This period</span>
-            <span className="flex items-center gap-2"><span className="h-0.5 w-4 rounded bg-dust/60" /> The one before</span>
+            <span className="flex items-center gap-2"><span className="w-4 border-t-2 border-dashed border-dust/70" /> The one before</span>
           </p>
         ) : <span />}
         <details className="group w-full open:order-last sm:w-auto sm:open:w-full">

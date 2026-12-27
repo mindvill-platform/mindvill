@@ -24,7 +24,7 @@ export function ProductRow({ product, showStore = true }: { product: AdminProduc
           {product.blockedAt ? (
             <Badge tone="danger">Taken down</Badge>
           ) : (
-            <Badge tone={live ? "good" : "neutral"}>{product.status === "published" ? "Live" : product.status === "draft" ? "Draft" : "Archived"}</Badge>
+            <Badge tone={live ? "good" : product.status === "draft" ? "waiting" : "idle"}>{product.status === "published" ? "Live" : product.status === "draft" ? "Draft" : "Archived"}</Badge>
           )}
           {live && product.store && (
             <a href={productPath(product.store.slug, product.slug)} target="_blank" rel="noreferrer" className="text-sm font-semibold text-accent hover:text-accent-dark">
@@ -78,9 +78,9 @@ export function OrderRow({ order, showStore = true }: { order: AdminOrderRow; sh
         </div>
       </div>
       <div className="mt-2 flex flex-wrap items-center gap-2">
-        <Badge tone={order.status === "paid" ? "good" : order.status === "pending" ? undefined : "danger"}>{statusLabel[order.status]}</Badge>
+        <Badge tone={order.status === "paid" ? "good" : order.status === "pending" ? "active" : order.status === "refunded" ? "idle" : "danger"}>{statusLabel[order.status]}</Badge>
         <Badge>{order.source === "manual" ? "Added by seller" : "Checkout"}</Badge>
-        {order.heldAt && <Badge tone="danger">On hold</Badge>}
+        {order.heldAt && <Badge tone="waiting">On hold</Badge>}
       </div>
       <div className="mt-3">
         {order.heldAt ? (

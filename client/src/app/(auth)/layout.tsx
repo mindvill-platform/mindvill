@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import devices from "@/assets/devices.webp";
 import { CheckIcon } from "@/components/dashboard/icons";
+import { ThemeToggle } from "@/components/theme";
 import { LegalLinks } from "@/components/legal/legal-links";
 import { Logo } from "@/components/marketing/logo";
 import { brand } from "@/lib/brand";
@@ -17,7 +18,10 @@ export default function AuthLayout({ children }: LayoutProps<"/">) {
           <Logo id="mv-auth" />
         </Link>
         <main className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center py-10">{children}</main>
-        <LegalLinks className="justify-center text-xs text-neutral-500" />
+        <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-xs text-neutral-500">
+          <LegalLinks className="justify-center" />
+          <ThemeToggle />
+        </div>
       </div>
       <aside className="relative hidden overflow-hidden bg-night text-white lg:block">
         <div className="sticky top-0 flex h-screen max-h-[60rem] flex-col justify-center px-12 py-12 xl:px-16">

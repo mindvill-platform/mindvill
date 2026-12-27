@@ -9,9 +9,9 @@ export function LogoMark({ className = "", id = "mv" }: { className?: string; id
           <stop stopColor="#4fc3d9" /><stop offset=".52" stopColor="#5b82ff" /><stop offset="1" stopColor="#f57f62" />
         </linearGradient>
       </defs>
-      <path d="M224 398 126 466V206l202 134 202-134v260l-98-68" />
-      <path d="M205 214v-72l123 88 123-88v72" />
-      <path d="M205 306v42l123 76 123-76v-42" />
+      <path pathLength="100" d="M224 398 126 466V206l202 134 202-134v260l-98-68" />
+      <path pathLength="100" d="M205 214v-72l123 88 123-88v72" />
+      <path pathLength="100" d="M205 306v42l123 76 123-76v-42" />
     </svg>
   );
 }

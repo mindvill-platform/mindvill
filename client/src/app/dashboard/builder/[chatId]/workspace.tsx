@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Blocks } from "@/components/builder/blocks";
-import { ArrowIcon } from "@/components/dashboard/icons";
+import { ArrowIcon, DoneIcon } from "@/components/dashboard/icons";
+import { Working } from "@/components/ui/working";
 import type { BuilderDetail, BuilderMessage, BuilderPart } from "@/lib/api";
 import type { ProductDoc } from "@/lib/document";
 import { ProductPanel } from "./product-panel";
@@ -198,7 +199,7 @@ export function Workspace({ initial, storeName }: { initial: BuilderDetail; stor
       role="tab"
       aria-selected={tab === name}
       onClick={() => setTab(name)}
-      className={`h-9 flex-1 rounded-full text-sm font-semibold ${tab === name ? "bg-forest text-cream" : "text-dust"}`}
+      className={`h-9 flex-1 rounded-lg text-sm font-semibold ${tab === name ? "bg-sand/70 text-ink" : "text-dust"}`}
     >
       {label}
     </button>
@@ -213,7 +214,7 @@ export function Workspace({ initial, storeName }: { initial: BuilderDetail; stor
         <h1 className="font-display min-w-0 truncate text-xl font-medium">{doc?.title ?? detail.chat.title}</h1>
       </div>
       {doc && (
-        <div role="tablist" aria-label="Chat or product" className="flex shrink-0 rounded-full border border-sand bg-paper p-1 lg:hidden">
+        <div role="tablist" aria-label="Chat or product" className="flex shrink-0 rounded-xl border border-sand bg-paper p-1 lg:hidden">
           {tabButton("chat", "Chat")}
           {tabButton("product", "Product")}
         </div>
@@ -233,10 +234,7 @@ export function Workspace({ initial, storeName }: { initial: BuilderDetail; stor
             {asked !== null && <Message message={{ id: -1, from: "creator", parts: [{ type: "text", text: asked }] }} />}
             {live.parts.length > 0 && <Message message={{ id: -2, from: "ai", parts: live.parts }} />}
             {running && (
-              <p role="status" className="flex items-center gap-2.5 text-sm text-dust">
-                <span aria-hidden="true" className="h-2 w-2 animate-pulse rounded-full bg-accent" />
-                {stopping ? "Stopping…" : `${live.working ?? "Thinking"}…`}
-              </p>
+              <Working label={stopping ? "Stopping" : live.working} say="Thinking" />
             )}
             {problem && (
               <div role="alert" className="rounded-2xl bg-clay/10 px-4 py-3 text-sm text-clay">
@@ -256,7 +254,7 @@ export function Workspace({ initial, storeName }: { initial: BuilderDetail; stor
               }}
               className="shrink-0"
             >
-              <div className="flex items-end gap-2 rounded-[1.5rem] border border-sand bg-paper p-2 pl-4 focus-within:border-forest/50">
+              <div className="flex items-end gap-2 rounded-2xl border border-sand bg-paper p-2 pl-4 transition-[border-color,box-shadow] focus-within:border-accent/60 focus-within:shadow-[0_18px_60px_-28px_rgba(49,92,255,.55)]">
                 <textarea
                   value={text}
                   onChange={(e) => setText(e.target.value)}
@@ -273,9 +271,9 @@ export function Workspace({ initial, storeName }: { initial: BuilderDetail; stor
                   className="field-sizing-content max-h-40 min-h-11 flex-1 resize-none bg-transparent py-2.5 text-base outline-none placeholder:text-dust/70"
                 />
                 {running ? (
-                  <button type="button" onClick={stop} disabled={stopping} className="h-11 shrink-0 rounded-full border border-sand px-4 text-sm font-semibold hover:bg-sand/50 disabled:opacity-50">Stop</button>
+                  <button type="button" onClick={stop} disabled={stopping} className="h-11 shrink-0 rounded-xl border border-sand px-4 text-sm font-semibold hover:bg-sand/50 disabled:opacity-50">Stop</button>
                 ) : (
-                  <button type="submit" disabled={!text.trim()} aria-label="Send" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-forest text-cream hover:bg-forest-soft disabled:opacity-40">
+                  <button type="submit" disabled={!text.trim()} aria-label="Send" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-brand text-white hover:bg-brand-dark disabled:opacity-40">
                     <ArrowIcon className="-rotate-90" />
                   </button>
                 )}
@@ -317,11 +315,11 @@ function Message({ message }: { message: BuilderMessage }) {
   }
   if (message.from === "notice") return <p className="text-sm text-dust">{message.parts[0]?.text}</p>;
   return (
-    <div className="space-y-3 leading-relaxed">
+    <div className="animate-rise space-y-3 leading-relaxed">
       {message.parts.map((part, i) =>
         part.type === "text" ? <Blocks key={i} text={part.text} /> : (
           <p key={i} className="flex items-baseline gap-2 text-sm text-dust">
-            <span aria-hidden="true" className="text-forest">✓</span>
+            <DoneIcon width={15} height={15} strokeWidth={2.2} className="shrink-0 translate-y-0.5 text-leaf" />
             <span className="min-w-0 break-words">{part.text}</span>
           </p>
         ),

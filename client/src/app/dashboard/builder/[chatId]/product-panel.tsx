@@ -74,7 +74,7 @@ export function ProductPanel({ className, chatId, doc, writing, running, product
 
   const button = "inline-flex h-10 items-center rounded-full px-4 text-sm font-semibold";
   return (
-    <section aria-label="Your product" className={`min-h-0 flex-col overflow-hidden rounded-[1.5rem] border border-sand bg-white ${className}`}>
+    <section aria-label="Your product" className={`min-h-0 flex-col overflow-hidden rounded-2xl border border-sand bg-white ${className}`}>
       <div className="shrink-0 border-b border-sand bg-paper px-4 py-3">
         <div className="flex flex-wrap items-center gap-2">
           <p className="mr-auto text-sm text-dust">{written} of {doc.sections.length} written</p>
@@ -82,9 +82,9 @@ export function ProductPanel({ className, chatId, doc, writing, running, product
             <a href={`/api/builder/${chatId}/pdf`} download className={`${button} border border-sand bg-white hover:bg-sand/40`}>Download PDF</a>
           )}
           {storeName === null ? (
-            <Link href="/dashboard/store/new" className={`${button} bg-forest text-cream hover:bg-forest-soft`}>Create your store</Link>
+            <Link href="/dashboard/store/new" className={`${button} bg-brand text-white hover:bg-brand-dark`}>Create your store</Link>
           ) : (
-            <button type="button" onClick={putInStore} disabled={!ready || running || saving} className={`${button} bg-forest text-cream hover:bg-forest-soft disabled:opacity-40`}>
+            <button type="button" onClick={putInStore} disabled={!ready || running || saving} className={`${button} bg-brand text-white hover:bg-brand-dark disabled:opacity-40`}>
               {saving ? "Saving…" : product ? "Update it in my store" : "Put it in my store"}
             </button>
           )}

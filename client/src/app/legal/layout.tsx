@@ -1,5 +1,7 @@
 import Link from "next/link";
+import { LogoMark } from "@/components/marketing/logo";
 import { brand } from "@/lib/brand";
+import { ThemeToggle } from "@/components/theme";
 import { LegalLinks } from "@/components/legal/legal-links";
 
 export default function LegalLayout({ children }: LayoutProps<"/legal">) {
@@ -7,8 +9,8 @@ export default function LegalLayout({ children }: LayoutProps<"/legal">) {
     <div className="flex min-h-full flex-1 flex-col bg-cream text-ink">
       <header className="border-b border-sand bg-paper/80">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6 lg:px-8">
-          <Link href="/" className="font-display text-[1.6rem] font-semibold leading-none tracking-tight text-forest">
-            {brand.name}<span className="text-accent">.</span>
+          <Link href="/" className="inline-flex items-center gap-2 text-xl font-bold leading-none tracking-tight">
+            <LogoMark id="mv-legal" className="h-6 w-auto" /> {brand.name}
           </Link>
           <Link href="/legal" className="text-sm font-semibold text-dust hover:text-ink">
             Legal
@@ -24,7 +26,10 @@ export default function LegalLayout({ children }: LayoutProps<"/legal">) {
               {brand.supportEmail}
             </a>
           </p>
-          <LegalLinks />
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+            <LegalLinks />
+            <ThemeToggle className="text-xs" />
+          </div>
         </div>
       </footer>
     </div>

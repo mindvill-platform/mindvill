@@ -46,12 +46,12 @@ export function Ideas() {
     <div>
       <div role="group" aria-label="What do you know about?" className="flex flex-wrap justify-center gap-2.5">
         {TOPICS.map((t, i) => (
-          <button key={t.name} type="button" aria-pressed={at === i} onClick={() => setAt(i)} className={`h-11 rounded-full border px-5 font-medium transition-colors ${at === i ? "border-white bg-white text-night" : "border-white/25 text-white hover:border-white/70"}`}>{t.name}</button>
+          <button key={t.name} type="button" aria-pressed={at === i} onClick={() => setAt(i)} className={`h-11 rounded-full border px-5 font-medium transition-colors ${at === i ? "border-white bg-snow text-coal" : "border-white/25 text-white hover:border-white/70"}`}>{t.name}</button>
         ))}
       </div>
       <ul aria-live="polite" className="mt-10 grid gap-5 md:grid-cols-3">
         {topic.ideas.map((idea, i) => (
-          <li key={topic.name + i} className="flex min-h-52 animate-[pop_.4s_ease-out_both] flex-col rounded-3xl border border-white/12 bg-white/[.06] p-6" style={{ animationDelay: `${i * 80}ms` }}>
+          <li key={topic.name + i} className="flex min-h-52 animate-[pop_.4s_ease-out_both] flex-col rounded-3xl border border-white/12 bg-snow/[.06] p-6" style={{ animationDelay: `${i * 80}ms` }}>
             <span className="text-sm font-medium text-teal">{idea.kind}</span>
             <span className="mt-2 font-headline text-2xl font-bold leading-snug">{idea.title}</span>
             <span className="mt-auto pt-5 text-white/65">Could sell for <strong className="font-headline text-lg text-white">{idea.price}</strong></span>

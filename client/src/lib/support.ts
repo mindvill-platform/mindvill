@@ -1,12 +1,13 @@
 import type { TicketStatus, TicketTopic } from "./api";
+import type { ChipTone } from "@/components/ui/chip";
 
 export const ticketRef = (n: number) => `MV-${n}`;
 
-export const STATUS: Record<TicketStatus, { label: string; tone: string }> = {
-  open: { label: "Open", tone: "bg-accent/10 text-accent-dark" },
-  in_progress: { label: "In progress", tone: "bg-amber-100 text-amber-800" },
-  awaiting_creator: { label: "Awaiting you", tone: "bg-clay/10 text-clay" },
-  resolved: { label: "Resolved", tone: "bg-forest/10 text-forest" },
+export const STATUS: Record<TicketStatus, { label: string; tone: ChipTone }> = {
+  open: { label: "Open", tone: "sent" },
+  in_progress: { label: "In progress", tone: "active" },
+  awaiting_creator: { label: "Awaiting you", tone: "waiting" },
+  resolved: { label: "Resolved", tone: "good" },
 };
 
 /** The same status, worded for the support team ("Awaiting creator" rather than "Awaiting you") */

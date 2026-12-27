@@ -1,3 +1,4 @@
+import { PageWorking } from "@/components/ui/working";
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -22,8 +23,8 @@ const included = (academy: boolean, builder: boolean): { title: string; text: st
 export default function ProPage({ searchParams }: PageProps<"/dashboard/pro">) {
   return (
     <div className="space-y-6">
-      <h1 className="font-display text-[2.4rem] font-medium leading-none tracking-tight sm:text-5xl">{brand.name} Pro</h1>
-      <Suspense fallback={<div className="h-96 animate-pulse rounded-[1.75rem] bg-sand/60" />}>
+      <h1 className="font-display text-[1.9rem] font-medium leading-tight tracking-tight sm:text-[2.2rem]">{brand.name} Pro</h1>
+      <Suspense fallback={<PageWorking className="h-96" />}>
         <Plan searchParams={searchParams} />
       </Suspense>
     </div>
@@ -47,7 +48,7 @@ async function Plan({ searchParams }: Pick<PageProps<"/dashboard/pro">, "searchP
   }
   if (state === "paid") return <PaidReload />;
   const [pro, store] = await Promise.all([getProPlan(), getMyStore()]);
-  if (!pro) return <p className="rounded-[1.5rem] border border-dashed border-sand p-8 text-center text-dust">We couldn&apos;t load your plan. Refresh the page to try again.</p>;
+  if (!pro) return <p className="rounded-2xl border border-dashed border-sand p-8 text-center text-dust">We couldn&apos;t load your plan. Refresh the page to try again.</p>;
 
   // The link alone proves nothing, so only say it when a payment really just came in
   const justPaid = paid === "1" && pro.active && pro.payments.some((p) => p.status === "paid" && nowMs() - new Date(p.paidAt).getTime() < 3_600_000);
@@ -56,17 +57,17 @@ async function Plan({ searchParams }: Pick<PageProps<"/dashboard/pro">, "searchP
 
   return (
     <>
-      {justPaid && <p role="status" className="rounded-[1.5rem] bg-forest/10 p-5 font-semibold text-forest">Payment received. We&apos;ve emailed your receipt.</p>}
-      {state === "failed" && <p role="alert" className="rounded-[1.5rem] bg-clay/10 p-5 text-clay">The payment didn&apos;t go through. You can try again below.</p>}
+      {justPaid && <p role="status" className="rounded-2xl bg-leaf/10 p-5 font-semibold text-leaf">Payment received. We&apos;ve emailed your receipt.</p>}
+      {state === "failed" && <p role="alert" className="rounded-2xl bg-clay/10 p-5 text-clay">The payment didn&apos;t go through. You can try again below.</p>}
       {state === "pending" && (
-        <div role="status" className="rounded-[1.5rem] border border-sand bg-paper p-5">
+        <div role="status" className="rounded-2xl border border-sand bg-paper p-5">
           <p className="font-semibold">We&apos;re confirming your payment</p>
           <p className="mt-1 text-sm text-dust">Bank transfers can take a few minutes. This page checks again by itself. Please don&apos;t pay twice.</p>
-          <Recheck className="bg-forest text-cream hover:bg-forest-soft" />
+          <Recheck className="bg-brand text-white hover:bg-brand-dark" />
         </div>
       )}
 
-      <section className="rounded-[1.75rem] bg-forest p-6 text-cream sm:p-9">
+      <section className="rounded-2xl border border-cream/10 bg-forest p-6 text-cream sm:p-9">
         {pro.active && pro.until ? (
           <>
             <p className="text-[0.7rem] font-semibold uppercase tracking-[0.2em] text-accent-light">You&apos;re on Pro</p>
@@ -97,7 +98,7 @@ async function Plan({ searchParams }: Pick<PageProps<"/dashboard/pro">, "searchP
       </section>
 
       {state !== "pending" && (
-        <section className="rounded-[1.75rem] border border-sand bg-paper p-5 sm:p-6">
+        <section className="rounded-2xl border border-sand bg-paper p-5 sm:p-6">
           <h2 className="font-display mb-4 text-2xl font-medium">{pro.active ? "Add more time" : comingSoon ? "We're still building it" : "Go Pro"}</h2>
           {comingSoon ? (
             <p className="text-dust">There&apos;s nothing to pay yet. When Pro opens, the price will show here. Selling on {brand.name} works the same without it.</p>
@@ -114,7 +115,7 @@ async function Plan({ searchParams }: Pick<PageProps<"/dashboard/pro">, "searchP
       {pro.payments.length > 0 && (
         <section>
           <h2 className="font-display mb-3 text-2xl font-medium">Your payments</h2>
-          <ul className="divide-y divide-sand overflow-hidden rounded-[1.5rem] border border-sand bg-paper">
+          <ul className="divide-y divide-sand overflow-hidden rounded-2xl border border-sand bg-paper">
             {pro.payments.map((p) => (
               <li key={p.id} className="flex items-start justify-between gap-3 p-4 text-sm">
                 <div className="min-w-0">

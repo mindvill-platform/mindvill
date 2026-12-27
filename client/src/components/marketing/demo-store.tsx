@@ -61,7 +61,7 @@ export function DemoStore({ fees, host }: { fees: PublicFees; host: string }) {
           <span aria-hidden="true" className="flex gap-1.5">
             {["#f57f62", "#f3c969", "#4fc3d9"].map((c) => <span key={c} className="h-2.5 w-2.5 rounded-full" style={{ background: c }} />)}
           </span>
-          <span className="mx-auto flex min-w-0 items-center gap-2 rounded-md bg-white/10 px-4 py-1.5 text-xs text-white/80 sm:px-10">
+          <span className="mx-auto flex min-w-0 items-center gap-2 rounded-md bg-snow/10 px-4 py-1.5 text-xs text-white/80 sm:px-10">
             <LockIcon width={12} height={12} /> <span className="truncate">{host}/creator/ada-studio</span>
           </span>
           <span className="rounded-full bg-teal/20 px-2.5 py-1 text-[0.68rem] font-semibold text-teal">Demo</span>
@@ -81,7 +81,7 @@ export function DemoStore({ fees, host }: { fees: PublicFees; host: string }) {
               <div className="flex h-full flex-col p-5 lg:p-7">
                 <div role="group" aria-label="Filter products" className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
                   {KINDS.map((k) => (
-                    <button key={k} type="button" aria-pressed={kind === k} onClick={() => setKind(k)} className={`h-9 shrink-0 rounded-full px-4 text-sm font-medium transition-colors ${kind === k ? "bg-night text-white" : "bg-mist text-slate-ink hover:bg-ice"}`}>{k}</button>
+                    <button key={k} type="button" aria-pressed={kind === k} onClick={() => setKind(k)} className={`h-9 shrink-0 rounded-full px-4 text-sm font-medium transition-colors ${kind === k ? "bg-night text-white dark:bg-brand" : "bg-mist text-slate-ink hover:bg-ice"}`}>{k}</button>
                   ))}
                 </div>
                 <ul className="mt-4 grid grid-cols-2 content-start gap-3 sm:grid-cols-3 sm:gap-4 lg:overflow-y-auto">
@@ -107,7 +107,7 @@ export function DemoStore({ fees, host }: { fees: PublicFees; host: string }) {
                         <span className="grid h-12 w-12 place-items-center rounded-full bg-[#1f9d74] text-white"><CheckIcon width={26} height={26} strokeWidth={2.5} /></span>
                         <h3 ref={heading} tabIndex={-1} className="mt-4 font-headline text-3xl font-bold leading-tight outline-none">Payment received</h3>
                         <p className="mt-2 text-slate-ink">Your buyer gets the file straight away. You don’t have to send anything.</p>
-                        <button type="button" onClick={() => setDownloaded(true)} className="mt-5 inline-flex h-12 items-center gap-2 rounded-full bg-night px-6 text-sm font-semibold text-white hover:bg-night-soft">
+                        <button type="button" onClick={() => setDownloaded(true)} className="mt-5 inline-flex h-12 items-center gap-2 rounded-full bg-night px-6 text-sm font-semibold text-white hover:bg-night-soft dark:bg-brand dark:hover:bg-brand-dark">
                           {downloaded ? <CheckIcon /> : <DownloadIcon />} {downloaded ? "Saved (not really, it’s a demo)" : "Download"}
                         </button>
                         <p className="mt-3 break-all text-xs text-slate-ink">{item.file}</p>
@@ -150,9 +150,9 @@ function Cover({ item, className, large = false }: { item: Item; className: stri
         <Image src={book} alt="" sizes={large ? "260px" : "120px"} className="absolute inset-0 m-auto h-[88%] w-auto object-contain drop-shadow-[0_10px_14px_rgba(11,22,43,.35)]" />
       ) : (
         <>
-          <span className="absolute -right-6 -top-8 h-24 w-24 rounded-full bg-white/50" />
+          <span className="absolute -right-6 -top-8 h-24 w-24 rounded-full bg-snow/50" />
           <span className="absolute -bottom-10 -left-4 h-24 w-24 rounded-full border-[10px] border-white/50" />
-          <span className={`relative font-headline font-extrabold text-night ${large ? "text-7xl" : "text-4xl"}`}>{item.cover}</span>
+          <span className={`relative font-headline font-extrabold text-coal ${large ? "text-7xl" : "text-4xl"}`}>{item.cover}</span>
         </>
       )}
     </span>

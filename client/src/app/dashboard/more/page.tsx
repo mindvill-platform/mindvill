@@ -15,10 +15,10 @@ export default function MorePage() {
   return (
     <div className="space-y-6">
       <h1 className="font-display text-[2.4rem] font-medium leading-none tracking-tight">More</h1>
-      <Suspense fallback={<div className="h-24 animate-pulse rounded-[1.75rem] bg-sand/70" />}>
+      <Suspense fallback={<div className="h-24 animate-pulse rounded-2xl bg-sand/70" />}>
         <Account />
       </Suspense>
-      <ul className="overflow-hidden rounded-[1.75rem] border border-sand bg-paper">
+      <ul className="overflow-hidden rounded-2xl border border-sand bg-paper">
         <Suspense fallback={null}>
           <ProLink />
         </Suspense>
@@ -106,7 +106,7 @@ async function Account() {
   await getCurrentUser();
   const [profile, store] = await Promise.all([getProfile(), getMyStore()]);
   return (
-    <section className="flex items-center gap-4 rounded-[1.75rem] bg-forest p-5 text-cream">
+    <section className="flex items-center gap-4 rounded-2xl border border-cream/10 bg-forest p-5 text-cream">
       <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-accent text-lg font-semibold text-white">
         {initials(profile.fullName, profile.email)}
       </span>

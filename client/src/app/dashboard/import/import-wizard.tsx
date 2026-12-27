@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { guessColumn, parseCsv, toCsv, type Csv } from "@/lib/csv";
 import { runImportAction, type ImportPayload, type ImportResult } from "./actions";
+import { Working } from "@/components/ui/working";
 
 export type ImportKind = "products" | "customers";
 type StoreProduct = { id: string; title: string; fileCount: number };
@@ -178,7 +179,7 @@ export function ImportWizard({ initialKind, products, limits }: { initialKind: I
   if (done && kind) {
     const s = done.summary;
     return (
-      <section className="space-y-4 rounded-[1.75rem] border border-sand bg-paper p-5 sm:p-7" role="status">
+      <section className="space-y-4 rounded-2xl border border-sand bg-paper p-5 sm:p-7" role="status">
         <p className="font-display text-3xl font-medium">
           {s.ok} {kind === "products" ? (s.ok === 1 ? "product" : "products") : s.ok === 1 ? "customer" : "customers"} imported
         </p>
@@ -199,7 +200,7 @@ export function ImportWizard({ initialKind, products, limits }: { initialKind: I
           )}
         </ul>
         <div className="flex flex-wrap gap-2">
-          <Link href={kind === "products" ? "/dashboard/products" : "/dashboard/sales"} className={`${button} bg-forest text-cream hover:bg-forest-soft`}>
+          <Link href={kind === "products" ? "/dashboard/products" : "/dashboard/sales"} className={`${button} bg-brand text-white hover:bg-brand-dark`}>
             {kind === "products" ? "Go to products" : "Go to sales"}
           </Link>
           <button type="button" onClick={() => reset(kind === "products" ? "customers" : "products")} className={`${button} bg-sand/60 hover:bg-sand`}>
@@ -215,7 +216,7 @@ export function ImportWizard({ initialKind, products, limits }: { initialKind: I
     return (
       <section className="grid gap-3 sm:grid-cols-2 sm:gap-4">
         {(["products", "customers"] as const).map((k) => (
-          <div key={k} className="flex flex-col rounded-[1.75rem] border border-sand bg-paper p-5 sm:p-6">
+          <div key={k} className="flex flex-col rounded-2xl border border-sand bg-paper p-5 sm:p-6">
             <p className="text-xs font-semibold uppercase tracking-[0.15em] text-dust">{k === "products" ? "Step 1" : "Step 2"}</p>
             <h2 className="font-display mt-1 text-2xl font-medium">{k === "products" ? "Products" : "Customers"}</h2>
             <p className="mt-2 flex-1 text-sm text-dust">
@@ -224,7 +225,7 @@ export function ImportWizard({ initialKind, products, limits }: { initialKind: I
                 : "Email, name and the product each person bought. They get access without paying again, and nothing else: no marketing emails."}
             </p>
             <div className="mt-4 flex flex-wrap gap-2">
-              <button type="button" onClick={() => reset(k)} className={`${button} bg-forest text-cream hover:bg-forest-soft`}>
+              <button type="button" onClick={() => reset(k)} className={`${button} bg-brand text-white hover:bg-brand-dark`}>
                 Import {k}
               </button>
               <button type="button" onClick={() => download(k)} className={`${button} bg-sand/60 hover:bg-sand`}>
@@ -240,7 +241,7 @@ export function ImportWizard({ initialKind, products, limits }: { initialKind: I
   // ---------- Steps 2-4: file, columns, check ----------
   const shown = preview ? [...preview.rows].sort((a, b) => (a.status === b.status ? a.row - b.row : a.status === "error" ? -1 : b.status === "error" ? 1 : a.status === "skip" ? -1 : 1)) : [];
   return (
-    <section className="space-y-6 rounded-[1.75rem] border border-sand bg-paper p-5 sm:p-7">
+    <section className="space-y-6 rounded-2xl border border-sand bg-paper p-5 sm:p-7">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="font-display text-2xl font-medium">Import {kind}</h2>
         <button type="button" onClick={() => reset(null)} className="text-sm font-semibold text-dust hover:text-ink">
@@ -258,7 +259,7 @@ export function ImportWizard({ initialKind, products, limits }: { initialKind: I
         <label className="space-y-1.5 text-sm">
           <span className="font-semibold">CSV file</span>
           <input ref={fileInput} type="file" accept=".csv,text/csv" onChange={(e) => onFile(e.target.files?.[0])}
-            className="block w-full text-sm file:mr-3 file:h-10 file:rounded-full file:border-0 file:bg-forest file:px-4 file:font-semibold file:text-cream" />
+            className="block w-full text-sm file:mr-3 file:h-10 file:rounded-full file:border-0 file:bg-brand file:px-4 file:font-semibold file:text-white" />
           <span className="block text-xs text-dust">
             Up to {limits[kind]} rows. In Excel or Google Sheets: File → Download → CSV.{" "}
             <button type="button" onClick={() => download(kind)} className="font-semibold text-accent">Template</button>
@@ -347,13 +348,16 @@ export function ImportWizard({ initialKind, products, limits }: { initialKind: I
           {missing.length > 0 && <p className="text-sm text-clay">Choose a column for: {missing.join(", ")}.</p>}
 
           {!preview ? (
-            <button type="button" disabled={pending || missing.length > 0 || needsProduct} onClick={() => run(true)} className={`${button} bg-forest text-cream hover:bg-forest-soft`}>
+            <div className="flex flex-wrap items-center gap-4">
+            <button type="button" disabled={pending || missing.length > 0 || needsProduct} onClick={() => run(true)} className={`${button} bg-brand text-white hover:bg-brand-dark`}>
               {pending ? "Checking…" : "Check my file"}
             </button>
+            {pending && <Working say="Reading your file" />}
+            </div>
           ) : (
             <div className="space-y-4">
               <div className="flex flex-wrap gap-2 text-sm">
-                <span className="rounded-full bg-forest/10 px-3 py-1 font-semibold text-forest">{preview.summary.ok} ready</span>
+                <span className="rounded-full bg-leaf/10 px-3 py-1 font-semibold text-leaf">{preview.summary.ok} ready</span>
                 {preview.summary.skip > 0 && <span className="rounded-full bg-sand px-3 py-1 font-semibold">{preview.summary.skip} will be skipped</span>}
                 {preview.summary.error > 0 && <span className="rounded-full bg-clay/10 px-3 py-1 font-semibold text-clay">{preview.summary.error} with problems</span>}
               </div>
@@ -378,10 +382,10 @@ export function ImportWizard({ initialKind, products, limits }: { initialKind: I
                 </table>
               </div>
               <div className="flex flex-wrap items-center gap-3">
-                <button type="button" disabled={pending || preview.summary.ok === 0} onClick={() => run(false)} className={`${button} bg-forest text-cream hover:bg-forest-soft`}>
+                <button type="button" disabled={pending || preview.summary.ok === 0} onClick={() => run(false)} className={`${button} bg-brand text-white hover:bg-brand-dark`}>
                   {pending ? "Importing…" : `Import ${preview.summary.ok} ${kind === "products" ? (preview.summary.ok === 1 ? "product" : "products") : preview.summary.ok === 1 ? "customer" : "customers"}`}
                 </button>
-                <span className="text-sm text-dust">Rows with problems are left out. You can fix them and import the file again.</span>
+                {pending ? <Working say="Importing" /> : <span className="text-sm text-dust">Rows with problems are left out. You can fix them and import the file again.</span>}
               </div>
             </div>
           )}

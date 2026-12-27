@@ -19,7 +19,7 @@ export function TermsGateForm() {
       <button
         type="submit"
         disabled={pending}
-        className="flex h-12 w-full items-center justify-center rounded-full bg-forest text-sm font-semibold text-cream hover:bg-forest-soft disabled:opacity-60"
+        className="flex h-12 w-full items-center justify-center rounded-full bg-brand text-sm font-semibold text-white hover:bg-brand-dark disabled:opacity-60"
       >
         {pending ? "Saving…" : "Accept and continue"}
       </button>

@@ -8,7 +8,7 @@ export function Quiz({ questions }: { questions: QuizQuestion[] }) {
   const [picked, setPicked] = useState<Record<number, number>>({});
   const right = questions.filter((q, i) => picked[i] === q.answer).length;
   return (
-    <section aria-label="Quiz" className="space-y-6 rounded-[1.5rem] border border-sand bg-paper p-5 sm:p-6">
+    <section aria-label="Quiz" className="space-y-6 rounded-2xl border border-sand bg-paper p-5 sm:p-6">
       <div className="flex items-baseline justify-between gap-3">
         <h2 className="font-display text-2xl font-medium">Check yourself</h2>
         <p className="text-sm text-dust" role="status">{right} of {questions.length} right</p>
@@ -23,7 +23,7 @@ export function Quiz({ questions }: { questions: QuizQuestion[] }) {
               <label
                 key={n}
                 className={`flex cursor-pointer items-start gap-3 rounded-xl border px-3 py-2.5 has-focus-visible:outline-2 has-focus-visible:outline-accent ${
-                  choice !== n ? "border-sand bg-white" : correct ? "border-forest bg-forest/10" : "border-clay bg-clay/10"
+                  choice !== n ? "border-sand bg-white" : correct ? "border-forest bg-leaf/10" : "border-clay bg-clay/10"
                 }`}
               >
                 <input type="radio" name={`q${i}`} checked={choice === n} onChange={() => setPicked({ ...picked, [i]: n })} className="mt-1 h-4 w-4 shrink-0 accent-forest" />

@@ -72,7 +72,7 @@ export default async function HomePage() {
                 Open a store, set your price in naira and share it on WhatsApp. Buyers pay and download, and your share goes to your bank account.
               </p>
               <div className="mt-8 flex animate-rise flex-col items-center gap-3 [animation-delay:240ms] sm:flex-row sm:justify-center lg:justify-start">
-                <Link href="/signup" className="inline-flex h-14 items-center gap-2 rounded-full bg-white px-8 text-lg font-semibold text-night transition-transform hover:-translate-y-0.5">Start selling free</Link>
+                <Link href="/signup" className="inline-flex h-14 items-center gap-2 rounded-full bg-snow px-8 text-lg font-semibold text-coal transition-transform hover:-translate-y-0.5">Start selling free</Link>
                 <a href="#try" className="inline-flex h-14 items-center gap-2 rounded-full px-6 text-lg font-semibold text-white hover:underline">Try a demo store <ArrowIcon className="rotate-90" /></a>
               </div>
             </div>
@@ -83,7 +83,7 @@ export default async function HomePage() {
         </div>
 
         {/* Demo store: sits across the navy and the light, like a window opened over the page */}
-        <section id="try" className="bg-[linear-gradient(180deg,var(--color-night)_0,var(--color-night)_24rem,var(--color-frost)_24rem)] px-4 pb-24 pt-14 sm:px-5 lg:px-8 lg:pb-32">
+        <section id="try" className="bg-[linear-gradient(180deg,var(--color-night)_0,var(--color-night)_24rem,var(--mv-frost)_24rem)] px-4 pb-24 pt-14 sm:px-5 lg:px-8 lg:pb-32">
           <div className="mx-auto max-w-6xl">
             <h2 className="text-center font-headline text-4xl font-bold tracking-tight text-white sm:text-5xl">Be the buyer for a minute</h2>
             <p className="mx-auto mb-10 mt-3 max-w-lg text-center text-lg text-white/75">Pick something, pay for it and see what happens on both sides.</p>
@@ -99,7 +99,7 @@ export default async function HomePage() {
               {SELL.map(({ icon: I, title, body, tint }) => (
                 <li key={title} className="reveal group">
                   <span className="relative inline-grid h-14 w-14 place-items-center">
-                    <span aria-hidden="true" className="absolute inset-0 translate-x-2 translate-y-1.5 rounded-2xl transition-transform duration-300 group-hover:translate-x-0 group-hover:translate-y-0" style={{ background: tint }} />
+                    <span aria-hidden="true" className="absolute inset-0 translate-x-2 translate-y-1.5 rounded-2xl transition-transform duration-300 dark:opacity-20 group-hover:translate-x-0 group-hover:translate-y-0" style={{ background: tint }} />
                     <I width={32} height={32} strokeWidth={1.5} className="relative text-night" />
                   </span>
                   <h3 className="mt-5 font-headline text-xl font-bold text-night">{title}</h3>
@@ -176,7 +176,7 @@ export default async function HomePage() {
                   <div className="slab h-full p-6 transition-transform duration-300 hover:-translate-y-1.5">
                     <I width={26} height={26} className="text-brand" />
                     <h3 className="mt-4 font-headline text-lg font-bold text-night">{title}</h3>
-                    {soon && <p className="mt-1 text-sm font-semibold text-[#b5401f]">Coming with Pro</p>}
+                    {soon && <p className="mt-1 text-sm font-semibold text-[#b5401f] dark:text-coral">Coming with Pro</p>}
                     <p className="mt-2 text-[0.95rem] leading-relaxed text-slate-ink">{body}</p>
                   </div>
                 </li>
@@ -212,7 +212,7 @@ export default async function HomePage() {
           <div aria-hidden="true" className="absolute inset-0 -z-10 bg-[radial-gradient(closest-side,rgba(11,22,43,.86),rgba(11,22,43,.25))]" />
           <h2 className="font-headline text-5xl font-extrabold leading-none tracking-[-0.03em] sm:text-7xl">Open your store<br />today</h2>
           <p className="mx-auto mt-5 max-w-md text-lg text-white/80">It’s free, and it takes a few minutes on your phone.</p>
-          <Link href="/signup" className="mt-9 inline-flex h-14 items-center rounded-full bg-white px-9 text-lg font-semibold text-night transition-transform hover:-translate-y-0.5">Start selling free</Link>
+          <Link href="/signup" className="mt-9 inline-flex h-14 items-center rounded-full bg-snow px-9 text-lg font-semibold text-coal transition-transform hover:-translate-y-0.5">Start selling free</Link>
         </section>
       </main>
       <MarketingFooter />
@@ -240,9 +240,9 @@ function MoneyFlow() {
               <path d="M0 4h100" stroke={i === 1 ? "#4fc3d9" : "#f57f62"} strokeWidth="3" strokeDasharray="8 6" vectorEffect="non-scaling-stroke" className="animate-[flow_1s_linear_infinite]" />
             </svg>
           )}
-          <div className={`w-60 shrink-0 rounded-3xl border p-6 ${i === 2 ? "border-transparent bg-white text-night" : "border-white/15 bg-white/[.06]"}`}>
+          <div className={`w-60 shrink-0 rounded-3xl border p-6 ${i === 2 ? "border-transparent bg-snow text-coal" : "border-white/15 bg-snow/[.06]"}`}>
             <p className="font-headline text-xl font-bold">{s.title}</p>
-            <p className={`mt-1 ${i === 2 ? "text-slate-ink" : "text-white/70"}`}>{s.body}</p>
+            <p className={`mt-1 ${i === 2 ? "text-coal/70" : "text-white/70"}`}>{s.body}</p>
           </div>
         </li>
       ))}

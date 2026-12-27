@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { getCurrentUser } from "@/lib/auth";
 import { adminFetch, type QueueTicket, type SupportMetrics } from "@/lib/admin";
-import { formatMinutes, STAFF_STATUS, supportDate, ticketRef, topicLabel } from "@/lib/support";
+import { formatMinutes, STAFF_STATUS, STATUS, supportDate, ticketRef, topicLabel } from "@/lib/support";
 import { Badge, Card, Checkbox, Empty, PageTitle, SearchForm, Skeleton } from "../parts";
 
 export const metadata: Metadata = { title: "Support" };
@@ -88,7 +88,7 @@ async function Queue({ searchParams }: Pick<PageProps<"/admin/support">, "search
       {tickets.length === 0 ? (
         <Empty>No tickets here.</Empty>
       ) : (
-        <ul className="divide-y divide-sand overflow-hidden rounded-[1.5rem] border border-sand bg-paper">
+        <ul className="divide-y divide-sand overflow-hidden rounded-2xl border border-sand bg-paper">
           {tickets.map((t) => (
             <li key={t.id} className={t.overdue ? "bg-clay/5" : ""}>
               <Link href={`/admin/support/${t.id}`} className="flex items-start justify-between gap-3 p-4 hover:bg-cream/60">
@@ -102,7 +102,7 @@ async function Queue({ searchParams }: Pick<PageProps<"/admin/support">, "search
                   <div className="flex flex-wrap justify-end gap-1">
                     {t.overdue && <Badge tone="danger">Overdue</Badge>}
                     {t.topic === "payout" && t.status !== "resolved" && <Badge tone="danger">Payout</Badge>}
-                    <Badge tone={t.status === "resolved" ? "good" : "neutral"}>{STAFF_STATUS[t.status]}</Badge>
+                    <Badge tone={STATUS[t.status].tone}>{STAFF_STATUS[t.status]}</Badge>
                   </div>
                   <p className="text-xs text-dust">Opened {supportDate.format(new Date(t.createdAt))}</p>
                 </div>

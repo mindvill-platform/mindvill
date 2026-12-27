@@ -20,7 +20,7 @@ export async function TermsGate() {
   const docs = status.pending.map((p) => LEGAL_DOCS[p.document]).filter(Boolean);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-ink/60 p-0 backdrop-blur-sm sm:items-center sm:p-6">
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 p-0 backdrop-blur-sm sm:items-center sm:p-6">
       <div role="dialog" aria-modal="true" aria-labelledby="terms-gate-title" className="w-full max-w-lg rounded-t-[2rem] bg-paper p-6 shadow-2xl sm:rounded-[2rem] sm:p-8">
         <p className="text-xs font-semibold uppercase tracking-[0.15em] text-dust">{status.firstTime ? `Welcome to ${brand.name}` : "We've updated our terms"}</p>
         <h2 id="terms-gate-title" className="font-display mt-2 text-3xl font-medium leading-tight">

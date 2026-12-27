@@ -1,3 +1,4 @@
+import { PageWorking } from "@/components/ui/working";
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -11,10 +12,10 @@ export default function AcademyPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="font-display text-[2.4rem] font-medium leading-none tracking-tight sm:text-5xl">Academy</h1>
+        <h1 className="font-display text-[1.9rem] font-medium leading-tight tracking-tight sm:text-[2.2rem]">Academy</h1>
         <p className="mt-3 max-w-2xl text-dust">Learn a skill, then turn it into something you can sell. Short lessons in plain words, with video where seeing it helps.</p>
       </div>
-      <Suspense fallback={<div className="h-96 animate-pulse rounded-[1.75rem] bg-sand/60" />}>
+      <Suspense fallback={<PageWorking className="h-96" />}>
         <Courses />
       </Suspense>
     </div>
@@ -24,12 +25,12 @@ export default function AcademyPage() {
 async function Courses() {
   await getCurrentUser();
   const [{ canRead, courses }, pro] = await Promise.all([getAcademy(), getProPlan()]);
-  if (courses.length === 0) return <p className="rounded-[1.5rem] border border-dashed border-sand p-8 text-center text-dust">The first lessons are on their way.</p>;
+  if (courses.length === 0) return <p className="rounded-2xl border border-dashed border-sand p-8 text-center text-dust">The first lessons are on their way.</p>;
 
   return (
     <>
       {!canRead && (
-        <section className="flex flex-wrap items-center justify-between gap-4 rounded-[1.75rem] bg-forest p-6 text-cream sm:p-8">
+        <section className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-cream/10 bg-forest p-6 text-cream sm:p-8">
           <div>
             <p className="font-display text-2xl font-medium">The Academy is part of Pro</p>
             <p className="mt-1 text-sm text-cream/75">{pro?.open ? "Go Pro to open every lesson below." : "Pro isn't on sale right now."}</p>
@@ -46,7 +47,7 @@ async function Courses() {
               const videos = course.lessons.filter((l) => l.hasVideo).length;
               const next = course.lessons.find((l) => !l.done) ?? course.lessons[0]!;
               return (
-                <li key={course.slug} className="flex flex-col rounded-[1.75rem] border border-sand bg-paper p-5 sm:p-6">
+                <li key={course.slug} className="flex flex-col rounded-2xl border border-sand bg-paper p-5 sm:p-6">
                   <h3 className="font-display text-xl font-medium">{course.title}</h3>
                   <p className="mt-1 text-dust">{course.summary}</p>
                   <p className="mt-4 text-sm font-semibold">
@@ -72,7 +73,7 @@ async function Courses() {
                     </ol>
                   </details>
                   {canRead && (
-                    <Link href={lessonPath(course.slug, next.slug)} className="mt-5 inline-flex h-11 items-center justify-center self-start rounded-full bg-forest px-5 font-semibold text-cream hover:bg-forest-soft">
+                    <Link href={lessonPath(course.slug, next.slug)} className="mt-5 inline-flex h-11 items-center justify-center self-start rounded-full bg-brand px-5 font-semibold text-white hover:bg-brand-dark">
                       {done === 0 ? "Start" : done === course.lessons.length ? "Read again" : "Continue"}
                     </Link>
                   )}

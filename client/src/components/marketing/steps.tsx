@@ -49,7 +49,7 @@ export function Steps({ host }: { host: string }) {
               className={`relative w-full overflow-hidden rounded-2xl p-5 text-left transition-colors ${step === i ? "bg-white shadow-[0_12px_40px_-18px_rgba(11,22,43,.35)]" : "hover:bg-white/60"}`}
             >
               <span className="flex items-start gap-4">
-                <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-full font-headline font-bold ${step === i ? "bg-night text-white" : "bg-ice text-harbour"}`}>{i + 1}</span>
+                <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-full font-headline font-bold ${step === i ? "bg-night text-white dark:bg-brand" : "bg-ice text-harbour"}`}>{i + 1}</span>
                 <span>
                   <span className="block pt-1 font-headline text-xl font-bold text-night">{s.title}</span>
                   <span className={`grid transition-[grid-template-rows] duration-300 ${step === i ? "grid-rows-[1fr]" : "grid-rows-[0fr]"}`}>
@@ -107,7 +107,7 @@ export function Steps({ host }: { host: string }) {
                 <div className="ml-auto mt-5 max-w-[88%] animate-[pop_.4s_.2s_ease-out_both] rounded-2xl rounded-tr-sm bg-[#d9fdd3] p-3.5 text-[#14281b] shadow-sm">
                   Hello everyone! My practice pack is out. Get it here: <span className="font-medium text-[#0a63a8] [overflow-wrap:anywhere]">{link}</span>
                 </div>
-                <div className="mt-3 max-w-[80%] animate-[pop_.4s_1.1s_ease-out_both] rounded-2xl rounded-tl-sm bg-white p-3.5 text-[#14281b] shadow-sm">
+                <div className="mt-3 max-w-[80%] animate-[pop_.4s_1.1s_ease-out_both] rounded-2xl rounded-tl-sm bg-snow p-3.5 text-[#14281b] shadow-sm">
                   <span className="block text-sm font-semibold text-[#b4502f]">Mama Tobi</span>
                   How much is it, and how do I get it?
                 </div>

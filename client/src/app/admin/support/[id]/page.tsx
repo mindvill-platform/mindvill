@@ -4,7 +4,7 @@ import Link from "next/link";
 import { getCurrentUser } from "@/lib/auth";
 import { adminFetch, type SupportTicketDetail } from "@/lib/admin";
 import { formatNaira } from "@/lib/money";
-import { formatMinutes, STAFF_STATUS, supportDate, ticketRef, topicLabel } from "@/lib/support";
+import { formatMinutes, STAFF_STATUS, STATUS, supportDate, ticketRef, topicLabel } from "@/lib/support";
 import { Badge, Card, Skeleton } from "../../parts";
 import { StaffReplyForm, StatusButtons } from "./staff-actions";
 
@@ -39,7 +39,7 @@ async function Ticket({ params }: Pick<PageProps<"/admin/support/[id]">, "params
           </p>
           <h1 className="font-display mt-1 text-3xl font-medium leading-tight">{ticket.subject}</h1>
           <div className="mt-2 flex flex-wrap gap-1.5">
-            <Badge tone={ticket.status === "resolved" ? "good" : "neutral"}>{STAFF_STATUS[ticket.status]}</Badge>
+            <Badge tone={STATUS[ticket.status].tone}>{STAFF_STATUS[ticket.status]}</Badge>
             {ticket.overdue && <Badge tone="danger">Past the response target</Badge>}
             {ticket.topic === "payout" && <Badge tone="danger">Payout</Badge>}
           </div>

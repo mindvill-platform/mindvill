@@ -51,7 +51,7 @@ export function ShareKit({ storeName, url, qrSvg, live }: Props) {
     "inline-flex h-11 items-center justify-center gap-2 rounded-full border text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-45";
 
   return (
-    <section className="rounded-[1.75rem] border border-sand bg-paper p-6 sm:p-7">
+    <section className="rounded-2xl border border-sand bg-paper p-6 sm:p-7">
       <div className="flex items-center justify-between gap-3">
         <p className="text-[0.7rem] font-semibold uppercase tracking-[0.2em] text-dust">Your store link</p>
         {!live && (
@@ -67,7 +67,7 @@ export function ShareKit({ storeName, url, qrSvg, live }: Props) {
 
       <div className="mt-5 flex gap-5">
         <div className="grid flex-1 grid-cols-2 content-start gap-2 lg:grid-cols-1 min-[1500px]:grid-cols-2">
-          <button type="button" onClick={copy} disabled={!live} className={`${btn} col-span-full border-forest bg-forest text-cream hover:bg-forest-soft`}>
+          <button type="button" onClick={copy} disabled={!live} className={`${btn} col-span-full border-forest bg-brand text-white hover:bg-brand-dark`}>
             {copied ? <CheckIcon width={17} height={17} /> : <CopyIcon width={17} height={17} />}
             {copied ? "Copied" : "Copy link"}
           </button>
@@ -95,7 +95,7 @@ export function ShareKit({ storeName, url, qrSvg, live }: Props) {
         </div>
 
         <div className="hidden w-32 shrink-0 flex-col items-center gap-2 min-[420px]:flex">
-          <div className={`relative w-full rounded-2xl border border-sand bg-[#f4ede1] p-2.5 ${live ? "" : "opacity-40"}`}>
+          <div className={`relative w-full rounded-2xl border border-sand bg-snow p-2.5 ${live ? "" : "opacity-40"}`}>
             <div className="aspect-square w-full [&>svg]:h-full [&>svg]:w-full" dangerouslySetInnerHTML={{ __html: qrSvg }} />
           </div>
           <button
@@ -143,9 +143,9 @@ async function drawPoster(storeName: string, url: string, display: string) {
   canvas.height = H;
   const ctx = canvas.getContext("2d")!;
 
-  ctx.fillStyle = "#f4ede1";
+  ctx.fillStyle = "#ffffff";
   ctx.fillRect(0, 0, W, H);
-  ctx.fillStyle = "#0f3a2b";
+  ctx.fillStyle = "#0b162b";
   ctx.beginPath();
   ctx.roundRect(60, 60, W - 120, H - 120, 56);
   ctx.fill();
@@ -155,7 +155,7 @@ async function drawPoster(storeName: string, url: string, display: string) {
   ctx.font = `600 30px ${uiFont}`;
   ctx.fillText("SCAN TO SHOP", W / 2, 205);
 
-  ctx.fillStyle = "#f4ede1";
+  ctx.fillStyle = "#ffffff";
   let size = 92;
   ctx.font = `500 ${size}px ${displayFont}`;
   while (ctx.measureText(storeName).width > W - 240 && size > 44) {
@@ -165,17 +165,17 @@ async function drawPoster(storeName: string, url: string, display: string) {
   ctx.fillText(storeName, W / 2, 315);
 
   const qr = document.createElement("canvas");
-  await QRCode.toCanvas(qr, url, { width: 560, margin: 0, color: { dark: "#0f3a2b", light: "#fbf7f0" }, errorCorrectionLevel: "M" });
-  ctx.fillStyle = "#fbf7f0";
+  await QRCode.toCanvas(qr, url, { width: 560, margin: 0, color: { dark: "#0b162b", light: "#ffffff" }, errorCorrectionLevel: "M" });
+  ctx.fillStyle = "#ffffff";
   ctx.beginPath();
   ctx.roundRect((W - 640) / 2, 390, 640, 640, 40);
   ctx.fill();
   ctx.drawImage(qr, (W - 560) / 2, 430);
 
-  ctx.fillStyle = "#f4ede1";
+  ctx.fillStyle = "#ffffff";
   ctx.font = `600 44px ${uiFont}`;
   ctx.fillText(display, W / 2, 1130);
-  ctx.fillStyle = "rgba(244,237,225,0.6)";
+  ctx.fillStyle = "rgba(255,255,255,0.7)";
   ctx.font = `400 28px ${uiFont}`;
   ctx.fillText(`Powered by ${brand.name}`, W / 2, 1195);
 
