@@ -3,7 +3,7 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import type { AuthError } from "@supabase/supabase-js";
+import type { AuthError, EmailOtpType } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
 import { safeNext } from "@/lib/redirect";
 import { siteUrl } from "@/lib/site";
@@ -68,6 +68,9 @@ function friendlyError(error: AuthError): string {
       return "Too many attempts. Please wait a minute and try again.";
     case "email_address_invalid":
       return "That email address can't be used. Try another one.";
+    case "email_address_not_authorized": // Supabase's own email service only writes to the project's team
+      console.error("Supabase refused to send an email: custom SMTP isn't set up (see emails/README.md)");
+      return "We couldn't send your email. Please try again later.";
     case "signup_disabled":
       return "Sign-ups are closed at the moment.";
   }
@@ -161,6 +164,7 @@ export async function requestPasswordReset(_prev: FormState, formData: FormData)
   if (error && (error.code?.startsWith("over_") || error.name === "AuthRetryableFetchError")) {
     return { error: friendlyError(error), values };
   }
+  if (error) console.error("Password reset email not sent:", error.code, error.message);
 
   redirect("/check-email?reason=reset");
 }
@@ -177,6 +181,26 @@ export async function updatePassword(_prev: FormState, formData: FormData): Prom
   if (error) return { error: friendlyError(error) };
 
   redirect("/dashboard");
+}
+
+const LINK_TYPES: EmailOtpType[] = ["signup", "invite", "magiclink", "recovery", "email_change", "email"];
+
+/** Uses up the one-time link from an email, signs the person in and takes them where they were going. */
+export async function confirmEmailLink(_prev: FormState, formData: FormData): Promise<FormState> {
+  const type = LINK_TYPES.find((t) => t === formData.get("type"));
+  const tokenHash = String(formData.get("tokenHash") ?? "");
+  const broken = { error: "This link has expired or was already used. Links work once." };
+  if (!type || !tokenHash) return broken;
+
+  const supabase = await createClient();
+  const { error } = await supabase.auth.verifyOtp({ type, token_hash: tokenHash });
+  if (error?.name === "AuthRetryableFetchError" || error?.code?.startsWith("over_")) return { error: friendlyError(error) };
+  if (error) {
+    console.error("Email link verification failed:", error.code, error.message);
+    return broken;
+  }
+
+  redirect(type === "recovery" ? "/reset-password" : safeNext(formData.get("next")));
 }
 
 export async function signOut(): Promise<void> {

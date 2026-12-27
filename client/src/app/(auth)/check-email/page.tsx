@@ -29,7 +29,7 @@ export default function CheckEmailPage({ searchParams }: PageProps<"/check-email
         <Message searchParams={searchParams} />
       </Suspense>
       <p className="mt-4 text-xs text-neutral-500">
-        Can’t find it? Check your spam or promotions folder. Open the link on this same device and browser.
+        Can’t find it? Check your spam or promotions folder.
       </p>
       <Link href="/login" className="mt-6 inline-block text-sm font-semibold text-brand hover:underline">
         Back to log in
