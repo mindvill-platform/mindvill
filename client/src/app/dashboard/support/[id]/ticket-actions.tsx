@@ -21,7 +21,7 @@ export function ReplyForm({ ticketId }: { ticketId: string }) {
         className="block w-full rounded-2xl border border-sand bg-cream/40 px-4 py-3 text-base outline-none focus:border-accent sm:text-sm"
       />
       <div className="flex items-center gap-3">
-        <button type="submit" disabled={pending} className="inline-flex h-10 items-center rounded-full bg-forest px-5 text-sm font-semibold text-cream hover:bg-forest-soft disabled:opacity-50">
+        <button type="submit" disabled={pending} className="inline-flex h-10 items-center rounded-full bg-brand px-5 text-sm font-semibold text-white hover:bg-brand-dark disabled:opacity-50">
           {pending ? "Sending…" : "Send reply"}
         </button>
         {state.error && <p role="alert" className="text-sm text-clay">{state.error}</p>}

@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-/** "I agree to the terms and privacy policy", for signup and, later, checkout */
+/** Age and "I agree to the terms and privacy policy", for signup */
 export function LegalCheckbox({ errors, name = "accept" }: { errors?: string[] | undefined; name?: string }) {
   const error = errors?.[0];
   return (
@@ -15,7 +15,7 @@ export function LegalCheckbox({ errors, name = "accept" }: { errors?: string[] |
           className="mt-0.5 h-4 w-4 shrink-0 accent-forest"
         />
         <span>
-          I agree to the{" "}
+          I&apos;m 18 or over, or I have my parent or guardian&apos;s permission, and I agree to the{" "}
           <Link href="/legal/terms" target="_blank" className="font-semibold text-brand underline-offset-2 hover:underline">
             terms of service
           </Link>{" "}

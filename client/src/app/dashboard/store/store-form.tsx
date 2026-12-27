@@ -5,6 +5,7 @@ import { checkSlug, type SlugCheck, type StoreFormState } from "./actions";
 import { Field } from "@/components/ui/field";
 import { SubmitButton } from "@/components/ui/button";
 import { Alert } from "@/components/ui/alert";
+import { brand } from "@/lib/brand";
 import { slugify, storeLink, SLUG_MAX } from "@/lib/slug";
 
 type Props = {
@@ -113,6 +114,24 @@ export function StoreForm({ action, initial, submitLabel, pendingLabel }: Props)
         />
         {state.fieldErrors?.bio && <p className="text-xs text-red-600">{state.fieldErrors.bio[0]}</p>}
       </div>
+
+      {!initial && (
+        <div>
+          <label className="flex items-start gap-2.5 text-sm text-neutral-700">
+            <input
+              type="checkbox"
+              name="adult"
+              required
+              defaultChecked={state.values?.adult}
+              aria-invalid={state.fieldErrors?.adult ? true : undefined}
+              aria-describedby={state.fieldErrors?.adult ? "adult-error" : undefined}
+              className="mt-0.5 h-4 w-4 shrink-0 accent-forest"
+            />
+            <span>I&apos;m 18 or over. You need to be to sell on {brand.name}.</span>
+          </label>
+          {state.fieldErrors?.adult && <p id="adult-error" className="mt-1 text-xs text-red-600">{state.fieldErrors.adult[0]}</p>}
+        </div>
+      )}
 
       <SubmitButton pendingText={pendingLabel} className="sm:w-auto sm:px-6">
         {submitLabel}

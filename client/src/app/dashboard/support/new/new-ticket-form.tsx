@@ -30,7 +30,7 @@ export function NewTicketForm({ sales, initialOrderId }: { sales: SaleOption[]; 
             <label
               key={t.value}
               className={`flex cursor-pointer items-center gap-2.5 rounded-xl border px-3 py-2.5 text-sm transition-colors ${
-                topic === t.value ? "border-forest bg-forest/5 font-semibold" : "border-sand bg-paper hover:bg-cream"
+                topic === t.value ? "border-forest bg-ink/5 font-semibold" : "border-sand bg-paper hover:bg-cream"
               }`}
             >
               <input type="radio" name="topic" value={t.value} checked={topic === t.value} onChange={() => setTopic(t.value)} className="accent-forest" />

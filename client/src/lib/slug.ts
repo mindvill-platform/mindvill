@@ -1,6 +1,8 @@
 // Mirrors server/src/lib/slug.ts for instant feedback while typing.
 // The server is the source of truth and checks again on save.
 
+import { siteUrl } from "./site";
+
 export const SLUG_MAX = 30;
 
 export function slugify(input: string): string {
@@ -17,6 +19,5 @@ export function slugify(input: string): string {
 
 /** What the public store link looks like, e.g. "mindvill.com/creator/ada-books" */
 export function storeLink(slug: string): string {
-  const site = process.env.NEXT_PUBLIC_SITE_URL ?? "https://mindvill.com";
-  return `${new URL(site).host}/creator/${slug || "your-store"}`;
+  return `${new URL(siteUrl()).host}/creator/${slug || "your-store"}`;
 }

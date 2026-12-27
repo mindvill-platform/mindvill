@@ -12,7 +12,7 @@ import { ReasonAction } from "../../reason-action";
 import { GiveProForm } from "./give-pro-form";
 import { FeeWaiverForm } from "./fee-waiver-form";
 import { describeFee } from "@/lib/fee-text";
-import { formatAmount } from "@/lib/money";
+import { formatAmount, formatUsd } from "@/lib/money";
 
 export const metadata: Metadata = { title: "Store" };
 
@@ -49,7 +49,7 @@ async function StoreDetail({ params }: Pick<PageProps<"/admin/stores/[id]">, "pa
             {" · "}since {adminDate.format(new Date(store.createdAt))}
           </p>
         </div>
-        {store.heldAt ? <Badge tone="danger">On hold</Badge> : <Badge tone="good">Active</Badge>}
+        {store.heldAt ? <Badge tone="waiting">On hold</Badge> : <Badge tone="good">Active</Badge>}
       </header>
 
       <Card className={`p-5 ${store.heldAt ? "border-clay/40 bg-clay/5" : ""}`}>
@@ -141,7 +141,7 @@ async function StoreDetail({ params }: Pick<PageProps<"/admin/stores/[id]">, "pa
           {data.feeTerms.feePayerIsDefault ? " (platform default)" : " (the creator's choice)"}.
         </p>
         {data.feeTerms.waiver ? (
-          <p className={`mt-2 rounded-xl p-3 text-sm ${data.feeTerms.waiver.active ? "bg-forest/10 text-forest" : "bg-sand/60"}`}>
+          <p className={`mt-2 rounded-xl p-3 text-sm ${data.feeTerms.waiver.active ? "bg-leaf/10 text-leaf" : "bg-sand/60"}`}>
             Launch waiver {data.feeTerms.waiver.active ? "active" : "ended"}: no platform fee
             {data.feeTerms.waiver.until ? ` until ${adminDate.format(new Date(data.feeTerms.waiver.until))}` : ""}
             {data.feeTerms.waiver.until && data.feeTerms.waiver.limit !== null ? " or" : ""}
@@ -163,6 +163,11 @@ async function StoreDetail({ params }: Pick<PageProps<"/admin/stores/[id]">, "pa
               ? `Pro ended ${adminDate.format(new Date(data.pro.until))}.`
               : "Not on Pro."}
         </p>
+        {data.ai.spentMicros > 0 && (
+          <p className="mt-1 text-sm text-dust">
+            AI builder this month: {formatUsd(data.ai.spentMicros)} of {formatUsd(data.ai.allowanceMicros)}.
+          </p>
+        )}
         {data.pro.payments.length > 0 && (
           <ul className="mt-3 space-y-1 text-sm">
             {data.pro.payments.map((p) => (
@@ -187,7 +192,7 @@ async function StoreDetail({ params }: Pick<PageProps<"/admin/stores/[id]">, "pa
         {data.products.length === 0 ? (
           <Empty>No products yet.</Empty>
         ) : (
-          <ul className="divide-y divide-sand overflow-hidden rounded-[1.5rem] border border-sand bg-paper">
+          <ul className="divide-y divide-sand overflow-hidden rounded-2xl border border-sand bg-paper">
             {data.products.map((p) => (
               <ProductRow key={p.id} product={{ ...p, store: { id: store.id, name: store.name, slug: store.slug } }} showStore={false} />
             ))}
@@ -200,7 +205,7 @@ async function StoreDetail({ params }: Pick<PageProps<"/admin/stores/[id]">, "pa
         {data.orders.length === 0 ? (
           <Empty>No sales yet.</Empty>
         ) : (
-          <ul className="divide-y divide-sand overflow-hidden rounded-[1.5rem] border border-sand bg-paper">
+          <ul className="divide-y divide-sand overflow-hidden rounded-2xl border border-sand bg-paper">
             {data.orders.map((o) => (
               <OrderRow key={o.id} order={o} showStore={false} />
             ))}

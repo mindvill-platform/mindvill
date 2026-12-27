@@ -108,7 +108,7 @@ export const SETTINGS = [
     key: "pro.ngn.monthly",
     group: "Pro plan",
     label: "Pro: price for one month (NGN)",
-    help: "₦0 means one month isn't on sale. Setting a price shows the Pro page to creators. A change applies to new payments only.",
+    help: "₦0 means one month isn't on sale. Until a price is set, creators see Pro as coming soon. A change applies to new payments only.",
     kind: "naira",
     min: 0,
     max: 100_000_000, // ₦1,000,000 in kobo
@@ -123,6 +123,16 @@ export const SETTINGS = [
     min: 0,
     max: 1_000_000_000, // ₦10,000,000 in kobo
     default: 0,
+  },
+  {
+    key: "builder.monthlyCents",
+    group: "AI product builder",
+    label: "AI allowance per Pro creator each month (US cents)",
+    help: "The most the AI may cost us for one creator in a month. 300 is $3. Creators see it as a percentage used. When it runs out, they wait for the next month. 0 closes the builder.",
+    kind: "integer",
+    min: 0,
+    max: 100_000,
+    default: 300,
   },
   {
     key: "downloads.maxPerDay",

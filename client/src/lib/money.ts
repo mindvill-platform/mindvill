@@ -18,6 +18,9 @@ export function formatAmount(kobo: number): string {
   return kobo === 0 ? "₦0" : (kobo < 0 ? "−" : "") + formatNaira(Math.abs(kobo));
 }
 
+/** Millionths of a US dollar → "$1.25". What the AI costs us; creators never see it. */
+export const formatUsd = (micros: number) => `$${(micros / 1_000_000).toFixed(2)}`;
+
 /** "5,000" or "₦5000.50" → kobo. Returns null if it isn't a valid amount. */
 export function nairaToKobo(input: string): number | null {
   const cleaned = input.replace(/[₦,\s]/g, "");

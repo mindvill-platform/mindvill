@@ -6,6 +6,7 @@ import { z } from "zod";
 import type { AuthError } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
 import { safeNext } from "@/lib/redirect";
+import { siteUrl } from "@/lib/site";
 import { LEGAL_VERSIONS, SIGNUP_DOCUMENTS } from "@/lib/legal";
 
 export type FormState = {
@@ -41,7 +42,7 @@ async function siteOrigin() {
   // Supabase only redirects to URLs on its allow list, so a spoofed Origin header can't
   // send users elsewhere. See Authentication → URL Configuration in Supabase.
   const h = await headers();
-  return h.get("origin") ?? process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
+  return h.get("origin") ?? siteUrl();
 }
 
 function callbackUrl(origin: string, next: string) {

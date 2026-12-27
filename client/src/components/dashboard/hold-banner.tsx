@@ -9,7 +9,7 @@ export async function HoldBanner() {
   const store = await getMyStore().catch(() => null);
   if (!store?.heldAt) return null;
   return (
-    <div role="alert" className="mb-6 rounded-[1.5rem] border border-clay/30 bg-clay/10 p-5 text-ink">
+    <div role="alert" className="mb-6 rounded-2xl border border-clay/30 bg-clay/10 p-5 text-ink">
       <p className="font-semibold text-clay">Your store is on hold</p>
       <p className="mt-1">“{store.holdReason}”</p>
       <p className="mt-2 text-sm text-dust">

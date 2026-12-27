@@ -12,6 +12,8 @@ import { supportRouter } from "./routes/support.js";
 import { legalRouter } from "./routes/legal.js";
 import { importsRouter } from "./routes/imports.js";
 import { checkoutRouter, webhooksRouter } from "./routes/checkout.js";
+import { academyRouter } from "./routes/academy.js";
+import { builderRouter } from "./routes/builder.js";
 import { proRouter } from "./routes/pro.js";
 import { walletRouter } from "./routes/wallet.js";
 import { errorHandler, notFound } from "./middleware/error.js";
@@ -19,6 +21,10 @@ import { errorHandler, notFound } from "./middleware/error.js";
 export const app = express();
 
 app.disable("x-powered-by");
+app.use((_req, res, next) => {
+  res.set({ "X-Content-Type-Options": "nosniff", "X-Frame-Options": "DENY" });
+  next();
+});
 app.use(cors({ origin: env.clientUrls, credentials: true }));
 app.use("/webhooks", webhooksRouter);
 // Imports carry up to a few hundred rows; every other route keeps the 1 MB limit
@@ -48,6 +54,8 @@ app.use("/imports", importsRouter);
 app.use("/wallet", walletRouter);
 app.use("/checkout", checkoutRouter);
 app.use("/pro", proRouter);
+app.use("/academy", academyRouter);
+app.use("/builder", builderRouter);
 
 app.use(notFound);
 app.use(errorHandler);

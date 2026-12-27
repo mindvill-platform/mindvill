@@ -1,6 +1,6 @@
 import "server-only";
 import { cache } from "react";
-import { apiFetch, type FeeTerms, type PayoutAccount, type ProductSummary, type ProPlan, type Profile, type Store } from "./api";
+import { apiFetch, type AcademyCourse, type EarningsTotals, type FeeTerms, type Insights, type PayoutAccount, type ProductSummary, type ProPlan, type Profile, type Store } from "./api";
 
 // Deduplicated per request: the layout and the page can both ask without a second API call.
 export const getProfile = cache(async () => (await apiFetch<{ profile: Profile }>("/me")).profile);
@@ -23,6 +23,24 @@ export const getPayoutAccount = cache(async () => {
     return null;
   }
 });
+/** What the store has earned, as on the Earnings page. Null if it can't be loaded. */
+export const getEarnings = cache(async () => {
+  try {
+    return (await apiFetch<{ totals: EarningsTotals }>("/wallet/totals")).totals;
+  } catch (error) {
+    console.error("[earnings] Couldn't load the totals:", error);
+    return null;
+  }
+});
+/** The last 30 days, for the first look at the dashboard home. Null if they can't be loaded. */
+export const getInsights = cache(async () => {
+  try {
+    return (await apiFetch<{ insights: Insights }>("/wallet/insights")).insights;
+  } catch (error) {
+    console.error("[insights] Couldn't load the sales figures:", error);
+    return null;
+  }
+});
 /** The creator's Pro plan, or null if it can't be loaded. */
 export const getProPlan = cache(async () => {
   try {
@@ -32,6 +50,9 @@ export const getProPlan = cache(async () => {
     return null;
   }
 });
+/** The Academy's courses. canRead: this creator can open lessons. */
+export const getAcademy = cache(() => apiFetch<{ canRead: boolean; courses: AcademyCourse[] }>("/academy"));
+export const lessonPath = (course: string, lesson: string) => `/dashboard/academy/${course}/${lesson}`;
 export const getMyProducts = cache(async () => (await apiFetch<{ products: ProductSummary[] }>("/products")).products);
 
 export function initials(name: string | null | undefined, email: string): string {

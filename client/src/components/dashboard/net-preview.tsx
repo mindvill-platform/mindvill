@@ -14,7 +14,7 @@ export function NetPreview({ price, terms }: { price: string; terms: FeeTerms })
   const b = feeBreakdown(kobo, terms.config, terms.feePayer, waived, terms.processing);
   const processing = b.processingFee > 0 ? ` The payment provider also takes a processing fee of about ${formatAmount(b.processingFee)} from your share.` : "";
   return (
-    <div className="rounded-xl bg-forest/5 px-3.5 py-3 text-sm" aria-live="polite" data-testid="net-preview">
+    <div className="rounded-xl bg-ink/5 px-3.5 py-3 text-sm" aria-live="polite" data-testid="net-preview">
       <p>
         You&apos;ll get {b.processingFee > 0 && "about "}<strong className="font-semibold text-forest">{formatAmount(b.creatorNet)}</strong> per sale
         {b.feePayer === "customer" && !waived && b.platformFee > 0 && <> · the customer pays {formatAmount(b.gross)}</>}

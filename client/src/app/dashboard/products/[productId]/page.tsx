@@ -1,3 +1,4 @@
+import { PageWorking } from "@/components/ui/working";
 import { Suspense, type ReactNode } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -26,7 +27,7 @@ export default function ProductPage({ params, searchParams }: PageProps<"/dashbo
       <Link href="/dashboard/products" className="text-sm text-neutral-500 hover:text-neutral-800">
         ← Products
       </Link>
-      <Suspense fallback={<div className="mt-4 h-96 animate-pulse rounded-2xl bg-neutral-200" />}>
+      <Suspense fallback={<PageWorking className="h-96" />}>
         <ProductEditor params={params} searchParams={searchParams} />
       </Suspense>
     </div>
@@ -37,7 +38,9 @@ async function ProductEditor({ params, searchParams }: PageProps<"/dashboard/pro
   await getCurrentUser();
   const { productId } = await params;
   if (!UUID.test(productId)) notFound();
-  const isNew = (await searchParams).new === "1";
+  const query = await searchParams;
+  const isNew = query.new === "1";
+  const fromBuilder = query.from === "builder";
 
   let product: ProductDetail;
   try {
@@ -54,7 +57,7 @@ async function ProductEditor({ params, searchParams }: PageProps<"/dashboard/pro
     <div className="mt-3 space-y-6">
       <div className="flex flex-wrap items-center gap-3">
         <h1 className="min-w-0 truncate font-display text-[2rem] font-medium leading-tight text-ink">{product.title}</h1>
-        <StatusBadge status={product.status} />
+        <StatusBadge status={product.status} blocked={!!product.blockedAt} />
         {liveUrl && (
           <a href={liveUrl} target="_blank" rel="noreferrer" className="ml-auto text-sm font-semibold text-forest hover:underline">
             View on your store ↗
@@ -69,6 +72,11 @@ async function ProductEditor({ params, searchParams }: PageProps<"/dashboard/pro
             {brand.supportEmail}
           </a>
           .
+        </Alert>
+      )}
+      {fromBuilder && product.status === "draft" && (
+        <Alert tone="success">
+          It&apos;s in your store as a draft, so buyers can&apos;t see it yet. Open the PDF and read it through, check the price, then publish.
         </Alert>
       )}
       {isNew && product.files.length === 0 && <Alert tone="success">Product created. Now upload what buyers get, then publish.</Alert>}
@@ -104,7 +112,7 @@ async function ProductEditor({ params, searchParams }: PageProps<"/dashboard/pro
 
 function Card({ title, subtitle, children }: { title: string; subtitle?: string; children: ReactNode }) {
   return (
-    <section className="rounded-[1.75rem] border border-sand bg-paper p-5">
+    <section className="rounded-2xl border border-sand bg-paper p-5">
       <h2 className="text-sm font-semibold text-neutral-900">{title}</h2>
       {subtitle && <p className="mt-0.5 text-xs text-neutral-500">{subtitle}</p>}
       <div className="mt-4">{children}</div>

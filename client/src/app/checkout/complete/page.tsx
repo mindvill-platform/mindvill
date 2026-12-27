@@ -4,6 +4,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { StorefrontShell } from "@/components/storefront/parts";
 import { brand } from "@/lib/brand";
+import { Working } from "@/components/ui/working";
 import { Recheck } from "./recheck";
 
 export const metadata: Metadata = { title: "Your payment", robots: { index: false, follow: false }, referrer: "no-referrer" };
@@ -12,7 +13,7 @@ export const metadata: Metadata = { title: "Your payment", robots: { index: fals
 export default function CompletePage({ searchParams }: PageProps<"/checkout/complete">) {
   return (
     <StorefrontShell>
-      <Suspense fallback={<Message title="Checking your payment…" />}>
+      <Suspense fallback={<Message title="Checking your payment"><Working large say="Checking your payment" className="mt-4" /></Message>}>
         <Result searchParams={searchParams} />
       </Suspense>
     </StorefrontShell>
@@ -58,6 +59,7 @@ async function Result({ searchParams }: Pick<PageProps<"/checkout/complete">, "s
   return (
     <Message title="We're confirming your payment">
       <p>Bank transfers can take a few minutes. This page checks again by itself, and we&apos;ll email your download link once it&apos;s confirmed. Please don&apos;t pay twice.</p>
+      <Working label="Checking with Paystack" className="mt-6 flex justify-center" />
       <Recheck />
       <Reference value={reference} />
     </Message>

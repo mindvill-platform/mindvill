@@ -1,7 +1,7 @@
 import type { ProductStatus } from "@/lib/api";
+import { Chip } from "@/components/ui/chip";
 
-export function StatusBadge({ status }: { status: ProductStatus }) {
-  const styles =
-    status === "published" ? "bg-green-50 text-green-700" : status === "draft" ? "bg-amber-50 text-amber-700" : "bg-neutral-100 text-neutral-600";
-  return <span className={`mt-1 inline-block rounded-full px-2 py-0.5 text-xs font-medium capitalize ${styles}`}>{status}</span>;
+export function StatusBadge({ status, blocked = false }: { status: ProductStatus; blocked?: boolean }) {
+  if (blocked) return <Chip tone="bad">Taken down</Chip>;
+  return status === "published" ? <Chip tone="good">Published</Chip> : status === "draft" ? <Chip tone="waiting">Draft</Chip> : <Chip tone="idle">Archived</Chip>;
 }

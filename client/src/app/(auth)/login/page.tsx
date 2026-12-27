@@ -17,8 +17,8 @@ const ERRORS: Record<string, string> = {
 export default function LoginPage({ searchParams }: PageProps<"/login">) {
   return (
     <>
-      <h1 className="text-xl font-semibold text-neutral-900">Welcome back</h1>
-      <p className="mt-1 text-sm text-neutral-500">Log in to manage your store.</p>
+      <h1 className="font-headline text-3xl font-bold tracking-tight text-night">Welcome back</h1>
+      <p className="mt-2 text-neutral-600">Log in to manage your store.</p>
       <div className="mt-6 space-y-5">
         {/* Reads ?next and ?error from the URL, so it renders at request time */}
         <Suspense fallback={<FormSkeleton />}>

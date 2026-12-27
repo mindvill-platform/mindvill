@@ -11,6 +11,7 @@ import { clearSettingsCache, settingDef, settingProblem } from "./settings.js";
 import { supportMetrics } from "./support.js";
 import { acceptanceHistory } from "./legal.js";
 import { openReportCount } from "./reports.js";
+import { builderCost } from "./builder.js";
 import { planFor, proOverview } from "./pro.js";
 import { feeTerms } from "./fees.js";
 import { storeTotals, trialBalance } from "./ledger.js";
@@ -56,6 +57,7 @@ export async function overview() {
     support: (await supportMetrics()).queue,
     reports: { open: await openReportCount() },
     pro: await proOverview(),
+    ai: await builderCost(),
     ledger: {
       transactions: ledger.transactions,
       balanced: ledger.total === 0,
@@ -136,6 +138,7 @@ export async function getStoreDetail(storeId: string) {
     earnings: await storeTotals(storeId),
     feeTerms: await feeTerms(store),
     pro: await planFor(owner.id),
+    ai: await builderCost(owner.id),
   };
 }
 

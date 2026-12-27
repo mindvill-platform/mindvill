@@ -7,7 +7,7 @@ import { HttpError } from "../lib/errors.js";
 import { slugify } from "../lib/slug.js";
 import { productHasOrders } from "./orders.js";
 import {
-  BUCKETS, COVER_MAX_BYTES, COVER_TYPES, isBlockedFile, productFileMaxBytes, safeFileName, storage,
+  BUCKETS, COVER_MAX_BYTES, COVER_TYPES, cleanFileName, isBlockedFile, productFileMaxBytes, safeFileName, storage,
 } from "../lib/storage.js";
 
 export const MIN_PRICE_KOBO = 10_000; // ₦100. Free products use 0.
@@ -171,6 +171,10 @@ async function removeObjects(bucket: string, paths: string[]) {
 }
 
 // ---------- Uploads ----------
+function refuseProgram(fileName: string) {
+  if (isBlockedFile(fileName)) throw new HttpError(400, "Programs like .exe can't be sold for safety. Zip them or choose another format.", "file_type_blocked");
+}
+
 type UploadRequest = { kind: "file" | "cover"; fileName: string; sizeBytes: number; mimeType: string };
 
 /** Checks an upload and returns a one-time link the browser uploads to directly. */
@@ -178,7 +182,7 @@ export async function createUpload(ownerId: string, productId: string, req: Uplo
   const product = await getOwnedProduct(ownerId, productId);
 
   if (req.kind === "file") {
-    if (isBlockedFile(req.fileName)) throw new HttpError(400, "Programs like .exe can't be sold for safety. Zip them or choose another format.", "file_type_blocked");
+    refuseProgram(req.fileName);
     if (req.sizeBytes > productFileMaxBytes()) throw new HttpError(400, `Files can be up to ${Math.round(productFileMaxBytes() / 1024 / 1024)} MB`, "file_too_large");
     if ((await activeFiles(productId)).length >= MAX_FILES_PER_PRODUCT) throw new HttpError(400, `A product can have up to ${MAX_FILES_PER_PRODUCT} files. Zip some together.`, "too_many_files");
   } else {
@@ -222,6 +226,7 @@ function assertOwnPath(product: Product, path: string) {
 export async function confirmFile(ownerId: string, productId: string, input: { path: string; fileName: string; mimeType: string | null }) {
   const product = await getOwnedProduct(ownerId, productId);
   assertOwnPath(product, input.path);
+  refuseProgram(input.fileName); // it can differ from the name the upload was started with
 
   const [existing] = await db.select().from(productFiles).where(eq(productFiles.storagePath, input.path));
   if (existing) return existing; // confirming twice is harmless
@@ -236,7 +241,7 @@ export async function confirmFile(ownerId: string, productId: string, input: { p
 
   const [file] = await db
     .insert(productFiles)
-    .values({ productId, fileName: input.fileName.slice(0, 200), storagePath: input.path, sizeBytes: size, mimeType: input.mimeType })
+    .values({ productId, fileName: cleanFileName(input.fileName).slice(0, 200) || "file", storagePath: input.path, sizeBytes: size, mimeType: input.mimeType })
     .returning();
   return file!;
 }

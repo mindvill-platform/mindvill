@@ -3,6 +3,7 @@
 import { useActionState } from "react";
 import { signUp, type FormState } from "../actions";
 import { Field } from "@/components/ui/field";
+import { PasswordField } from "@/components/auth/password-field";
 import { SubmitButton } from "@/components/ui/button";
 import { Alert } from "@/components/ui/alert";
 import { LegalCheckbox } from "@/components/legal/legal-checkbox";
@@ -31,16 +32,7 @@ export function SignupForm() {
         defaultValue={state.values?.email}
         errors={state.fieldErrors?.email}
       />
-      <Field
-        label="Password"
-        name="password"
-        type="password"
-        autoComplete="new-password"
-        required
-        minLength={8}
-        hint="At least 8 characters."
-        errors={state.fieldErrors?.password}
-      />
+      <PasswordField errors={state.fieldErrors?.password} />
       <LegalCheckbox errors={state.fieldErrors?.accept} />
       <SubmitButton pendingText="Creating account…">Create account</SubmitButton>
     </form>

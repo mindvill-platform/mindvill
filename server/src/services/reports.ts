@@ -5,6 +5,7 @@ import { db } from "../db/index.js";
 import { productReports, products, stores } from "../db/schema.js";
 import { env } from "../env.js";
 import { HttpError } from "../lib/errors.js";
+import { takeTurns } from "../lib/limit.js";
 import { escapeHtml, sendEmail } from "../lib/email.js";
 import { recordAudit, type Actor } from "./audit.js";
 
@@ -40,31 +41,38 @@ export async function createReport(input: {
   if (!product) throw new HttpError(404, "Product not found", "not_found");
 
   const since = new Date(Date.now() - 86_400_000);
-  // The same person reporting the same product again: keep the first report
-  const [already] = await db
-    .select({ id: productReports.id })
-    .from(productReports)
-    .where(and(eq(productReports.productId, product.id), eq(productReports.reporterEmail, input.email), eq(productReports.status, "open")));
-  if (already) return { id: already.id, duplicate: true };
+  const result = await db.transaction(async (tx) => {
+    // By product: its own daily limit covers everyone, whatever address they come from
+    await takeTurns(tx, `report:${product.id}`);
+    if (input.ipHash) await takeTurns(tx, `report-ip:${input.ipHash}`);
+    // The same person reporting the same product again: keep the first report
+    const [already] = await tx
+      .select({ id: productReports.id })
+      .from(productReports)
+      .where(and(eq(productReports.productId, product.id), eq(productReports.reporterEmail, input.email), eq(productReports.status, "open")));
+    if (already) return { id: already.id, duplicate: true };
 
-  const [byIp] = input.ipHash
-    ? await db.select({ n: count() }).from(productReports).where(and(eq(productReports.ipHash, input.ipHash), gt(productReports.createdAt, since)))
-    : [{ n: 0 }];
-  const [byProduct] = await db
-    .select({ n: count() })
-    .from(productReports)
-    .where(and(eq(productReports.productId, product.id), gt(productReports.createdAt, since)));
-  if ((byIp?.n ?? 0) >= MAX_PER_IP_PER_DAY || (byProduct?.n ?? 0) >= MAX_PER_PRODUCT_PER_DAY) {
-    throw new HttpError(429, "We've had a lot of reports from you today. Please try again tomorrow, or email support.", "too_many_reports");
-  }
+    const [byIp] = input.ipHash
+      ? await tx.select({ n: count() }).from(productReports).where(and(eq(productReports.ipHash, input.ipHash), gt(productReports.createdAt, since)))
+      : [{ n: 0 }];
+    const [byProduct] = await tx
+      .select({ n: count() })
+      .from(productReports)
+      .where(and(eq(productReports.productId, product.id), gt(productReports.createdAt, since)));
+    if ((byIp?.n ?? 0) >= MAX_PER_IP_PER_DAY || (byProduct?.n ?? 0) >= MAX_PER_PRODUCT_PER_DAY) {
+      throw new HttpError(429, "We've had a lot of reports from you today. Please try again tomorrow, or email support.", "too_many_reports");
+    }
 
-  const [report] = await db
-    .insert(productReports)
-    .values({
-      productId: product.id, storeId: product.storeId, reason: input.reason, details: input.details,
-      reporterEmail: input.email, reporterId: input.reporterId, ipHash: input.ipHash,
-    })
-    .returning({ id: productReports.id });
+    const [report] = await tx
+      .insert(productReports)
+      .values({
+        productId: product.id, storeId: product.storeId, reason: input.reason, details: input.details,
+        reporterEmail: input.email, reporterId: input.reporterId, ipHash: input.ipHash,
+      })
+      .returning({ id: productReports.id });
+    return { id: report!.id, duplicate: false };
+  });
+  if (result.duplicate) return result;
 
   const text = [
     `Thanks for reporting "${product.title}".`,
@@ -82,7 +90,7 @@ export async function createReport(input: {
       .join("")}</body></html>`,
     replyTo: env.supportEmail,
   });
-  return { id: report!.id, duplicate: false };
+  return result;
 }
 
 // ---------- Admin ----------

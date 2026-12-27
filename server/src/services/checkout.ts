@@ -10,6 +10,7 @@ import { alertTeam } from "../lib/alerts.js";
 import { HttpError } from "../lib/errors.js";
 import { feeBreakdown } from "../lib/fees.js";
 import { CHECKOUT_DOCUMENTS, LEGAL_VERSIONS } from "../lib/legal.js";
+import { takeTurns } from "../lib/limit.js";
 import { paystackProvider, paystackReady, refundedAmount, startPayment, verifyPayment } from "../lib/paystack.js";
 import { feeTerms } from "./fees.js";
 import { recordPayment, recordRefund } from "./ledger.js";
@@ -60,26 +61,7 @@ type CheckoutInput = {
 export async function startCheckout(input: CheckoutInput): Promise<{ payUrl: string } | { token: string }> {
   const { product, store } = await buyable(input.productId);
 
-  if (input.ipHash) {
-    const [recent] = await db
-      .select({ n: count() })
-      .from(legalAcceptances)
-      .where(and(
-        eq(legalAcceptances.ipHash, input.ipHash), eq(legalAcceptances.context, "checkout"), eq(legalAcceptances.document, "terms"),
-        gt(legalAcceptances.acceptedAt, new Date(Date.now() - 3_600_000)),
-      ));
-    if ((recent?.n ?? 0) >= MAX_CHECKOUTS_PER_HOUR) throw new HttpError(429, "Too many tries. Please wait a while and try again.", "too_many_checkouts");
-  }
-
   const free = product.price === 0;
-  if (free) {
-    // Each free order emails whoever's address was typed, so one address can't be flooded
-    const [sent] = await db
-      .select({ n: count() })
-      .from(orders)
-      .where(and(eq(orders.buyerEmail, input.email), eq(orders.source, "checkout"), eq(orders.amount, 0), gt(orders.createdAt, new Date(Date.now() - 86_400_000))));
-    if ((sent?.n ?? 0) >= MAX_FREE_PER_EMAIL_PER_DAY) throw new HttpError(429, "That email has had a lot of free downloads today. Please try again tomorrow.", "too_many_free");
-  }
   const { fees, quote } = await priceNow(store, product.price);
   if (fees.gross !== input.total) throw new HttpError(409, "The price has just changed. Reload the page to see the new one.", "price_changed");
   const account = free ? null : paystackReady ? await payoutAccount(store.id) : null;
@@ -87,6 +69,26 @@ export async function startCheckout(input: CheckoutInput): Promise<{ payUrl: str
 
   const reference = free ? null : `mv-${randomBytes(16).toString("hex")}`;
   const order = await db.transaction(async (tx) => {
+    if (input.ipHash) {
+      await takeTurns(tx, `checkout-ip:${input.ipHash}`);
+      const [recent] = await tx
+        .select({ n: count() })
+        .from(legalAcceptances)
+        .where(and(
+          eq(legalAcceptances.ipHash, input.ipHash), eq(legalAcceptances.context, "checkout"), eq(legalAcceptances.document, "terms"),
+          gt(legalAcceptances.acceptedAt, new Date(Date.now() - 3_600_000)),
+        ));
+      if ((recent?.n ?? 0) >= MAX_CHECKOUTS_PER_HOUR) throw new HttpError(429, "Too many tries. Please wait a while and try again.", "too_many_checkouts");
+    }
+    if (free) {
+      await takeTurns(tx, `checkout-free:${input.email}`);
+      // Each free order emails whoever's address was typed, so one address can't be flooded
+      const [sent] = await tx
+        .select({ n: count() })
+        .from(orders)
+        .where(and(eq(orders.buyerEmail, input.email), eq(orders.source, "checkout"), eq(orders.amount, 0), gt(orders.createdAt, new Date(Date.now() - 86_400_000))));
+      if ((sent?.n ?? 0) >= MAX_FREE_PER_EMAIL_PER_DAY) throw new HttpError(429, "That email has had a lot of free downloads today. Please try again tomorrow.", "too_many_free");
+    }
     const [created] = await tx
       .insert(orders)
       .values({

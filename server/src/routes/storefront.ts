@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { z } from "zod";
 import { HttpError } from "../lib/errors.js";
+import { feeConfig, processingConfig } from "../services/fees.js";
 import { getStorefront, getStorefrontProduct } from "../services/storefront.js";
 import { createReport, REPORT_REASONS } from "../services/reports.js";
 import { optionalAuth } from "../middleware/auth.js";
@@ -21,6 +22,12 @@ storefrontRouter.use((_req, res, next) => {
   // Short shared caching: a seller's edits show up within a minute
   res.set("Cache-Control", "public, max-age=30, stale-while-revalidate=60");
   next();
+});
+
+// GET /public/fees: the current fee rates, for the home page's calculator. Never a store's own terms.
+storefrontRouter.get("/fees", async (_req, res) => {
+  const [config, processing] = await Promise.all([feeConfig(), processingConfig()]);
+  res.json({ config, processing });
 });
 
 storefrontRouter.get("/stores/:storeSlug", async (req, res) => {

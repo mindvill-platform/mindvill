@@ -29,6 +29,8 @@ export const env = {
   // Server-only key for Supabase Storage (secret key, or the legacy service_role key).
   // Optional at startup so the rest of the API runs without it; uploads need it.
   supabaseSecretKey: process.env.SUPABASE_SECRET_KEY || undefined,
+  // The same long random value as on the website: proves that a request comes from it
+  internalApiKey: process.env.INTERNAL_API_KEY?.trim() || undefined,
   // Where buyers' links point (download pages, library). Defaults to the first CLIENT_URL.
   siteUrl: (process.env.SITE_URL || (process.env.CLIENT_URL ?? "http://localhost:3000").split(",")[0]!)
     .trim()
@@ -42,6 +44,10 @@ export const env = {
   paystackWebhookSecret: process.env.PAYSTACK_WEBHOOK_SECRET?.trim() || undefined,
   paystackUrl: (!process.env.VERCEL && process.env.PAYSTACK_URL) || "https://api.paystack.co",
   isProduction: process.env.VERCEL_ENV === "production",
+  // AI product builder (Claude, by Anthropic). Without a key the builder stays closed.
+  anthropicApiKey: process.env.ANTHROPIC_API_KEY?.trim() || undefined,
+  builderModel: process.env.BUILDER_MODEL?.trim() || "claude-opus-5-6",
+  anthropicUrl: (!process.env.VERCEL && process.env.ANTHROPIC_URL) || "https://api.anthropic.com",
   // Emails (receipts) go through Resend. Without a key, emails are logged instead of sent,
   // and sellers share the download link themselves (WhatsApp, copy link).
   resendApiKey: process.env.RESEND_API_KEY || undefined,

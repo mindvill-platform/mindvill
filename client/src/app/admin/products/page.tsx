@@ -46,7 +46,7 @@ async function Products({ searchParams }: Pick<PageProps<"/admin/products">, "se
       {products.length === 0 ? (
         <Empty>No products match.</Empty>
       ) : (
-        <ul className="divide-y divide-sand overflow-hidden rounded-[1.5rem] border border-sand bg-paper">
+        <ul className="divide-y divide-sand overflow-hidden rounded-2xl border border-sand bg-paper">
           {products.map((p) => (
             <ProductRow key={p.id} product={p} />
           ))}
