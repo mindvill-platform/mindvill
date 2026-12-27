@@ -30,17 +30,17 @@ export function lagosDate(now: Date): string {
 
 // Practical, specific advice. One a day, the same for everyone on a given Lagos date.
 const TIPS = [
-  "Reply to “How much?” DMs with your product link, not your account number. The buyer gets the file straight away and you never have to confirm a transfer by hand.",
+  "Reply to “How much?” DMs with your product link, not your account number. They pay, you both get a receipt, and you never have to confirm a transfer by hand.",
   "Evenings after work are when people scroll through WhatsApp statuses. Post your product between 7pm and 10pm for a week and compare it with mornings.",
   "Check your cover at thumbnail size. Most buyers first see it in a feed on a small phone screen, so the title needs to be big and short.",
-  "Put a screenshot of the inside on your status: a page of the ebook, a slide of the template, a frame from the course. People buy what they can picture.",
+  "Put a screenshot of the inside on your status: one template filled in, a before and after, ten seconds of the track. People buy what they can picture.",
   "Write your description for one person: who it’s for, what they’ll be able to do afterwards, and how long it takes.",
-  "Give a short chapter away for ₦0 and link the full product on its last page. Free products are a good way to start a list of buyers.",
+  "Give a small sample away for ₦0 and link the full version inside it. It’s a good way for new people to see your work.",
   "Ask your first three buyers for a one-line review. A screenshot of a real message beats any caption you can write.",
   "A launch price that really ends in 48 hours sells better than a “discount” that never goes away. Say when it ends, then keep your word.",
   "The groups and channels you already run on WhatsApp and Telegram are your warmest audience. Tell them first, before you post anywhere else.",
   "Keep files under 50 MB where you can. Many of your buyers will download on mobile data.",
-  "If you sell two products, bundle them at a combined price. It gives a buyer who likes both an easy yes.",
+  "If you sell a service, say how long it takes and what’s included before you say the price. Clear beats cheap.",
   "Say what your product saves: hours, money or mistakes. “Save ₦40,000 on your first website” lands harder than “a web design guide”.",
   "Pin your store link in your Instagram bio, your X profile and your WhatsApp Business catalogue, so every profile visit can become a sale.",
   "Price in naira your audience recognises. If most of your buyers are students, test a lower entry product before your premium one.",

@@ -24,6 +24,8 @@ const productInput = z.object({
   price,
   description: z.string().trim().max(5000, "Use 5,000 characters or fewer").nullable().optional()
     .transform((v) => (v ? v : null)),
+  nextSteps: z.string().trim().max(2000, "Use 2,000 characters or fewer").nullable().optional()
+    .transform((v) => (v ? v : null)),
 });
 
 const id = z.uuid();
@@ -42,7 +44,7 @@ productsRouter.get("/", async (req, res) => {
 
 // POST /products: create a draft
 productsRouter.post("/", async (req, res) => {
-  const input = productInput.parse(req.body ?? {});
+  const input = productInput.extend({ kind: z.enum(["digital", "service"]).default("digital") }).parse(req.body ?? {});
   const product = await createProduct(getAuth(req).id, input);
   res.status(201).json({ product: await productDetail(product) });
 });

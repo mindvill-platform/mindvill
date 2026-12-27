@@ -26,7 +26,7 @@ export function PublishPanel({ productId, status, problems }: Props) {
       {error && <Alert>{error}</Alert>}
       {published ? (
         <>
-          <p className="text-sm text-neutral-600">Buyers can see and buy this product.</p>
+          <p className="text-sm text-neutral-600">People can see and buy this.</p>
           <Button variant="secondary" disabled={pending} onClick={() => setStatus("draft")}>
             {pending ? "Unpublishing…" : "Unpublish"}
           </Button>

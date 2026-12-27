@@ -10,7 +10,7 @@ import { nairaToKobo } from "@/lib/money";
 export type ProductFormState = {
   error?: string;
   fieldErrors?: Record<string, string[] | undefined>;
-  values?: { title: string; price: string; description: string };
+  values?: { title: string; price: string; description: string; nextSteps?: string };
   saved?: boolean;
 };
 export type ActionResult = { ok: true } | { ok: false; error: string };
@@ -23,13 +23,15 @@ function readForm(formData: FormData) {
     title: String(formData.get("title") ?? ""),
     price: String(formData.get("price") ?? ""),
     description: String(formData.get("description") ?? ""),
+    // Only a service's form has this box
+    ...(formData.has("nextSteps") ? { nextSteps: String(formData.get("nextSteps")) } : {}),
   };
 }
 
 function toBody(values: NonNullable<ProductFormState["values"]>) {
   const price = nairaToKobo(values.price);
   if (price === null) return { error: { price: ["Enter a price in naira, e.g. 5000"] } };
-  return { body: { title: values.title, price, description: values.description } };
+  return { body: { title: values.title, price, description: values.description, ...(values.nextSteps === undefined ? {} : { nextSteps: values.nextSteps }) } };
 }
 
 function formError(error: unknown, values: ProductFormState["values"]): ProductFormState {
@@ -54,7 +56,7 @@ export async function createProductAction(_prev: ProductFormState, formData: For
   if (error) return { fieldErrors: error, values };
   let id: string;
   try {
-    ({ product: { id } } = await apiFetch<{ product: ProductDetail }>("/products", { method: "POST", body: JSON.stringify(body) }));
+    ({ product: { id } } = await apiFetch<{ product: ProductDetail }>("/products", { method: "POST", body: JSON.stringify({ ...body, kind: formData.get("kind") === "service" ? "service" : "digital" }) }));
   } catch (e) {
     return formError(e, values);
   }

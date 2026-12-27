@@ -58,7 +58,7 @@ async function Purchases() {
               <h2 className="line-clamp-2 font-semibold leading-snug">{p.product.title}</h2>
               <p className="mt-1 truncate text-sm text-slate-ink">{p.store.name}</p>
               {p.amount > 0 && <p className="tabular text-sm text-slate-ink">{formatNaira(p.amount)}</p>}
-              <p className="mt-3 text-sm font-semibold text-brand group-hover:text-brand-dark">Open files →</p>
+              <p className="mt-3 text-sm font-semibold text-brand group-hover:text-brand-dark">{p.product.kind === "service" ? "See the details →" : "Open files →"}</p>
             </div>
           </Link>
         </li>

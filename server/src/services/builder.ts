@@ -521,7 +521,7 @@ export async function chatToProduct(userId: string, chatId: string) {
   if (!chat.productId && !doc.listing) throw new HttpError(409, "It needs a store description and price. Ask the AI to write the store listing.", "no_listing");
 
   const [existing] = chat.productId ? await db.select().from(products).where(eq(products.id, chat.productId)) : [];
-  const product = existing ?? (await createProduct(userId, { title: doc.listing!.title, price: doc.listing!.price, description: doc.listing!.description }));
+  const product = existing ?? (await createProduct(userId, { kind: "digital", nextSteps: null, title: doc.listing!.title, price: doc.listing!.price, description: doc.listing!.description }));
   try {
     const { bytes, fileName } = await pdfOf(userId, doc);
     const path = `${product.storeId}/${product.id}/${randomUUID()}/${fileName}`;

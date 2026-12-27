@@ -40,7 +40,8 @@ export async function getDelivery(token: string) {
   return {
     order: { buyerEmail: order.buyerEmail, buyerName: order.buyerName, amount: order.amount, currency: order.currency, paidAt: order.paidAt },
     store: { name: store.name, slug: store.slug, logoUrl: store.logoUrl },
-    product: { title: product.title, slug: product.slug, coverImageUrl: product.coverImageUrl, description: product.description, isListed: product.status === "published" && !product.blockedAt && !store.heldAt },
+    product: { kind: product.kind, title: product.title, slug: product.slug, coverImageUrl: product.coverImageUrl, description: product.description, isListed: product.status === "published" && !product.blockedAt && !store.heldAt },
+    nextSteps: product.kind === "service" ? product.nextSteps : null,
     files: files.map(({ storagePath: _, ...f }) => f),
     downloadsLeftToday: Math.max(0, (await getSetting("downloads.maxPerDay")) - (await downloadsInLastDay(order.id))),
   };
@@ -84,7 +85,7 @@ export async function getLibrary(email: string) {
     paidAt: order.paidAt,
     amount: order.amount,
     currency: order.currency,
-    product: { title: product.title, coverImageUrl: product.coverImageUrl },
+    product: { kind: product.kind, title: product.title, coverImageUrl: product.coverImageUrl },
     store: { name: store.name, slug: store.slug },
   }));
 }

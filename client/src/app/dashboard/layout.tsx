@@ -8,17 +8,16 @@ import { ProCard } from "@/components/dashboard/pro-card";
 import { StoreMenu } from "@/components/dashboard/store-menu";
 import { AcademyNav, ActiveSidebarNav, ActiveTabBar, SidebarNav, TabBar } from "@/components/dashboard/nav";
 import { DotsIcon, DownloadIcon, EyeIcon, LogoutIcon, StarIcon, StoreIcon } from "@/components/dashboard/icons";
-import { LogoMark } from "@/components/marketing/logo";
-import { brand } from "@/lib/brand";
+import { Logo } from "@/components/marketing/logo";
 import { storePath } from "@/lib/site";
 import { HoldBanner } from "@/components/dashboard/hold-banner";
 import { ProBanner } from "@/components/dashboard/pro-banner";
 import { TermsGate } from "@/components/legal/terms-gate";
 
-function Wordmark({ id }: { id: string }) {
+function Wordmark() {
   return (
-    <Link href="/dashboard" className="inline-flex items-center gap-2 text-xl font-bold leading-none tracking-tight">
-      <LogoMark id={id} className="h-6 w-auto" /> {brand.name}
+    <Link href="/dashboard" className="inline-flex rounded focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand">
+      <Logo />
     </Link>
   );
 }
@@ -30,7 +29,7 @@ export default function DashboardLayout({ children }: LayoutProps<"/dashboard">)
       {/* Laptop: slim sidebar */}
       <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col gap-4 overflow-y-auto border-r border-sand px-3 pb-4 pt-5 lg:flex">
         <div className="px-2">
-          <Wordmark id="mv-side" />
+          <Wordmark />
         </div>
         <Suspense fallback={<div className="h-14 animate-pulse rounded-xl bg-sand/60" />}>
           <Account />
@@ -56,7 +55,7 @@ export default function DashboardLayout({ children }: LayoutProps<"/dashboard">)
       <div className="flex min-w-0 flex-1 flex-col">
         {/* Phone: top bar */}
         <header className="flex h-16 items-center justify-between px-5 lg:hidden">
-          <Wordmark id="mv-top" />
+          <Wordmark />
           <div className="flex items-center gap-2">
             <FindButton compact />
             <Suspense fallback={<span className="h-9 w-9 rounded-full bg-sand/70" />}>
@@ -117,7 +116,7 @@ async function Account() {
             // eslint-disable-next-line @next/next/no-img-element
             <img src={store.logoUrl} alt="" className="h-9 w-9 shrink-0 rounded-lg object-cover" />
           ) : (
-            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-gradient-to-br from-teal via-brand to-coral text-sm font-bold text-white">
+            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-forest text-sm font-bold text-white">
               {store ? store.name.trim().charAt(0).toUpperCase() : profile ? initials(profile.fullName, profile.email) : "··"}
             </span>
           )}
@@ -154,7 +153,7 @@ async function AvatarLink() {
     <Link
       href="/dashboard/more"
       aria-label="Account and settings"
-      className="flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-br from-teal via-brand to-coral text-xs font-semibold text-white"
+      className="flex h-9 w-9 items-center justify-center rounded-full bg-forest text-xs font-semibold text-white"
     >
       {profile ? initials(profile.fullName, profile.email) : "··"}
     </Link>

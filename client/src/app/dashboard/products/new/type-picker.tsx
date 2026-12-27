@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { ComponentType, SVGProps } from "react";
 import {
   ArrowIcon,
+  ChatIcon,
   CalendarIcon,
   CrownIcon,
   DownloadIcon,
@@ -20,15 +21,23 @@ type ProductType = {
   available: boolean;
 };
 
-// Only digital downloads exist in the backend today. The rest are shown so creators
-// can see where Mindvill is going, but they can't be picked yet.
+// Files and services can be sold today. The rest are shown so creators can see where
+// Mindvill is going, but they can't be picked yet.
 export const PRODUCT_TYPES: ProductType[] = [
   {
     id: "digital",
-    name: "Digital download",
-    blurb: "Sell files buyers get straight after paying.",
-    examples: "Ebooks, templates, presets, beats, past questions",
+    name: "Digital product",
+    blurb: "Files people download straight after paying.",
+    examples: "Templates, music, software, photos, guides, spreadsheets",
     icon: DownloadIcon,
+    available: true,
+  },
+  {
+    id: "service",
+    name: "Service",
+    blurb: "Work you do for someone. They pay first, then you get started.",
+    examples: "Design, photography, writing, consulting, lessons, repairs",
+    icon: ChatIcon,
     available: true,
   },
   {
@@ -43,7 +52,7 @@ export const PRODUCT_TYPES: ProductType[] = [
     id: "membership",
     name: "Membership",
     blurb: "Charge monthly for ongoing access to you and your content.",
-    examples: "Private WhatsApp or Telegram groups, signals, communities",
+    examples: "Private WhatsApp or Telegram groups, communities",
     icon: CrownIcon,
     available: false,
   },
@@ -57,9 +66,9 @@ export const PRODUCT_TYPES: ProductType[] = [
   },
   {
     id: "booking",
-    name: "Coaching & booking",
-    blurb: "Let people pay for your time and pick a slot.",
-    examples: "1-on-1 calls, consultations, mentorship sessions",
+    name: "Booking calendar",
+    blurb: "Let people pick a time as they pay.",
+    examples: "Studio sessions, consultations, classes",
     icon: CalendarIcon,
     available: false,
   },
@@ -67,7 +76,7 @@ export const PRODUCT_TYPES: ProductType[] = [
     id: "physical",
     name: "Physical product",
     blurb: "Sell things you ship or deliver.",
-    examples: "Merch, books, skincare, fabric",
+    examples: "Clothes, skincare, art, fabric",
     icon: TruckIcon,
     available: false,
   },
@@ -75,7 +84,7 @@ export const PRODUCT_TYPES: ProductType[] = [
     id: "bundle",
     name: "Bundle",
     blurb: "Group a few products together at one price.",
-    examples: "Ebook + template pack, starter kits",
+    examples: "A template pack and a review call, starter kits",
     icon: LayersIcon,
     available: false,
   },

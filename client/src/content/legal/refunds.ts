@@ -5,7 +5,7 @@ export const refunds: LegalDoc = {
   title: "Refund policy",
   short: "Refunds",
   summary:
-    "Digital products can't be returned, so refunds are for real problems: a file that doesn't work, a product that isn't as described, or a payment taken twice. Ask within 7 days.",
+    "Refunds are for real problems: a file that doesn't work, a service that wasn't delivered, something that isn't as described, or a payment taken twice. For digital products, ask within 7 days.",
   draft: true,
   sections: [
     {
@@ -13,7 +13,7 @@ export const refunds: LegalDoc = {
       heading: "1. When you can get a refund",
       blocks: [
         "This is {brand}'s standard policy. A creator may offer a more generous one, shown on their product page, but never a stricter one.",
-        "You can ask for a refund within **7 days** of buying if:",
+        "**Digital products.** You can ask for a refund within **7 days** of buying if:",
         {
           list: [
             "the file doesn't open or download, and the creator can't fix it within 3 working days of you telling them;",
@@ -22,6 +22,16 @@ export const refunds: LegalDoc = {
             "the product was taken down by {brand} for breaking our rules.",
           ],
         },
+        "**Services.** You can ask for a refund if:",
+        {
+          list: [
+            "the creator doesn't start, doesn't deliver by the date you agreed, or stops answering for 3 working days;",
+            "what you received is clearly different from the description;",
+            "you were charged twice;",
+            "you cancel before the creator has started any work.",
+          ],
+        },
+        "For a service, ask within **7 days** of the date it was due. If part of the work was done well, the refund can be for the part that wasn't.",
       ],
     },
     {
@@ -33,6 +43,7 @@ export const refunds: LegalDoc = {
             "You changed your mind after downloading the product.",
             "The product worked as described but didn't meet your expectations, for example a study guide when you didn't pass an exam.",
             "You bought it by mistake and have already downloaded it.",
+            "The service was delivered as described, or you missed a time you had booked without telling the creator.",
           ],
         },
         "If you bought by mistake and haven't downloaded it yet, ask the creator: many will help.",

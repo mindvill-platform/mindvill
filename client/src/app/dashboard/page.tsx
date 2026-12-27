@@ -59,7 +59,7 @@ async function Home({ searchParams }: Pick<PageProps<"/dashboard">, "searchParam
   const drafts = products.filter((p) => p.status === "draft").length;
   const url = store ? storeUrl(store.slug) : null;
   const qrSvg = url
-    ? await QRCode.toString(url, { type: "svg", margin: 0, color: { dark: "#0b162b", light: "#0000" }, errorCorrectionLevel: "M" })
+    ? await QRCode.toString(url, { type: "svg", margin: 0, color: { dark: "#0b1230", light: "#0000" }, errorCorrectionLevel: "M" })
     : "";
   const setupOpen = !(store && setupClosed);
   const share = (

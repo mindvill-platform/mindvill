@@ -79,8 +79,15 @@ async function uniqueSlug(storeId: string, title: string, excludeId?: string) {
 export function publishProblems(product: Product, fileCount: number) {
   const problems: string[] = [];
   if (product.price !== 0 && product.price < MIN_PRICE_KOBO) problems.push("Set a price of at least ₦100, or ₦0 for a free product");
-  if (fileCount === 0) problems.push("Upload at least one file for buyers to download");
+  if (!isDeliverable(product, fileCount)) {
+    problems.push(product.kind === "service" ? "Say what happens after someone pays" : "Upload at least one file for buyers to download");
+  }
   return problems;
+}
+
+/** Whether a buyer would get something: files for a digital product, the next steps for a service. */
+export function isDeliverable(product: Pick<Product, "kind" | "nextSteps">, fileCount: number) {
+  return product.kind === "service" ? !!product.nextSteps : fileCount > 0;
 }
 
 // ---------- Products ----------
@@ -98,7 +105,7 @@ export async function listProducts(ownerId: string) {
 
 export async function createProduct(
   ownerId: string,
-  input: { title: string; price: number; description: string | null },
+  input: { kind: Product["kind"]; title: string; price: number; description: string | null; nextSteps: string | null },
 ) {
   const store = await requireStore(ownerId);
   // Retry if two products with the same title are created at the same moment
@@ -119,7 +126,7 @@ export async function createProduct(
 export async function updateProduct(
   ownerId: string,
   productId: string,
-  changes: { title?: string | undefined; price?: number | undefined; description?: string | null | undefined; status?: Product["status"] | undefined },
+  changes: { title?: string | undefined; price?: number | undefined; description?: string | null | undefined; nextSteps?: string | null | undefined; status?: Product["status"] | undefined },
 ) {
   const product = await getOwnedProduct(ownerId, productId);
   const next = { ...product, ...Object.fromEntries(Object.entries(changes).filter(([, v]) => v !== undefined)) } as Product;
@@ -132,6 +139,11 @@ export async function updateProduct(
     if (problems.length) throw new HttpError(400, problems.join(". "), "cannot_publish");
   }
 
+  // People who already paid still need to know what to do, published or not
+  if (product.kind === "service" && changes.nextSteps === null && (await productHasOrders(productId))) {
+    throw new HttpError(400, "People have bought this service, so keep a message telling them what to do next.", "next_steps_needed");
+  }
+
   const set: Partial<Product> = {};
   if (changes.title !== undefined) {
     set.title = changes.title;
@@ -141,6 +153,7 @@ export async function updateProduct(
   }
   if (changes.price !== undefined) set.price = changes.price;
   if (changes.description !== undefined) set.description = changes.description;
+  if (changes.nextSteps !== undefined) set.nextSteps = changes.nextSteps;
   if (changes.status !== undefined) set.status = changes.status;
 
   const [updated] = await db.update(products).set(set).where(eq(products.id, productId)).returning();
@@ -251,7 +264,8 @@ export async function deleteFile(ownerId: string, productId: string, fileId: str
   const files = await activeFiles(productId);
   const file = files.find((f) => f.id === fileId);
   if (!file) throw new HttpError(404, "File not found", "not_found");
-  if (files.length === 1 && (product.status === "published" || (await productHasOrders(productId)))) {
+  // A service can have files too (a brief to fill in, say), but doesn't depend on them
+  if (product.kind === "digital" && files.length === 1 && (product.status === "published" || (await productHasOrders(productId)))) {
     throw new HttpError(409, "This is the product's only file. Upload another one first.", "last_file");
   }
   await db.delete(productFiles).where(eq(productFiles.id, fileId));

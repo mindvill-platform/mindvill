@@ -109,7 +109,7 @@ export function StoreForm({ action, initial, submitLabel, pendingLabel }: Props)
           rows={3}
           maxLength={300}
           defaultValue={state.values?.bio ?? initial?.bio ?? ""}
-          placeholder="What do you sell? e.g. Practical ebooks on starting a business in Nigeria."
+          placeholder="What do you sell? e.g. Brand design for small businesses, and templates you can edit yourself."
           className="block w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-base text-neutral-900 placeholder:text-neutral-400 focus:outline-2 focus:outline-brand sm:text-sm"
         />
         {state.fieldErrors?.bio && <p className="text-xs text-red-600">{state.fieldErrors.bio[0]}</p>}

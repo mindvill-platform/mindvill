@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import type { PublicProduct, PublicStore } from "@/lib/storefront";
 import { formatNaira } from "@/lib/money";
-import { brand } from "@/lib/brand";
+import { Logo } from "@/components/marketing/logo";
 import { productPath } from "@/lib/site";
 import { ThemeToggle } from "@/components/theme";
 import { LegalLinks } from "@/components/legal/legal-links";
@@ -13,14 +13,11 @@ export function StorefrontShell({ children }: { children: ReactNode }) {
       <div className="mx-auto w-full max-w-6xl flex-1 px-4 pb-16 pt-6 sm:px-6 lg:px-8">{children}</div>
       <footer className="border-t border-ice/80 bg-frost/60">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-6 text-sm text-slate-ink sm:px-6 lg:px-8">
-          <p>
-            Powered by{" "}
-            <Link href="/" className="font-display font-semibold text-navy">
-              {brand.name}
-            </Link>
+          <p className="flex items-baseline gap-2">
+            Powered by <Link href="/"><Logo className="h-4" /></Link>
           </p>
           <Link href="/signup" className="font-semibold text-harbour hover:text-navy">
-            Start your own digital business →
+            Sell your own products and services →
           </Link>
           <div className="flex w-full flex-wrap items-center justify-between gap-x-4 gap-y-2 text-xs">
             <LegalLinks linkClass="hover:text-navy" />
@@ -69,7 +66,7 @@ export function Cover({
   return (
     <div
       aria-hidden="true"
-      className={`relative flex aspect-square w-full items-end overflow-hidden bg-[linear-gradient(155deg,#1a3a63_0%,#2c5f93_55%,#8fb3dc_120%)] p-5 ${className}`}
+      className={`relative flex aspect-square w-full items-end overflow-hidden bg-[linear-gradient(160deg,#0b1230_0%,#1a2452_70%,#2f4bb8_130%)] p-5 ${className}`}
     >
       {size === "sm" ? (
         <span className="font-display absolute inset-0 flex items-center justify-center text-5xl font-medium text-frost/90">
@@ -91,13 +88,16 @@ export function ProductCard({ storeSlug, product }: { storeSlug: string; product
   return (
     <Link
       href={productPath(storeSlug, product.slug)}
-      className="group block overflow-hidden rounded-3xl border border-ice bg-frost shadow-[0_20px_40px_-32px_rgba(12,36,68,0.6)] transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_28px_50px_-30px_rgba(12,36,68,0.75)]"
+      className="group block overflow-hidden rounded-3xl border border-ice bg-frost shadow-[0_20px_40px_-32px_rgba(11,18,48,0.6)] transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_28px_50px_-30px_rgba(11,18,48,0.75)]"
     >
       <div className="overflow-hidden">
         <Cover product={product} className="transition-transform duration-500 group-hover:scale-[1.03]" />
       </div>
       <div className="flex items-start justify-between gap-3 p-4 sm:p-5">
-        <h3 className="line-clamp-2 font-semibold leading-snug">{product.title}</h3>
+        <div className="min-w-0">
+          <h3 className="line-clamp-2 font-semibold leading-snug">{product.title}</h3>
+          {product.kind === "service" && <p className="mt-1 text-sm text-slate-ink">Service</p>}
+        </div>
         <p className="font-display tabular shrink-0 text-lg font-medium">{formatNaira(product.price)}</p>
       </div>
     </Link>

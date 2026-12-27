@@ -64,10 +64,9 @@ async function ProductList({ searchParams }: Pick<PageProps<"/dashboard/products
       {deleted && <Alert tone="success">Product deleted.</Alert>}
       {products.length === 0 ? (
         <section className="rounded-2xl border border-dashed border-sand bg-paper/60 p-8 text-center">
-          <p className="text-3xl" aria-hidden="true">📦</p>
-          <h2 className="mt-2 text-sm font-semibold text-neutral-900">No products yet</h2>
+          <h2 className="text-sm font-semibold text-neutral-900">Nothing for sale yet</h2>
           <p className="mt-1 text-sm text-neutral-500">
-            Ebooks, templates, presets, beats: upload it once and sell it as many times as you like.
+            Add a file people can download, or a service you offer. Set your price and share the link.
           </p>
         </section>
       ) : (

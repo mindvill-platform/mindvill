@@ -1,11 +1,13 @@
 import "server-only";
 import { cache } from "react";
+import type { ProductKind } from "@/lib/api";
 
 // Public storefront data. No session: anyone can read published products.
 
 export type PublicStore = { name: string; slug: string; bio: string | null; logoUrl: string | null };
 export type PublicProduct = {
   id: string;
+  kind: ProductKind;
   title: string;
   slug: string;
   description: string | null;

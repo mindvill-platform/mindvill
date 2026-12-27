@@ -12,7 +12,7 @@ type Place = { href: string; title: string; more: string; icon: ComponentType<SV
 // `more` is shown beside the name and searched too, so other words for the same thing work
 const PLACES: Place[] = [
   { href: "/dashboard/products/new", title: "New product", more: "Add something to sell", icon: PlusIcon },
-  { href: "/dashboard/builder", title: "AI product builder", more: "Write a guide, workbook or planner", icon: SparkIcon },
+  { href: "/dashboard/builder", title: "AI product builder", more: "Turn an idea into a digital product", icon: SparkIcon },
   { href: "/dashboard/sales", title: "Sales", more: "Orders, record a bank transfer, give access", icon: ChartIcon },
   { href: "/dashboard/payouts", title: "Earnings", more: "Money, fees, statements, bank account", icon: WalletIcon },
   { href: "/dashboard/products", title: "Products", more: "Everything you sell", icon: BoxIcon },

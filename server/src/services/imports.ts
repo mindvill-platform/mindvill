@@ -190,7 +190,7 @@ export async function importCustomers(
   const store = await storeFor(ownerId);
   const ownProducts = await db
     .select({
-      id: products.id, title: products.title, status: products.status, blockedAt: products.blockedAt,
+      id: products.id, title: products.title, kind: products.kind, nextSteps: products.nextSteps, status: products.status, blockedAt: products.blockedAt,
       files: sql<number>`(select count(*) from product_files pf where pf.product_id = "products"."id" and pf.is_active)`.mapWith(Number),
     })
     .from(products)
@@ -218,7 +218,8 @@ export async function importCustomers(
     if (!product) return fail("Pick which of your products this customer bought");
     if (product.blockedAt) return fail(`"${product.title}" was taken down, so it can't be given out`);
     if (product.status === "archived") return fail(`"${product.title}" is archived`);
-    if (!product.files) return fail(`Upload a file to "${product.title}" first, so there's something to download`);
+    if (product.kind === "service" && !product.nextSteps) return fail(`Say what happens after someone pays for "${product.title}" first`);
+    if (product.kind === "digital" && !product.files) return fail(`Upload a file to "${product.title}" first, so there's something to download`);
     const date = r.purchasedAt?.trim() ? parseDate(r.purchasedAt) : null;
     if (r.purchasedAt?.trim() && !date) return fail(`"${clean(r.purchasedAt)}" isn't a date. Use 2024-03-05 or 05/03/2024`);
 
@@ -263,7 +264,7 @@ export async function importCustomers(
   if (input.sendEmail && made.length) {
     const [owner] = await db.select({ email: profiles.email }).from(profiles).where(eq(profiles.id, ownerId));
     emailsSent = await sendEmails(
-      made.map((order) => deliveryEmail({ order, product: { title: byId.get(order.productId)!.title }, store, sellerEmail: owner!.email }, true)),
+      made.map((order) => deliveryEmail({ order, product: byId.get(order.productId)!, store, sellerEmail: owner!.email }, true)),
     );
   }
   const summary = summarise(results);

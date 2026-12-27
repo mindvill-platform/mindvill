@@ -63,7 +63,7 @@ async function Importer({ searchParams }: Pick<PageProps<"/dashboard/import">, "
         limits={limits}
         products={products
           .filter((p) => p.status !== "archived" && !p.blockedAt)
-          .map((p) => ({ id: p.id, title: p.title, fileCount: p.fileCount }))}
+          .map((p) => ({ id: p.id, title: p.title, missing: p.kind === "service" ? !p.nextSteps : !p.fileCount }))}
       />
       {imports.length > 0 && (
         <section>

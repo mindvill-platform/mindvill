@@ -1,13 +1,16 @@
 import "server-only";
 import { brand } from "@/lib/brand";
 import { cache } from "react";
+import type { ProductKind } from "@/lib/api";
 
-// Buyer downloads. The secret token in the link is the only key: no session needed.
+// What a buyer paid for. The secret token in the link is the only key: no session needed.
 
 export type Delivery = {
   order: { buyerEmail: string; buyerName: string | null; amount: number; currency: string; paidAt: string | null };
   store: { name: string; slug: string; logoUrl: string | null };
-  product: { title: string; slug: string; coverImageUrl: string | null; description: string | null; isListed: boolean };
+  product: { kind: ProductKind; title: string; slug: string; coverImageUrl: string | null; description: string | null; isListed: boolean };
+  /** For a service: what the seller wants them to do now */
+  nextSteps: string | null;
   files: { id: string; fileName: string; sizeBytes: number; mimeType: string | null }[];
   downloadsLeftToday: number;
 };
@@ -33,7 +36,7 @@ export const getDelivery = cache(async (token: string): Promise<Delivery | null>
     throw new DeliveryError(503, "api_unreachable", `We couldn't reach ${brand.name}. Please try again.`);
   }
   if (res.status === 404) return null;
-  if (!res.ok) throw new DeliveryError(res.status, "error", "Something went wrong loading your download.");
+  if (!res.ok) throw new DeliveryError(res.status, "error", "Something went wrong loading your purchase.");
   return (await res.json()) as Delivery;
 });
 

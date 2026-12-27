@@ -7,7 +7,8 @@ import { runImportAction, type ImportPayload, type ImportResult } from "./action
 import { Working } from "@/components/ui/working";
 
 export type ImportKind = "products" | "customers";
-type StoreProduct = { id: string; title: string; fileCount: number };
+/** missing: not ready to give to anyone (no file yet, or no message for a service's buyers) */
+type StoreProduct = { id: string; title: string; missing: boolean };
 type Field = { key: string; label: string; required?: boolean; names: string[]; avoid?: string[]; help?: string };
 
 const FIELDS: Record<ImportKind, Field[]> = {
@@ -37,12 +38,12 @@ const SOURCES = [
 const TEMPLATES: Record<ImportKind, string[][]> = {
   products: [
     ["Title", "Price", "Description", "Cover image link"],
-    ["JAMB Physics Past Questions 2015-2024", "2500", "Ten years of questions with worked answers.", "https://example.com/cover.jpg"],
+    ["Social media template pack", "6500", "40 post designs you can edit on your phone.", "https://example.com/cover.jpg"],
     ["Small Business Budget Planner", "₦3,000", "A spreadsheet to plan your monthly budget.", ""],
   ],
   customers: [
     ["Email", "Name", "Product", "Purchase date"],
-    ["tolu@example.com", "Tolu Adebayo", "JAMB Physics Past Questions 2015-2024", "05/03/2024"],
+    ["tolu@example.com", "Tolu Adebayo", "Social media template pack", "05/03/2024"],
     ["emeka@example.com", "Emeka Obi", "Small Business Budget Planner", "2024-11-20"],
   ],
 };
@@ -193,7 +194,7 @@ export function ImportWizard({ initialKind, products, limits }: { initialKind: I
             <li>
               {sendEmail
                 ? done.emailsSent
-                  ? `${done.emailsSent} customers were emailed their download link.`
+                  ? `${done.emailsSent} customers were emailed their private link.`
                   : "Emails aren't set up yet, so none went out. Share links from the Sales page instead."
                 : "No emails were sent. Each customer's link is on the Sales page."}
             </li>
@@ -307,7 +308,7 @@ export function ImportWizard({ initialKind, products, limits }: { initialKind: I
               <span className="font-semibold">Which product did everyone in this file buy?</span>
               <select aria-label="Product for every row" value={singleProduct} onChange={(e) => { setSingleProduct(e.target.value); setPreview(null); }} className={control}>
                 <option value="">Choose a product</option>
-                {products.map((p) => <option key={p.id} value={p.id}>{p.title}{p.fileCount ? "" : " (no file yet)"}</option>)}
+                {products.map((p) => <option key={p.id} value={p.id}>{p.title}{p.missing ? " (not finished yet)" : ""}</option>)}
               </select>
             </label>
           )}
@@ -323,7 +324,7 @@ export function ImportWizard({ initialKind, products, limits }: { initialKind: I
                     <select aria-label={`Product for ${v}`} value={productMap[v] ?? ""} className={control}
                       onChange={(e) => { setProductMap({ ...productMap, [v]: e.target.value }); setPreview(null); }}>
                       <option value="">Skip these rows</option>
-                      {products.map((p) => <option key={p.id} value={p.id}>{p.title}{p.fileCount ? "" : " (no file yet)"}</option>)}
+                      {products.map((p) => <option key={p.id} value={p.id}>{p.title}{p.missing ? " (not finished yet)" : ""}</option>)}
                     </select>
                   </li>
                 ))}
@@ -335,7 +336,7 @@ export function ImportWizard({ initialKind, products, limits }: { initialKind: I
             <label className="flex items-start gap-2.5 rounded-2xl bg-cream/70 p-4 text-sm">
               <input type="checkbox" checked={sendEmail} onChange={(e) => setSendEmail(e.target.checked)} className="mt-0.5 h-4 w-4 accent-forest" />
               <span>
-                <span className="font-semibold">Email each customer their download link</span>
+                <span className="font-semibold">Email each customer their private link</span>
                 <span className="block text-dust">
                   One email each, saying your store has moved and their purchase came with you. That&apos;s the only email they get: imported
                   customers never receive marketing.

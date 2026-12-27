@@ -8,26 +8,26 @@ import { startChatAction, type StartState } from "./actions";
 type Kind = { name: string; about: string; icon: ComponentType<SVGProps<SVGSVGElement>>; colour: string; start: string; ideas: string[] };
 
 const KINDS: Kind[] = [
-  { name: "Guide", about: "Teach something you know, step by step", icon: BookIcon, colour: "text-chip-blue", start: "A guide to ", ideas: [
-    "A guide to starting a small chops business in Lagos with ₦50,000",
-    "A guide to renting your first flat in Abuja without getting scammed",
-    "A guide to growing peppers in sacks on a balcony",
-    "A beginner’s guide to importing gadgets from China to Nigeria"] },
-  { name: "Workbook", about: "Pages your buyers fill in themselves", icon: PencilIcon, colour: "text-chip-red", start: "A workbook that helps ", ideas: [
-    "A budget workbook for people on a monthly salary",
-    "A workbook that helps couples plan an owambe without debt",
-    "A pricing workbook for hairdressers and make-up artists",
-    "A WAEC essay practice workbook with sample answers"] },
-  { name: "Planner", about: "Days, weeks and habits, laid out", icon: CalendarIcon, colour: "text-chip-amber", start: "A planner for ", ideas: [
-    "A 30-day JAMB Biology study planner",
-    "A one-month meal planner for a family of five, using market prices",
-    "A 12-week ajo and savings planner",
-    "A content planner for a small fashion brand"] },
   { name: "Templates", about: "Words and forms ready to copy", icon: LayersIcon, colour: "text-chip-violet", start: "A set of templates for ", ideas: [
     "50 WhatsApp messages that help a fashion vendor close sales",
     "Invoice and receipt wording for freelancers",
     "Polite messages for asking customers to pay what they owe",
     "Tenancy and handover checklists for small landlords"] },
+  { name: "Planner", about: "Days, weeks and habits, laid out", icon: CalendarIcon, colour: "text-chip-amber", start: "A planner for ", ideas: [
+    "A 30-day JAMB Biology study planner",
+    "A one-month meal planner for a family of five, using market prices",
+    "A 12-week ajo and savings planner",
+    "A content planner for a small fashion brand"] },
+  { name: "Workbook", about: "Pages your buyers fill in themselves", icon: PencilIcon, colour: "text-chip-red", start: "A workbook that helps ", ideas: [
+    "A budget workbook for people on a monthly salary",
+    "A workbook that helps couples plan an owambe without debt",
+    "A pricing workbook for hairdressers and make-up artists",
+    "A WAEC essay practice workbook with sample answers"] },
+  { name: "Guide", about: "Teach something you know, step by step", icon: BookIcon, colour: "text-chip-blue", start: "A guide to ", ideas: [
+    "A guide to starting a small chops business in Lagos with ₦50,000",
+    "A guide to renting your first flat in Abuja without getting scammed",
+    "A guide to growing peppers in sacks on a balcony",
+    "A beginner’s guide to importing gadgets from China to Nigeria"] },
   { name: "Find me an idea", about: "Not sure yet? Talk it through", icon: BulbIcon, colour: "text-chip-green", start: "I don't know what to sell. Help me find an idea. I'm good at ", ideas: [
     "I don't know what to sell. Help me find an idea",
     "I'm a nurse in Kano. What could I sell?",
@@ -35,7 +35,7 @@ const KINDS: Kind[] = [
     "I bake at home on weekends. What could I sell online?"] },
 ];
 // Before they pick a kind: one or two of each
-const MIXED = [KINDS[4]!.ideas[0]!, KINDS[0]!.ideas[0]!, KINDS[3]!.ideas[0]!, KINDS[2]!.ideas[0]!, "A crochet pattern booklet for complete beginners", KINDS[1]!.ideas[0]!];
+const MIXED = [KINDS[4]!.ideas[0]!, KINDS[0]!.ideas[0]!, KINDS[1]!.ideas[3]!, KINDS[3]!.ideas[0]!, "A client welcome pack for freelance designers", KINDS[2]!.ideas[2]!];
 const EXTRAS = ["for complete beginners", "with examples in naira", "with a checklist at the end", "short enough to read in one sitting", "in simple English"];
 
 const tool = "grid h-10 w-10 place-items-center rounded-xl border border-sand text-dust hover:border-ink/25 hover:text-ink";

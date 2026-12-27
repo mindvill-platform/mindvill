@@ -1,7 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { and, count, desc, eq, gte, inArray, ne, sql } from "drizzle-orm";
 import { db } from "../db/index.js";
-import { downloads, orders, productFiles, products, profiles, stores, type Order } from "../db/schema.js";
+import { downloads, orders, productFiles, products, profiles, stores, type Order, type Product } from "../db/schema.js";
 import { env } from "../env.js";
 import { HttpError } from "../lib/errors.js";
 import { escapeHtml, formatNaira, sendEmail, type Email } from "../lib/email.js";
@@ -30,11 +30,12 @@ async function ownedOrder(ownerId: string, orderId: string) {
 }
 
 /** What the seller sees for an order. */
-function sellerView(order: Order, productTitle: string, downloadCount: number) {
+function sellerView(order: Order, product: Pick<Product, "title" | "kind">, downloadCount: number) {
   return {
     id: order.id,
     productId: order.productId,
-    productTitle,
+    productTitle: product.title,
+    productKind: product.kind,
     buyerEmail: order.buyerEmail,
     buyerName: order.buyerName,
     amount: order.amount,
@@ -54,7 +55,7 @@ function sellerView(order: Order, productTitle: string, downloadCount: number) {
 
 // ---------- Delivery email ----------
 
-/** Sends the buyer their download link. Returns whether the email went out. */
+/** Sends the buyer the link to what they bought. Returns whether the email went out. */
 export async function sendDeliveryEmail(orderId: string) {
   const [row] = await db
     .select({ order: orders, product: products, store: stores, sellerEmail: profiles.email })
@@ -68,10 +69,10 @@ export async function sendDeliveryEmail(orderId: string) {
 }
 
 /**
- * The "your download is ready" email. With `moved`, it says the store has moved to the
- * platform, for customers brought over by a CSV import.
+ * The email a buyer gets after paying: their files, or for a service, what to do next. With `moved`,
+ * it says the store has moved to the platform, for customers brought over by a CSV import.
  */
-export function deliveryEmail(row: { order: Order; product: { title: string }; store: { name: string }; sellerEmail: string }, moved = false): Email {
+export function deliveryEmail(row: { order: Order; product: Pick<Product, "title" | "kind">; store: { name: string }; sellerEmail: string }, moved = false): Email {
   const { order, product, store } = row;
 
   const link = downloadUrl(order.accessToken);
@@ -81,38 +82,42 @@ export function deliveryEmail(row: { order: Order; product: { title: string }; s
     : order.amount > 0
       ? `You paid ${formatNaira(order.amount)}.`
       : "";
+  const service = product.kind === "service";
+  const words = service
+    ? { heading: "Your order is confirmed", lead: "Your order for", ready: "is confirmed", button: "See what happens next", link: "See what happens next", subject: `Order confirmed: ${product.title}`, moved: `${product.title}: your order is now on ${env.brandName}`, thing: "service", problem: "Problem with your order?" }
+    : { heading: "Your purchase is ready", lead: "Your copy of", ready: "is ready", button: "Get your files", link: "Get it here", subject: `Your purchase: ${product.title}`, moved: `${product.title}: your copy is now on ${env.brandName}`, thing: "product", problem: "Problem with your files?" };
   const text = [
     hello,
     "",
-    `Your copy of "${product.title}" from ${store.name} is ready. ${paid}`.trim(),
+    `${words.lead} "${product.title}" from ${store.name} ${words.ready}. ${paid}`.trim(),
     "",
-    `Download it here: ${link}`,
+    `${words.link}: ${link}`,
     "",
     "Keep this email: the link is yours, and works on any phone or laptop.",
     `Sign up or log in at ${env.siteUrl}/library with ${order.buyerEmail} to see all your purchases in one place.`,
     "",
-    `Questions about the product? Reply to this email to reach ${store.name}.`,
-    `Problem with your download? Email ${env.supportEmail}.`,
+    `Questions about the ${words.thing}? Reply to this email to reach ${store.name}.`,
+    `${words.problem} Email ${env.supportEmail}.`,
     "",
     `Sold through ${env.brandName}.`,
   ].join("\n");
-  const html = `<!doctype html><html><body style="margin:0;background:#eef4fb;font-family:Arial,Helvetica,sans-serif;color:#0c2444">
+  const html = `<!doctype html><html><body style="margin:0;background:#f5f7fc;font-family:Arial,Helvetica,sans-serif;color:#0b1230">
 <div style="max-width:520px;margin:0 auto;padding:32px 20px">
-  <p style="font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:#4a6585;margin:0 0 8px">${escapeHtml(store.name)}</p>
-  <h1 style="font-size:24px;line-height:1.25;margin:0 0 16px">Your download is ready</h1>
+  <p style="font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:#4a5578;margin:0 0 8px">${escapeHtml(store.name)}</p>
+  <h1 style="font-size:24px;line-height:1.25;margin:0 0 16px">${words.heading}</h1>
   <p style="font-size:16px;line-height:1.5;margin:0 0 8px">${escapeHtml(hello)}</p>
-  <p style="font-size:16px;line-height:1.5;margin:0 0 24px">Your copy of <strong>${escapeHtml(product.title)}</strong> is ready. ${escapeHtml(paid)}</p>
-  <a href="${link}" style="display:inline-block;background:#315cff;color:#fff;text-decoration:none;font-weight:bold;padding:14px 24px;border-radius:999px">Download now</a>
-  <p style="font-size:14px;line-height:1.5;color:#4a6585;margin:24px 0 0">Keep this email: the link is yours and works on any phone or laptop.
+  <p style="font-size:16px;line-height:1.5;margin:0 0 24px">${words.lead} <strong>${escapeHtml(product.title)}</strong> ${words.ready}. ${escapeHtml(paid)}</p>
+  <a href="${link}" style="display:inline-block;background:#315cff;color:#fff;text-decoration:none;font-weight:bold;padding:14px 24px;border-radius:999px">${words.button}</a>
+  <p style="font-size:14px;line-height:1.5;color:#4a5578;margin:24px 0 0">Keep this email: the link is yours and works on any phone or laptop.
   Log in at <a href="${env.siteUrl}/library" style="color:#315cff">${escapeHtml(env.siteUrl.replace(/^https?:\/\//, ""))}/library</a> with ${escapeHtml(order.buyerEmail)} to see all your purchases.</p>
-  <p style="font-size:14px;line-height:1.5;color:#4a6585;margin:16px 0 0">Questions about the product? Reply to this email to reach ${escapeHtml(store.name)}.
-  Problem with your download? Email <a href="mailto:${escapeHtml(env.supportEmail)}" style="color:#315cff">${escapeHtml(env.supportEmail)}</a>.</p>
-  <p style="font-size:12px;color:#4a6585;margin:24px 0 0">Sold through ${escapeHtml(env.brandName)}</p>
+  <p style="font-size:14px;line-height:1.5;color:#4a5578;margin:16px 0 0">Questions about the ${words.thing}? Reply to this email to reach ${escapeHtml(store.name)}.
+  ${words.problem} Email <a href="mailto:${escapeHtml(env.supportEmail)}" style="color:#315cff">${escapeHtml(env.supportEmail)}</a>.</p>
+  <p style="font-size:12px;color:#4a5578;margin:24px 0 0">Sold through ${escapeHtml(env.brandName)}</p>
 </div></body></html>`;
 
   return {
     to: order.buyerEmail,
-    subject: moved ? `${product.title}: your copy is now on ${env.brandName}` : `Your download: ${product.title}`,
+    subject: moved ? words.moved : words.subject,
     text,
     html,
     replyTo: row.sellerEmail,
@@ -145,7 +150,9 @@ export async function createManualOrder(ownerId: string, input: ManualOrderInput
     .select({ n: count() })
     .from(productFiles)
     .where(and(eq(productFiles.productId, product.id), eq(productFiles.isActive, true)));
-  if (!files?.n) throw new HttpError(409, "Upload a file to this product first, so there's something to download", "no_files");
+  // The same rule as isDeliverable in products.ts, which imports this file
+  if (product.kind === "service" && !product.nextSteps) throw new HttpError(409, "Say what happens after someone pays for this service first", "no_next_steps");
+  if (product.kind === "digital" && !files?.n) throw new HttpError(409, "Upload a file to this product first, so there's something to download", "no_files");
 
   const [order] = await db
     .insert(orders)
@@ -165,13 +172,13 @@ export async function createManualOrder(ownerId: string, input: ManualOrderInput
     .returning();
 
   const emailSent = input.sendEmail ? await sendDeliveryEmail(order!.id) : false;
-  return { order: sellerView(order!, product.title, 0), emailSent };
+  return { order: sellerView(order!, product, 0), emailSent };
 }
 
 export async function listStoreOrders(ownerId: string) {
   const store = await requireStore(ownerId);
   const rows = await db
-    .select({ order: orders, productTitle: products.title })
+    .select({ order: orders, product: { title: products.title, kind: products.kind } })
     .from(orders)
     .innerJoin(products, eq(orders.productId, products.id))
     // Checkouts nobody paid for aren't orders to the seller
@@ -198,7 +205,7 @@ export async function listStoreOrders(ownerId: string) {
     .where(eq(orders.storeId, store.id));
 
   return {
-    orders: rows.map((r) => sellerView(r.order, r.productTitle, byOrder.get(r.order.id) ?? 0)),
+    orders: rows.map((r) => sellerView(r.order, r.product, byOrder.get(r.order.id) ?? 0)),
     totals: totals ?? { paidCount: 0, paidAmount: 0 },
   };
 }

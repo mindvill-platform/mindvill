@@ -10,6 +10,7 @@ import { checkoutInfo } from "./checkout.js";
 const storeFields = { name: stores.name, slug: stores.slug, bio: stores.bio, logoUrl: stores.logoUrl };
 const productFields = {
   id: products.id,
+  kind: products.kind,
   title: products.title,
   slug: products.slug,
   description: products.description,

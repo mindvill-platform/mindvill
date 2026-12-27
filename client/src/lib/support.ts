@@ -20,7 +20,7 @@ export const STAFF_STATUS: Record<TicketStatus, string> = {
 
 export const TOPICS: { value: TicketTopic; label: string; hint: string }[] = [
   { value: "payout", label: "Payout or money", hint: "A payment that hasn't arrived, the wrong amount, bank details" },
-  { value: "sale", label: "A sale or a buyer", hint: "A buyer can't download, wants a refund, paid but has no access" },
+  { value: "sale", label: "A sale or a buyer", hint: "A buyer paid but has no access, or wants a refund" },
   { value: "product", label: "A product or upload", hint: "Uploading files, publishing, a product that was taken down" },
   { value: "account", label: "My account or store", hint: "Logging in, my store link, a hold on my store" },
   { value: "other", label: "Something else", hint: "Ideas, questions, anything not listed" },
