@@ -12,8 +12,8 @@ export const terms: LegalDoc = {
       id: "about",
       heading: "1. About these terms",
       blocks: [
-        "{brand} is a platform where creators sell digital products, such as ebooks, templates, courses and study materials, to buyers in Nigeria and across Africa. {brand} is operated by {operator} (\"{brand}\", \"we\", \"us\").",
-        "By creating an account, opening a store or buying a product, you agree to these terms, our [privacy policy](/legal/privacy), our [refund policy](/legal/refunds) and our [prohibited products policy](/legal/prohibited). If you don't agree, please don't use {brand}.",
+        "{brand} is a platform where creators sell digital products and services, such as templates, software, music, study materials, design work and consultations, to buyers in Nigeria and across Africa. {brand} is operated by {operator} (\"{brand}\", \"we\", \"us\").",
+        "By creating an account, opening a store or buying on {brand}, you agree to these terms, our [privacy policy](/legal/privacy), our [refund policy](/legal/refunds) and our [prohibited products policy](/legal/prohibited). If you don't agree, please don't use {brand}.",
       ],
     },
     {
@@ -42,7 +42,8 @@ export const terms: LegalDoc = {
       blocks: [
         {
           list: [
-            "Sell only products you made, or have the right to sell. You keep ownership of your work.",
+            "In these terms, a **product** is anything you sell on {brand}: digital files, or a service you carry out for the buyer.",
+            "Sell only products you made or have the right to sell, and services you're able and allowed to provide. You keep ownership of your work.",
             "Describe each product honestly: what it is, what's included, and what a buyer can expect. Don't promise results you can't back up, such as guaranteed income or exam scores.",
             "Never sell anything on the [prohibited products list](/legal/prohibited).",
             "You give {brand} permission to show, copy and send your product, its cover and description, as far as we need to run your store, deliver to buyers and promote your products on {brand}.",
@@ -71,6 +72,7 @@ export const terms: LegalDoc = {
       blocks: [
         {
           list: [
+            "**If you sell a service:** say what's included and how long it takes before people pay. After they pay, tell them clearly what to do next, start when you said you would, and deliver what you described. If you can't, refund them.",
             "Make sure your files open and work, and answer buyers' questions in good time.",
             "Follow the [refund policy](/legal/refunds). You may offer a more generous refund policy than ours, but not a stricter one.",
             "Use buyers' names and emails only to deliver what they bought and to support them. Don't add them to marketing lists unless they agreed to it. Our [privacy policy](/legal/privacy) explains more.",
@@ -89,13 +91,13 @@ export const terms: LegalDoc = {
     {
       id: "buyers",
       heading: "Part B. Buyers",
-      blocks: ["This part applies to you when you buy or download a product on {brand}."],
+      blocks: ["This part applies to you when you buy a product or service on {brand}."],
     },
     {
       id: "buyer-purchase",
       heading: "7. Who you're buying from",
       blocks: [
-        "You buy each product from the creator who sells it. The creator is responsible for the product and its description. {brand} provides the store, the checkout and delivery, and helps if something goes wrong.",
+        "You buy each product from the creator who sells it. The creator is responsible for the product and its description, and for carrying out any service you pay for. {brand} provides the store, the checkout and delivery, and helps if something goes wrong.",
         "Prices are in naira and include everything you pay, unless the checkout shows otherwise before you pay.",
       ],
     },
@@ -103,7 +105,7 @@ export const terms: LegalDoc = {
       id: "buyer-use",
       heading: "8. What you can do with a product",
       blocks: [
-        "When you buy a product, you get a personal licence to use it yourself. Unless the creator says otherwise, you may not share, resell, upload or publish it, or pass your download link to others.",
+        "When you buy a digital product, you get a personal licence to use it yourself. Unless the creator says otherwise, you may not share, resell, upload or publish it, or pass your download link to others.",
         "Download links are private. To stop links being shared widely, each purchase has a daily download limit. Your purchases are kept in [your library](/library), where you can download them again.",
       ],
     },

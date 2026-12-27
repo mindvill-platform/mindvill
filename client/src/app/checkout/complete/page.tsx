@@ -53,12 +53,12 @@ async function Result({ searchParams }: Pick<PageProps<"/checkout/complete">, "s
     );
   }
   if (result?.state === "refunded") {
-    return <Message title="This payment was refunded"><p>The download is no longer available.</p><Reference value={reference} /></Message>;
+    return <Message title="This payment was refunded"><p>What you bought is no longer available.</p><Reference value={reference} /></Message>;
   }
   if (result?.state === "unknown") return <Unknown />;
   return (
     <Message title="We're confirming your payment">
-      <p>Bank transfers can take a few minutes. This page checks again by itself, and we&apos;ll email your download link once it&apos;s confirmed. Please don&apos;t pay twice.</p>
+      <p>Bank transfers can take a few minutes. This page checks again by itself, and we&apos;ll email you once it&apos;s confirmed. Please don&apos;t pay twice.</p>
       <Working label="Checking with Paystack" className="mt-6 flex justify-center" />
       <Recheck />
       <Reference value={reference} />

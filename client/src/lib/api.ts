@@ -212,12 +212,17 @@ export type ProductFile = {
   createdAt: string;
 };
 
+/** digital: buyers get files. service: work the seller does, so buyers get a message about what happens next. */
+export type ProductKind = "digital" | "service";
 export type Product = {
   id: string;
   storeId: string;
+  kind: ProductKind;
   title: string;
   slug: string;
   description: string | null;
+  /** For a service: what the buyer reads after paying */
+  nextSteps: string | null;
   price: number; // kobo
   currency: string;
   coverImageUrl: string | null;
@@ -244,6 +249,7 @@ export type Order = {
   id: string;
   productId: string;
   productTitle: string;
+  productKind: ProductKind;
   buyerEmail: string;
   buyerName: string | null;
   amount: number; // kobo
@@ -270,7 +276,7 @@ export type LibraryPurchase = {
   paidAt: string | null;
   amount: number;
   currency: string;
-  product: { title: string; coverImageUrl: string | null };
+  product: { kind: ProductKind; title: string; coverImageUrl: string | null };
   store: { name: string; slug: string };
 };
 

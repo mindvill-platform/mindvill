@@ -56,6 +56,7 @@ async function Product({ params }: Pick<PageProps<"/creator/[store]/[product]">,
   const email = typeof claims?.claims.email === "string" ? claims.claims.email : "";
   const { fileCount, totalBytes, kinds } = product.contents;
   const free = product.price === 0;
+  const service = product.kind === "service";
 
   return (
     <>
@@ -71,7 +72,7 @@ async function Product({ params }: Pick<PageProps<"/creator/[store]/[product]">,
 
       <article className="mt-6 grid gap-8 lg:mt-10 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] lg:gap-14">
         <div className="animate-rise lg:sticky lg:top-8 lg:self-start" style={{ animationDelay: "60ms" }}>
-          <div className="overflow-hidden rounded-[2rem] border border-ice/80 bg-frost shadow-[0_40px_80px_-48px_rgba(12,36,68,0.8)]">
+          <div className="overflow-hidden rounded-[2rem] border border-ice/80 bg-frost shadow-[0_40px_80px_-48px_rgba(11,18,48,0.8)]">
             <Cover product={product} />
           </div>
         </div>
@@ -81,8 +82,8 @@ async function Product({ params }: Pick<PageProps<"/creator/[store]/[product]">,
           <p className="font-display tabular mt-4 text-4xl font-medium text-harbour">{formatNaira(product.price)}</p>
 
           <div className="mt-7 rounded-3xl border border-ice bg-frost/80 p-5 backdrop-blur">
-            {checkout.open && fileCount > 0 ? (
-              <BuyForm productId={product.id} price={product.price} total={checkout.total} fee={checkout.fee} email={email} />
+            {checkout.open && (service || fileCount > 0) ? (
+              <BuyForm service={service} productId={product.id} price={product.price} total={checkout.total} fee={checkout.fee} email={email} />
             ) : (
               <>
                 <button
@@ -98,23 +99,28 @@ async function Product({ params }: Pick<PageProps<"/creator/[store]/[product]">,
                 </p>
               </>
             )}
+            {service && (
+              <p className="mt-4 border-t border-ice pt-4 text-sm leading-relaxed text-slate-ink">
+                This is a service by {store.name}. You pay first, then you&apos;ll see how to reach them and what happens next.
+              </p>
+            )}
             <div className="mt-4 flex justify-center">
               <ShareButton title={product.title} url={productUrl(store.slug, product.slug)} />
             </div>
           </div>
 
-          {fileCount > 0 && (
+          {!service && fileCount > 0 && (
             <dl className="mt-6 grid grid-cols-3 divide-x divide-ice rounded-3xl border border-ice bg-frost/60 text-center">
               <div className="p-4">
-                <dt className="text-[0.7rem] font-semibold uppercase tracking-[0.16em] text-slate-ink">Files</dt>
+                <dt className="text-sm text-slate-ink">Files</dt>
                 <dd className="font-display mt-1 text-2xl font-medium">{fileCount}</dd>
               </div>
               <div className="p-4">
-                <dt className="text-[0.7rem] font-semibold uppercase tracking-[0.16em] text-slate-ink">Format</dt>
+                <dt className="text-sm text-slate-ink">Format</dt>
                 <dd className="mt-1.5 text-base font-semibold">{kinds.slice(0, 3).join(", ")}{kinds.length > 3 ? "…" : ""}</dd>
               </div>
               <div className="p-4">
-                <dt className="text-[0.7rem] font-semibold uppercase tracking-[0.16em] text-slate-ink">Size</dt>
+                <dt className="text-sm text-slate-ink">Size</dt>
                 <dd className="mt-1.5 text-base font-semibold">{formatBytes(totalBytes)}</dd>
               </div>
             </dl>
@@ -122,14 +128,14 @@ async function Product({ params }: Pick<PageProps<"/creator/[store]/[product]">,
 
           {product.description && (
             <section className="mt-8">
-              <h2 className="text-[0.7rem] font-semibold uppercase tracking-[0.2em] text-slate-ink">About this product</h2>
+              <h2 className="font-semibold">About this {service ? "service" : "product"}</h2>
               <div className="mt-3 whitespace-pre-line text-[1.05rem] leading-relaxed text-navy/90">{product.description}</div>
             </section>
           )}
 
           <p className="mt-8 text-sm text-slate-ink">
             <Link href={`${productPath(store.slug, product.slug)}/report`} className="underline-offset-2 hover:text-navy hover:underline">
-              Report this product
+              Report this {service ? "service" : "product"}
             </Link>
           </p>
         </div>

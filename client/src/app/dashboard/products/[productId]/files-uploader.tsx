@@ -117,7 +117,7 @@ export function FilesUploader({ productId, files, maxMb }: { productId: string; 
       ) : (
         <label className="flex cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-dashed border-neutral-300 px-4 py-6 text-center hover:border-brand hover:bg-brand/5">
           <span className="text-sm font-semibold text-brand">Choose files to upload</span>
-          <span className="mt-1 text-xs text-neutral-500">PDF, ebook, ZIP, video, audio… up to {maxMb} MB each</span>
+          <span className="mt-1 text-xs text-neutral-500">Documents, images, audio, video, ZIP… up to {maxMb} MB each</span>
           <input
             ref={input}
             type="file"

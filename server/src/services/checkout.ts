@@ -16,6 +16,7 @@ import { feeTerms } from "./fees.js";
 import { recordPayment, recordRefund } from "./ledger.js";
 import { newAccessToken, sendDeliveryEmail } from "./orders.js";
 import { payoutAccount } from "./payouts.js";
+import { isDeliverable } from "./products.js";
 import { confirmProPayment, syncProRefund } from "./pro.js";
 
 const MAX_CHECKOUTS_PER_HOUR = 30;
@@ -47,7 +48,7 @@ async function buyable(productId: string): Promise<{ product: Product; store: St
     .select({ n: count() })
     .from(productFiles)
     .where(and(eq(productFiles.productId, productId), eq(productFiles.isActive, true)));
-  if (!files?.n) throw new HttpError(409, "The seller is updating this product. Please try again later.", "no_files");
+  if (!isDeliverable(row.product, files?.n ?? 0)) throw new HttpError(409, "The seller is updating this product. Please try again later.", "no_files");
   return row;
 }
 

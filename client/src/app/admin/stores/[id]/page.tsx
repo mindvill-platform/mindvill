@@ -59,7 +59,7 @@ async function StoreDetail({ params }: Pick<PageProps<"/admin/stores/[id]">, "pa
             <p className="mt-1">“{store.holdReason}”</p>
             <p className="mt-2 text-sm text-dust">
               The store&apos;s public pages are hidden and the seller can&apos;t add new sales. They see the reason on their dashboard.
-              Buyers who already paid keep their downloads.
+              Buyers who already paid keep what they bought.
             </p>
             <div className="mt-3">
               <ReasonAction action="store.release" id={store.id} label="Release store" prompt="Why release it? (recorded in the audit log)" />
@@ -70,7 +70,7 @@ async function StoreDetail({ params }: Pick<PageProps<"/admin/stores/[id]">, "pa
             <p className="font-semibold">Hold this store</p>
             <p className="mt-1 text-sm text-dust">
               Hides the store&apos;s public pages and pauses new sales while you look into something. The seller sees your reason.
-              Buyers who already paid keep their downloads.
+              Buyers who already paid keep what they bought.
             </p>
             <div className="mt-3">
               <ReasonAction action="store.hold" id={store.id} tone="danger" label="Put on hold" prompt="Why put this store on hold? The seller sees this reason." />

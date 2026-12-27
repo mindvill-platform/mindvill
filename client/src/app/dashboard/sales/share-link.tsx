@@ -1,12 +1,15 @@
 "use client";
 
 import { useState } from "react";
+import type { ProductKind } from "@/lib/api";
 import { CheckIcon, CopyIcon, WhatsAppIcon } from "@/components/dashboard/icons";
 
-/** A WhatsApp message with the download link, ready to send to the buyer. */
-export function whatsappText(productTitle: string, url: string, buyerName: string | null) {
+/** A WhatsApp message with their private link, ready to send to the buyer. */
+export function whatsappText(productTitle: string, url: string, buyerName: string | null, kind: ProductKind) {
   const hello = buyerName ? `Hi ${buyerName.split(" ")[0]}!` : "Hi!";
-  return `${hello} Thank you for buying "${productTitle}". Here's your download link: ${url}\n\nKeep it safe, it works on any phone or laptop.`;
+  return kind === "service"
+    ? `${hello} Your order for "${productTitle}" is confirmed. See what happens next: ${url}`
+    : `${hello} Thank you for buying "${productTitle}". Your files are here: ${url}\n\nKeep the link safe. It works on any phone or laptop.`;
 }
 
 export function CopyLinkButton({ url, className = "" }: { url: string; className?: string }) {

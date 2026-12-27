@@ -3,13 +3,14 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { getDelivery } from "@/lib/delivery";
 import { formatBytes, formatNaira } from "@/lib/money";
+import { LinkedText } from "@/components/storefront/linked-text";
 import { Cover, StorefrontShell } from "@/components/storefront/parts";
 import { brand } from "@/lib/brand";
 import { storePath } from "@/lib/site";
 
 // Private to the buyer: keep it out of search engines and link previews.
 export const metadata: Metadata = {
-  title: "Your download",
+  title: "Your purchase",
   robots: { index: false, follow: false },
   referrer: "no-referrer",
 };
@@ -35,17 +36,17 @@ async function Purchase({ params, searchParams }: PageProps<"/download/[token]">
   const { error } = await searchParams;
   const data = await getDelivery(token);
   if (!data) return <InvalidLink />;
-  const { order, store, product, files, downloadsLeftToday } = data;
+  const { order, store, product, files, nextSteps, downloadsLeftToday } = data;
+  const service = product.kind === "service";
   const errorText = typeof error === "string" ? ERRORS[error] : undefined;
 
   return (
     <div className="animate-rise mx-auto max-w-3xl pt-6 sm:pt-10">
-      <p className="text-sm font-semibold uppercase tracking-[0.14em] text-harbour">Your purchase</p>
-      <h1 className="font-display mt-2 text-[2.3rem] font-medium leading-[1.05] tracking-tight sm:text-5xl">
-        {order.buyerName ? `Thanks, ${order.buyerName.split(" ")[0]}!` : "Thank you!"} Your files are ready.
+      <h1 className="font-display text-[2.3rem] font-medium leading-[1.05] tracking-tight sm:text-5xl">
+        {order.buyerName ? `Thanks, ${order.buyerName.split(" ")[0]}!` : "Thank you!"} {service ? "Your order is confirmed." : "Your files are ready."}
       </h1>
 
-      <section className="mt-8 overflow-hidden rounded-3xl border border-ice bg-frost shadow-[0_24px_48px_-36px_rgba(12,36,68,0.6)]">
+      <section className="mt-8 overflow-hidden rounded-3xl border border-ice bg-frost shadow-[0_24px_48px_-36px_rgba(11,18,48,0.6)]">
         <div className="flex gap-4 border-b border-ice p-4 sm:gap-5 sm:p-6">
           <div className="w-24 shrink-0 overflow-hidden rounded-2xl sm:w-28">
             <Cover product={product} size="sm" />
@@ -68,7 +69,15 @@ async function Purchase({ params, searchParams }: PageProps<"/download/[token]">
           </p>
         )}
 
-        <ul className="divide-y divide-ice">
+        {service && (
+          <div className="p-5 sm:p-6">
+            <h2 className="font-semibold">What happens next</h2>
+            {nextSteps && <LinkedText text={nextSteps} className="mt-2 text-lg leading-relaxed" />}
+            <p className="mt-4 text-sm text-slate-ink">Questions? Reply to your receipt email to reach {store.name}.</p>
+          </div>
+        )}
+        {(!service || files.length > 0) && (
+        <ul className={`divide-y divide-ice ${service ? "border-t border-ice" : ""}`}>
           {files.map((file) => (
             <li key={file.id} className="flex items-center gap-3 px-4 py-4 sm:px-6">
               <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-mist text-xs font-bold uppercase text-harbour">
@@ -94,6 +103,7 @@ async function Purchase({ params, searchParams }: PageProps<"/download/[token]">
             </li>
           )}
         </ul>
+        )}
       </section>
 
       <div className="mt-6 grid gap-4 sm:grid-cols-2">
@@ -101,7 +111,7 @@ async function Purchase({ params, searchParams }: PageProps<"/download/[token]">
           <p className="font-semibold text-navy">Keep this link</p>
           <p className="mt-1">
             It&apos;s yours and works on any phone or laptop. Bookmark it, or find it again in your email.{" "}
-            {downloadsLeftToday < 10 && `${downloadsLeftToday} downloads left today.`}
+            {!service && downloadsLeftToday < 10 && `${downloadsLeftToday} downloads left today.`}
           </p>
         </div>
         <div className="rounded-3xl bg-frost/70 p-5 text-sm leading-relaxed text-slate-ink">
@@ -121,7 +131,7 @@ async function Purchase({ params, searchParams }: PageProps<"/download/[token]">
 function InvalidLink() {
   return (
     <div className="mx-auto max-w-xl pt-16 text-center">
-      <h1 className="font-display text-4xl font-medium tracking-tight">This download link isn&apos;t working</h1>
+      <h1 className="font-display text-4xl font-medium tracking-tight">This link isn&apos;t working</h1>
       <p className="mt-4 text-slate-ink">
         Check that you copied the whole link from your email. If the order was refunded or cancelled, the link stops working.
         Bought with your email? Your purchases are also in your{" "}

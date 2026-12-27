@@ -1,13 +1,14 @@
 "use client";
 
 import { useActionState, useState } from "react";
+import type { ProductKind } from "@/lib/api";
 import { giveAccessAction, type GiveAccessState } from "./actions";
 import { Field } from "@/components/ui/field";
 import { SubmitButton } from "@/components/ui/button";
 import { Alert } from "@/components/ui/alert";
 import { CopyLinkButton, WhatsAppLink, whatsappText } from "./share-link";
 
-export type GiveableProduct = { id: string; title: string; price: number };
+export type GiveableProduct = { id: string; title: string; kind: ProductKind; price: number };
 
 const pill =
   "inline-flex h-10 items-center gap-2 rounded-full px-4 text-sm font-semibold transition-colors";
@@ -28,7 +29,7 @@ function GiveAccess({ products, onNext }: { products: GiveableProduct[]; onNext:
       <div className="space-y-4" aria-live="polite">
         <Alert tone="success">
           {g.buyerName || g.buyerEmail} now has <strong>{g.productTitle}</strong>.{" "}
-          {g.emailSent ? `We emailed the download link to ${g.buyerEmail}.` : "Send them the link below."}
+          {g.emailSent ? `We emailed the link to ${g.buyerEmail}.` : "Send them the link below."}
         </Alert>
         {!g.emailSent && (
           <p className="text-sm text-dust">Emails aren&apos;t switched on yet, so WhatsApp or copy the link to your buyer.</p>
@@ -36,7 +37,7 @@ function GiveAccess({ products, onNext }: { products: GiveableProduct[]; onNext:
         <div className="rounded-2xl border border-sand bg-cream p-3">
           <p className="truncate font-mono text-xs text-dust">{g.downloadUrl}</p>
           <div className="mt-3 flex flex-wrap gap-2">
-            <WhatsAppLink text={whatsappText(g.productTitle, g.downloadUrl, g.buyerName)} className={`${pill} bg-[#1fa855] text-white hover:bg-[#178a45]`} />
+            <WhatsAppLink text={whatsappText(g.productTitle, g.downloadUrl, g.buyerName, g.productKind)} className={`${pill} bg-[#1fa855] text-white hover:bg-[#178a45]`} />
             <CopyLinkButton url={g.downloadUrl} className={`${pill} border border-sand bg-paper hover:bg-sand/50`} />
           </div>
         </div>
@@ -57,7 +58,7 @@ function GiveAccess({ products, onNext }: { products: GiveableProduct[]; onNext:
 
       <div className="space-y-1.5">
         <label htmlFor="productId" className="block text-sm font-medium text-neutral-800">
-          Product
+          What they’re getting
         </label>
         <select
           id="productId"
@@ -66,7 +67,7 @@ function GiveAccess({ products, onNext }: { products: GiveableProduct[]; onNext:
           className="block h-11 w-full rounded-lg border border-neutral-300 bg-white px-3 text-base text-neutral-900 focus:outline-2 focus:outline-brand sm:text-sm"
         >
           <option value="" disabled>
-            Choose a product
+            Choose one
           </option>
           {products.map((p) => (
             <option key={p.id} value={p.id}>
@@ -103,7 +104,7 @@ function GiveAccess({ products, onNext }: { products: GiveableProduct[]; onNext:
 
       <label className="flex items-center gap-2.5 text-sm text-ink">
         <input type="checkbox" name="sendEmail" defaultChecked={values?.sendEmail ?? true} className="h-4 w-4 accent-[#315cff]" />
-        Email the download link to the buyer
+        Email them the link
       </label>
 
       <SubmitButton pendingText="Giving access…" className="sm:w-auto sm:px-6">

@@ -54,8 +54,8 @@ async function Sales() {
 
   const products = await getMyProducts();
   const giveable: GiveableProduct[] = products
-    .filter((p) => p.status !== "archived" && p.fileCount > 0)
-    .map((p) => ({ id: p.id, title: p.title, price: p.price }));
+    .filter((p) => p.status !== "archived" && (p.kind === "service" ? !!p.nextSteps : p.fileCount > 0))
+    .map((p) => ({ id: p.id, title: p.title, kind: p.kind, price: p.price }));
 
   return (
     <>
@@ -73,17 +73,17 @@ async function Sales() {
       </section>
 
       <section className="rounded-2xl border border-sand bg-paper p-5 sm:p-7">
-        <h2 className="font-display text-2xl font-medium leading-tight">Give a buyer access</h2>
+        <h2 className="font-display text-2xl font-medium leading-tight">Add a customer yourself</h2>
         <p className="mt-1.5 max-w-2xl text-sm text-dust">
-          Got paid by bank transfer, or giving a copy to a reviewer? Add the buyer here and they get a private download link.
-          Orders paid through checkout land here by themselves.
+          Got paid by bank transfer, or giving something away? Add the person here and they get their own private link.
+          Orders paid through your store show up by themselves.
         </p>
         <div className="mt-5 max-w-2xl">
           {giveable.length > 0 ? (
             <GiveAccessForm products={giveable} />
           ) : (
             <p className="rounded-2xl bg-cream p-4 text-sm text-dust">
-              Add a product with at least one file first.{" "}
+              Finish setting up a product or service first.{" "}
               <Link href="/dashboard/products" className="font-semibold text-accent hover:text-accent-dark">
                 Go to products
               </Link>
@@ -96,7 +96,7 @@ async function Sales() {
         <h2 className="font-display mb-3 text-2xl font-medium">Orders</h2>
         {data.orders.length === 0 ? (
           <p className="rounded-2xl border border-dashed border-sand p-8 text-center text-dust">
-            No orders yet. Buyers you give access to will show up here.
+            No orders yet. Sales from your store, and customers you add yourself, show up here.
           </p>
         ) : (
           <ul className="divide-y divide-sand overflow-hidden rounded-2xl border border-sand bg-paper">
@@ -140,7 +140,7 @@ function OrderRow({ order }: { order: Order }) {
         {order.status === "revoked" && <Chip tone="bad">Access removed</Chip>}
         {order.status === "refunded" && <Chip tone="idle">Refunded</Chip>}
         <span className="text-dust">
-          {order.downloadCount === 0 ? "Not downloaded yet" : `Downloaded ${order.downloadCount} ${order.downloadCount === 1 ? "time" : "times"}`}
+          {order.productKind === "service" && order.downloadCount === 0 ? "Service" : order.downloadCount === 0 ? "Not downloaded yet" : `Downloaded ${order.downloadCount} ${order.downloadCount === 1 ? "time" : "times"}`}
         </span>
         {order.note && <span className="text-dust">· {order.note}</span>}
       </div>

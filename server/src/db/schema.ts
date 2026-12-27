@@ -12,6 +12,8 @@ import type { ProductDoc } from "../lib/document.js";
 // ---------- Enums ----------
 export const kycStatus = pgEnum("kyc_status", ["unverified", "pending", "verified", "rejected"]);
 export const productStatus = pgEnum("product_status", ["draft", "published", "archived"]);
+// digital: files the buyer downloads. service: work the seller does for the buyer after they pay.
+export const productKind = pgEnum("product_kind", ["digital", "service"]);
 // paid: the buyer has access. refunded / revoked: access removed. pending: waiting for payment.
 export const orderStatus = pgEnum("order_status", ["pending", "paid", "refunded", "revoked"]);
 // checkout: paid through Mindvill. manual: the seller gave access (paid by transfer, a gift, a reviewer…)
@@ -103,9 +105,13 @@ export const stores = pgTable("stores", {
 export const products = pgTable("products", {
   id: uuid("id").primaryKey().defaultRandom(),
   storeId: uuid("store_id").notNull().references(() => stores.id, { onDelete: "cascade" }),
+  kind: productKind("kind").default("digital").notNull(), // fixed when the product is created
   title: text("title").notNull(),
   slug: text("slug").notNull(),
   description: text("description"),
+  // Services: what the buyer reads once they've paid, such as where to send a brief or book a time.
+  // Never shown before payment.
+  nextSteps: text("next_steps"),
   price: integer("price").notNull(), // smallest unit (kobo): ₦5,000 = 500000
   currency: text("currency").default("NGN").notNull(),
   coverImageUrl: text("cover_image_url"),   // public URL shown to buyers

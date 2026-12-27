@@ -84,7 +84,7 @@ export async function createReport(input: {
     to: input.email,
     subject: `We got your report about "${product.title}"`,
     text,
-    html: `<!doctype html><html><body style="font-family:Arial,Helvetica,sans-serif;color:#1d1b17;line-height:1.5">${text
+    html: `<!doctype html><html><body style="font-family:Arial,Helvetica,sans-serif;color:#0b1230;line-height:1.5">${text
       .split("\n\n")
       .map((p) => `<p>${escapeHtml(p)}</p>`)
       .join("")}</body></html>`,

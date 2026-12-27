@@ -96,7 +96,7 @@ function Panels({ data }: { data: Insights }) {
             </div>
             {data.everEarned === 0 ? (
               <p className="mt-3 max-w-lg text-sm text-dust">
-                Your first sale will show up here. Did someone pay you by bank transfer? <Link href="/dashboard/sales" className="whitespace-nowrap font-semibold text-accent hover:underline">Record it</Link> and send them their file.
+                Your first sale will show up here. Did someone pay you by bank transfer? <Link href="/dashboard/sales" className="whitespace-nowrap font-semibold text-accent hover:underline">Record it</Link> and send them their link.
               </p>
             ) : current.sales === 0 ? (
               <p className="mt-3 text-sm text-dust">No sales in this period. Share your link again, or look at a longer period.</p>

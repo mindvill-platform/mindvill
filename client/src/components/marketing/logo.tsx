@@ -1,32 +1,43 @@
 import { brand } from "@/lib/brand";
 
-/** The folded "M" from the brand artwork, redrawn so it stays sharp at any size */
+// The Mindvill wordmark and app icon, traced from the final logo files. The two dots over the i's are the blue part.
+const LETTERS = "M807.5 -629.5H724.5V-20.5H807.5V4.5H538.5V-20.5H611.5V-583.4L423.7 -264.6L445.1 -217.9Q491.5 -125 491.5 -86.5Q491.5 -46.9 464.4 -24.5Q437.6 -2.5 398.5 -2.5Q359.5 -2.5 331.8 -23.4Q303.5 -44.8 303.5 -89Q303.5 -104.9 306.8 -113.2Q309.8 -120.5 310.7 -123.4Q311.8 -126.7 315 -133L315 -133.1L320 -142Q325.1 -153.2 329.3 -159.5Q336.4 -170.2 340.6 -177.3L149.5 -582.7V-143Q149.5 -71.9 175.7 -46.2Q201.8 -20.5 273 -20.5H284.5V4.5H-10.5V-20.5H-6Q65.2 -20.5 92.9 -46.8Q120.5 -72.9 120.5 -143V-593.8Q118.7 -615.2 104.4 -622.5Q88.9 -630.5 60 -630.5H10.5V-654.5H244.9L409.4 -295.7L618.4 -654.5H807.5V-629.5ZM354.3 -148.2Q351.5 -143.4 347 -134.9Q330.5 -104.8 330.5 -85.5Q330.5 -66.4 339.2 -53.5Q347.4 -41.5 360 -41.5Q372.5 -41.5 378.5 -47.8Q384.5 -54.3 384.5 -68Q384.5 -85.9 370 -115L370 -115L354.3 -148.2ZM1106.5 -19.5V4.5H876.5V-19.5H942.5V-440.5H871.5V-464.5H897Q974.5 -464.5 1035.1 -477.4L1040.5 -478.6V-19.5H1106.5ZM1394.5 4.5H1164.5V-19.5H1230.5V-440.5H1159.5V-464.5H1185Q1263.5 -464.5 1325.1 -477.4L1330.5 -478.5V-381.8Q1348.3 -426.1 1386.9 -454.1Q1428.5 -484.5 1480 -484.5Q1569.5 -484.5 1602.8 -430.9Q1635.5 -378.3 1635.5 -275V-19.5H1701.5V4.5H1471.5V-19.5H1537.5V-261Q1537.5 -372.9 1521 -408Q1513.4 -423.1 1497.7 -435.5Q1482.4 -447.5 1452 -447.5Q1421.6 -447.5 1394.3 -425.5Q1366.8 -403.3 1353.2 -364.5Q1328.5 -294.2 1328.5 -196V-19.5H1394.5V4.5ZM2083.5 4.5V-82.1Q2065.2 -35.1 2031.4 -6.6Q1994.6 24.5 1944 24.5Q1851.5 24.5 1806.7 -48.1Q1762.5 -119.7 1762.5 -229Q1762.5 -338.3 1808.2 -410.9Q1854.5 -484.5 1950 -484.5Q2042.9 -484.5 2083.5 -405.1V-670.5H2012.5V-694.5H2038Q2115.5 -694.5 2176.1 -707.4L2181.5 -708.6V-19.5H2247.5V4.5H2083.5ZM2085.5 -229V-265Q2085.5 -341.8 2056.1 -395.3Q2027.3 -447.5 1966 -447.5Q1900.6 -447.5 1883.4 -373Q1868.5 -310.5 1868.5 -248Q1868.5 -185.2 1872 -152.5Q1875.4 -119.8 1884.8 -84.7Q1894 -50.5 1915.5 -31.4Q1936.7 -12.5 1966.5 -12.5Q1996.2 -12.5 2019.5 -33.8Q2043.2 -55.6 2056.8 -89.7Q2085.5 -159.9 2085.5 -229ZM2706.5 -320Q2706.5 -457.5 2632 -457.5Q2628.6 -457.5 2627.3 -456.5Q2626.5 -455.8 2626.5 -454Q2626.5 -449.6 2632 -448.4Q2663.6 -441.6 2663 -411.4Q2662.5 -383 2646.5 -368.6Q2630.7 -354.5 2605.5 -354.5Q2580.1 -354.5 2563.3 -371.9Q2546.5 -389.2 2546.5 -417Q2546.5 -445 2569 -464.9Q2591.3 -484.5 2623 -484.5Q2733.5 -484.5 2733.5 -324Q2733.5 -241.3 2706.8 -161.1Q2680 -80.7 2633.9 -28.5Q2587 24.5 2534 24.5Q2446.1 24.5 2395.4 -90.2Q2345.5 -203 2345.5 -389V-440.5H2274.5V-464.5H2300Q2378.5 -464.5 2440.1 -477.4L2445.5 -478.5V-412Q2445.5 -271.5 2472.4 -158Q2486.2 -99.9 2511.7 -64.1Q2536.3 -29.5 2567.5 -29.5Q2598.8 -29.5 2630.9 -72.2Q2663.9 -116.1 2685.2 -184.8Q2706.5 -253.7 2706.5 -320ZM3036.5 -19.5V4.5H2806.5V-19.5H2872.5V-440.5H2801.5V-464.5H2827Q2904.5 -464.5 2965.1 -477.4L2970.5 -478.6V-19.5H3036.5ZM3324.5 -19.5V4.5H3094.5V-19.5H3160.5V-670.5H3089.5V-694.5H3115Q3192.5 -694.5 3253.1 -707.4L3258.5 -708.6V-19.5H3324.5ZM3609.5 -19.5V4.5H3379.5V-19.5H3445.5V-670.5H3374.5V-694.5H3400Q3477.5 -694.5 3538.1 -707.4L3543.5 -708.6V-19.5H3609.5Z";
+const DOTS = "M943.3 -566.3Q925.5 -584.1 925.5 -611Q925.5 -637.8 943.3 -656.1Q961.1 -674.5 988 -674.5Q1014.9 -674.5 1033.2 -656.2Q1051.5 -637.9 1051.5 -611Q1051.5 -584.1 1033.1 -566.3Q1014.8 -548.5 988 -548.5Q961.1 -548.5 943.3 -566.3ZM2873.3 -566.3Q2855.5 -584.1 2855.5 -611Q2855.5 -637.8 2873.3 -656.1Q2891.1 -674.5 2918 -674.5Q2944.9 -674.5 2963.2 -656.2Q2981.5 -637.9 2981.5 -611Q2981.5 -584.1 2963.1 -566.3Q2944.8 -548.5 2918 -548.5Q2891.1 -548.5 2873.3 -566.3Z";
+const M = "M811 -626H728V-24H811V8H535V-24H608V-570.5L427.6 -264.4L448.2 -219.5Q495 -125.9 495 -86.5Q495 -45.2 466.6 -21.8Q438.9 1 398.5 1Q358.3 1 329.7 -20.6Q300 -43 300 -89Q300 -105.5 303.6 -114.5Q306.5 -121.8 307.4 -124.5Q308.6 -128.1 311.8 -134.6L311.9 -134.7L316.9 -143.6Q322 -155 326.3 -161.4Q332.6 -170.9 336.7 -177.5L153 -567.1V-143Q153 -73.4 178.1 -48.7Q203.3 -24 273 -24H288V8H-14V-24H-6Q63.8 -24 90.5 -49.3Q117 -74.4 117 -143V-593.7Q115.3 -613 102.8 -619.4Q88.1 -627 60 -627H7V-658H247.1L409.8 -303.3L616.4 -658H811V-626ZM354 -140.6Q352.3 -137.4 350.1 -133.3Q334 -104 334 -85.5Q334 -67.5 342.1 -55.5Q349.2 -45 360 -45Q371 -45 375.9 -50.2Q381 -55.7 381 -68Q381 -85.1 366.8 -113.4L366.8 -113.5L354 -140.6Z";
+const IN_TILE = "translate(202.9 764.1) scale(0.7758)";
+
+/** The app icon: a white M on a blue tile */
 export function LogoMark({ className = "", id = "mv" }: { className?: string; id?: string }) {
   return (
-    <svg viewBox="100 112 456 380" fill="none" stroke={`url(#${id})`} strokeWidth="27" strokeLinejoin="miter" strokeMiterlimit="6" aria-hidden="true" className={className}>
+    <svg viewBox="0 0 1024 1024" aria-hidden="true" className={className}>
       <defs>
-        <linearGradient id={id} x1="110" y1="130" x2="545" y2="480" gradientUnits="userSpaceOnUse">
-          <stop stopColor="#4fc3d9" /><stop offset=".52" stopColor="#5b82ff" /><stop offset="1" stopColor="#f57f62" />
+        <linearGradient id={id} x1="0" y1="0" x2="0" y2="1">
+          <stop stopColor="#5b7dff" /><stop offset=".5" stopColor="#315cff" /><stop offset="1" stopColor="#1f43db" />
         </linearGradient>
       </defs>
-      <path pathLength="100" d="M224 398 126 466V206l202 134 202-134v260l-98-68" />
-      <path pathLength="100" d="M205 214v-72l123 88 123-88v72" />
-      <path pathLength="100" d="M205 306v42l123 76 123-76v-42" />
+      <rect width="1024" height="1024" rx="228" fill={`url(#${id})`} />
+      <path transform={IN_TILE} fill="#fff" d={M} />
     </svg>
   );
 }
 
-/** Mark and name. The artwork lights up the second half of "MINDVILL"; another brand name stays plain. */
-export function Logo({ onDark = false, className = "", id }: { onDark?: boolean; className?: string; id?: string }) {
-  const name = brand.name.toUpperCase();
-  const split = name === "MINDVILL" ? 4 : name.length;
+/** The M on its own, drawing its outline over and over: "something is happening" */
+export function LogoDrawing({ className = "" }: { className?: string }) {
   return (
-    <span className={`inline-flex items-center gap-2.5 ${className}`}>
-      <LogoMark id={id} className="h-7 w-auto" />
-      <span role="text" aria-label={brand.name} className={`font-headline text-[1.35rem] font-extrabold leading-none tracking-[-0.01em] ${onDark ? "text-white" : "text-night"}`}>
-        {name.slice(0, split)}
-        <span className={onDark ? "text-lit" : "text-inked"}>{name.slice(split)}</span>
-      </span>
-    </span>
+    <svg viewBox="-30 -690 850 720" fill="none" stroke="currentColor" strokeWidth="26" strokeLinejoin="round" aria-hidden="true" className={`drawing text-brand ${className}`}>
+      {M.split(/(?<=Z)(?=M)/).map((d) => <path key={d} pathLength="100" d={d} />)}
+    </svg>
+  );
+}
+
+/** The name, as the logo writes it. A different brand name (set in the environment) is shown as plain text. */
+export function Logo({ onDark = false, className = "h-[1.3rem]" }: { onDark?: boolean; className?: string }) {
+  const letters = onDark ? "text-white" : "text-ink";
+  if (brand.name !== "Mindvill") return <span className={`font-headline text-2xl leading-none ${letters}`}>{brand.name}</span>;
+  return (
+    <svg viewBox="-10 -709 3620 733" role="img" aria-label={brand.name} className={`w-auto shrink-0 ${letters} ${className}`}>
+      <path fill="currentColor" d={LETTERS} />
+      <path className={onDark ? "fill-[#6f8dff]" : "fill-[#315cff] dark:fill-[#6f8dff]"} d={DOTS} />
+    </svg>
   );
 }

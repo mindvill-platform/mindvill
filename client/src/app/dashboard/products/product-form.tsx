@@ -6,35 +6,40 @@ import { Field } from "@/components/ui/field";
 import { SubmitButton } from "@/components/ui/button";
 import { Alert } from "@/components/ui/alert";
 import { NetPreview } from "@/components/dashboard/net-preview";
-import type { FeeTerms } from "@/lib/api";
+import type { FeeTerms, ProductKind } from "@/lib/api";
 
 type Props = {
+  kind: ProductKind;
+  isNew?: boolean;
   action: (prev: ProductFormState, formData: FormData) => Promise<ProductFormState>;
-  initial?: { title: string; price: string; description: string };
+  initial?: { title: string; price: string; description: string; nextSteps?: string };
   submitLabel: string;
   pendingLabel: string;
   /** The store's fee terms, for "You'll get …" under the price */
   fees?: FeeTerms | null | undefined;
 };
 
-export function ProductForm({ action, initial, submitLabel, pendingLabel, fees }: Props) {
+export function ProductForm({ kind, isNew = false, action, initial, submitLabel, pendingLabel, fees }: Props) {
   const [state, formAction] = useActionState<ProductFormState, FormData>(action, {});
   const values = state.values ?? initial;
   const priceError = state.fieldErrors?.price?.[0];
+  const service = kind === "service";
+  const nextError = state.fieldErrors?.nextSteps?.[0];
   const [price, setPrice] = useState(values?.price ?? "");
 
   return (
     <form action={formAction} className="space-y-5" noValidate>
       {state.error && <Alert>{state.error}</Alert>}
+      {isNew && <input type="hidden" name="kind" value={kind} />}
       {state.saved && <Alert tone="success">Saved.</Alert>}
 
       <Field
-        label="Title"
+        label={service ? "Name of the service" : "Title"}
         name="title"
         defaultValue={values?.title}
         maxLength={120}
         required
-        placeholder="e.g. The Lagos Side-Hustle Playbook"
+        placeholder={service ? "e.g. Logo and brand kit" : "e.g. Social media template pack"}
         errors={state.fieldErrors?.title}
       />
 
@@ -51,7 +56,7 @@ export function ProductForm({ action, initial, submitLabel, pendingLabel, fees }
             autoComplete="off"
             defaultValue={values?.price}
             onChange={(e) => setPrice(e.target.value)}
-            placeholder="5,000"
+            placeholder={service ? "50,000" : "5,000"}
             aria-invalid={Boolean(priceError) || undefined}
             aria-describedby="price-help"
             className={`block h-11 w-full rounded-lg border bg-white pl-8 pr-3 text-base text-neutral-900 placeholder:text-neutral-400 focus:outline-2 sm:text-sm ${
@@ -75,11 +80,31 @@ export function ProductForm({ action, initial, submitLabel, pendingLabel, fees }
           rows={6}
           maxLength={5000}
           defaultValue={values?.description}
-          placeholder="What will buyers get? Who is it for? What will they be able to do after?"
+          placeholder={service ? "What’s included? How long does it take? What do you need from the client?" : "What’s in it? Who is it for? What can they do with it?"}
           className="block w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-base text-neutral-900 placeholder:text-neutral-400 focus:outline-2 focus:outline-brand sm:text-sm"
         />
         {state.fieldErrors?.description && <p className="text-xs text-red-600">{state.fieldErrors.description[0]}</p>}
       </div>
+
+      {service && (
+        <div className="space-y-1.5">
+          <label htmlFor="nextSteps" className="block text-sm font-medium text-neutral-800">What happens after they pay?</label>
+          <textarea
+            id="nextSteps"
+            name="nextSteps"
+            rows={5}
+            maxLength={2000}
+            defaultValue={values?.nextSteps}
+            aria-invalid={Boolean(nextError) || undefined}
+            aria-describedby="next-help"
+            placeholder="Thank you! Message me on WhatsApp at https://wa.me/234… with your business name. I’ll reply within 24 hours and start on Monday."
+            className="block w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-base text-neutral-900 placeholder:text-neutral-400 focus:outline-2 focus:outline-brand sm:text-sm"
+          />
+          <p id="next-help" className={`text-xs ${nextError ? "text-red-600" : "text-neutral-500"}`}>
+            {nextError ?? "Only people who have paid see this. Say how to reach you and when you’ll start."}
+          </p>
+        </div>
+      )}
 
       <SubmitButton pendingText={pendingLabel} className="sm:w-auto sm:px-6">
         {submitLabel}

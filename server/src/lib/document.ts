@@ -16,7 +16,7 @@ export type ProductDoc = {
 
 export const THEMES: Record<DocTheme, { main: string; tint: string; accent: string }> = {
   forest: { main: "#0f3a2b", tint: "#e9f1ec", accent: "#e0a43a" },
-  navy: { main: "#0c2444", tint: "#e7eef8", accent: "#5fa8e6" },
+  navy: { main: "#0b1230", tint: "#e7eef8", accent: "#5fa8e6" },
   clay: { main: "#8f3b1f", tint: "#f8ece6", accent: "#f0b27a" },
   plum: { main: "#4a1d4f", tint: "#f3eaf5", accent: "#e39ac1" },
 };
