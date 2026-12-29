@@ -121,10 +121,10 @@ async function Home({ searchParams }: Pick<PageProps<"/dashboard">, "searchParam
             <InsightsPanel initial={insights} />
           </div>
           {insights && <Milestone earned={insights.everEarned} />}
-          {setupOpen ? <NextUp products={products} payout={null} /> : (
+          {setupOpen ? <NextUp hasPicture={Boolean(store.logoUrl)} products={products} payout={null} /> : (
             <div className="grid gap-4 lg:grid-cols-12 lg:gap-6">
               <div className="space-y-4 lg:col-span-7 lg:space-y-6">
-                <NextUp products={products} payout={payout} />
+                <NextUp hasPicture={Boolean(store.logoUrl)} products={products} payout={payout} />
                 <Tip now={now} />
               </div>
               <div className="lg:col-span-5">{share}</div>
@@ -166,7 +166,7 @@ function Milestone({ earned }: { earned: number }) {
 }
 
 /** Up to three things in the store that are worth fixing. Nothing to fix: no card. The setup steps ask for a bank account themselves, so payout is null while they show. */
-function NextUp({ products, payout }: { products: ProductSummary[]; payout: { open: boolean; account: PayoutAccount | null } | null }) {
+function NextUp({ hasPicture, products, payout }: { hasPicture: boolean; products: ProductSummary[]; payout: { open: boolean; account: PayoutAccount | null } | null }) {
   const live = products.filter((p) => p.status === "published");
   const drafts = products.filter((p) => p.status === "draft");
   const noCover = live.filter((p) => !p.coverImageUrl);
@@ -176,6 +176,7 @@ function NextUp({ products, payout }: { products: ProductSummary[]; payout: { op
     drafts[0] && { href: `/dashboard/products/${drafts[0].id}`, title: `Publish “${drafts[0].title}”`, why: drafts.length > 1 ? `You have ${drafts.length} drafts nobody can buy yet.` : "It’s still a draft, so nobody can buy it." },
     noCover[0] && { href: `/dashboard/products/${noCover[0].id}`, title: `Add a cover to “${noCover[0].title}”`, why: "It’s the first thing people see on your store." },
     thin[0] && { href: `/dashboard/products/${thin[0].id}`, title: `Say more about “${thin[0].title}”`, why: "Tell buyers who it’s for and what’s inside." },
+    !hasPicture && { href: "/dashboard/store", title: "Add a store picture", why: "Your face or logo helps buyers know it’s really you." },
   ].filter((t) => !!t).slice(0, 3);
   if (!todo.length) return null;
   return (

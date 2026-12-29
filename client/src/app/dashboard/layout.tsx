@@ -148,14 +148,17 @@ async function Account() {
 
 async function AvatarLink() {
   await getCurrentUser();
-  const profile = await getProfile().catch(() => null);
+  const [profile, store] = await Promise.all([getProfile(), getMyStore()]).catch(() => [null, null] as const);
   return (
     <Link
       href="/dashboard/more"
       aria-label="Account and settings"
-      className="flex h-9 w-9 items-center justify-center rounded-full bg-forest text-xs font-semibold text-white"
+      className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-full bg-forest text-xs font-semibold text-white"
     >
-      {profile ? initials(profile.fullName, profile.email) : "··"}
+      {store?.logoUrl ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={store.logoUrl} alt="" className="h-full w-full object-cover" />
+      ) : profile ? initials(profile.fullName, profile.email) : "··"}
     </Link>
   );
 }
