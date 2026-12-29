@@ -10,6 +10,7 @@ import { ArrowIcon, LayersIcon } from "@/components/dashboard/icons";
 import { Alert } from "@/components/ui/alert";
 import { DeleteChat } from "./delete-chat";
 import { Chip } from "@/components/ui/chip";
+import { Paused } from "./paused";
 import { StartForm } from "./start-form";
 
 export const metadata: Metadata = { title: "AI product builder" };
@@ -58,10 +59,14 @@ async function Builder() {
         <p className="rounded-2xl border border-dashed border-sand p-6 text-center text-dust">The builder isn&apos;t switched on yet. Check back soon.</p>
       ) : (
         <>
-          <StartForm />
-          <p className="mx-auto !mt-6 max-w-2xl text-center text-xs text-dust">
-            {home.usedPercent}% of this month&apos;s AI allowance used. It resets on {longDate.format(new Date(home.resetsAt))}. What you type goes to our AI provider, Anthropic, so leave out passwords and customers&apos; details.
-          </p>
+          {home.paused ? <Paused access={home} /> : <StartForm />}
+          <div className="mx-auto !mt-6 max-w-2xl space-y-1 text-center text-xs text-dust">
+            <p>
+              {home.today && <>Today: {home.today.usedPercent}% of your daily AI limit used. </>}
+              This month: {home.usedPercent}% used, starts again on {longDate.format(new Date(home.resetsAt))}.
+            </p>
+            <p>The builder is for making products to sell. What you type goes to our AI provider, OpenAI, so leave out passwords and customers&apos; details.</p>
+          </div>
         </>
       )}
 

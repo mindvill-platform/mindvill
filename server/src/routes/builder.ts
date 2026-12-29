@@ -40,7 +40,7 @@ async function streamAnswer(res: Response, chat: BuilderChat) {
   res.end();
 }
 
-// GET /builder → { allowed, open, usedPercent, resetsAt, chats }
+// GET /builder → { allowed, open, usedPercent, resetsAt, today, paused, lastMonth, chats }
 builderRouter.get("/", async (req, res) => {
   res.json(await builderHome(getAuth(req).id));
 });

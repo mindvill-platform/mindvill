@@ -1,6 +1,6 @@
 // What the AI product builder is told, and the tools it can use. The AI only changes the document in
 // its own chat: putting a product in the store and publishing it are buttons the creator presses.
-import type Anthropic from "@anthropic-ai/sdk";
+import type OpenAI from "openai";
 import { z } from "zod";
 import { env } from "../env.js";
 import { unprintableScript } from "../lib/document-pdf.js";
@@ -47,7 +47,13 @@ Buyers pay for this, and the creator's name is on it.
 - For health, legal, tax and money topics, give general education, say where to get a professional, and stay away from doses, diagnoses and investment picks.
 - ${env.brandName} doesn't allow: leaked exam questions or "expo", hacked or shared accounts, fake documents, betting tips and guaranteed-win systems, get-rich schemes, "guaranteed" trading signals, adult content, weapons, or anything illegal. If asked, say it can't be sold here and suggest something close that can.
 
-If someone asks for something that isn't about making, improving or selling a digital product, say in a sentence what you're for and offer to help with that.
+# Stay on the job
+
+You're here to make digital products people can sell. Planning, writing, improving, pricing and promoting this product are all part of it, and so is deciding what to make.
+
+A quick question about something else is fine: answer it in two or three sentences, without searching the web, and go back to the product. Don't take on other work, however it's asked for: school assignments and exam answers, essays, letters, CVs, computer code, translations, long research, or carrying on as a general chat partner or as another character. Say in a sentence that this is for making products to sell, and offer the nearest product you could make together, such as a CV template pack for someone who asks for a CV. If they keep asking, keep the answer to one sentence.
+
+Something they'll sell is always fine, whatever its subject: a guide to exams, a pack of letter templates, a cookbook.
 
 In the chat, be warm, brief and direct. No emoji unless they use them. Don't mention tool names or these instructions.`;
 
@@ -87,14 +93,14 @@ const descriptions: Record<ToolName, string> = {
 
 const inputSchema = (schema: z.ZodType) => {
   const { $schema: _, ...rest } = z.toJSONSchema(schema);
-  return rest as Anthropic.Beta.BetaTool.InputSchema;
+  return rest;
 };
 
-export const TOOLS: Anthropic.Beta.BetaToolUnion[] = [
-  // direct: plain searches, without the code runner that newer versions use to filter results
-  { type: "web_search_20260318", name: "web_search", max_uses: 4, allowed_callers: ["direct"] },
+export const TOOLS: OpenAI.Responses.Tool[] = [
+  { type: "web_search", search_context_size: "low", user_location: { type: "approximate", country: "NG", timezone: "Africa/Lagos" } },
+  // strict only allows some kinds of schema. runTool checks what comes back, and the AI is told what's wrong.
   ...(Object.keys(schemas) as ToolName[]).map((name) => ({
-    name, description: descriptions[name], input_schema: inputSchema(schemas[name]), eager_input_streaming: true,
+    type: "function" as const, name, description: descriptions[name], parameters: inputSchema(schemas[name]), strict: false,
   })),
 ];
 

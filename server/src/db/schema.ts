@@ -401,8 +401,8 @@ export const builderChats = pgTable("builder_chats", {
   ...timestamps,
 }, (t) => [index("builder_chats_user_idx").on(t.userId, t.updatedAt), index("builder_chats_product_idx").on(t.productId)]).enableRLS();
 
-// Everything said, in order, never edited: the AI checks that its own earlier messages come back unchanged.
-// content is what the AI provider gets; json rather than jsonb, because jsonb reorders keys.
+// Everything said, in order, never edited: sent back unchanged, it costs a fraction to read again.
+// content is a list of OpenAI's input and output items; json rather than jsonb, because jsonb reorders keys.
 export const builderRole = pgEnum("builder_role", ["user", "assistant", "tool", "notice"]);
 export const builderMessages = pgTable("builder_messages", {
   id: bigint("id", { mode: "number" }).primaryKey().generatedAlwaysAsIdentity(),
@@ -415,7 +415,7 @@ export const builderMessages = pgTable("builder_messages", {
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
 }, (t) => [index("builder_messages_chat_idx").on(t.chatId, t.id)]).enableRLS();
 
-// What each request to the AI cost us, for the monthly allowance. Kept when a chat is deleted.
+// What each request to the AI cost us, for the daily and monthly limits. Kept when a chat is deleted.
 export const builderUsage = pgTable("builder_usage", {
   id: bigint("id", { mode: "number" }).primaryKey().generatedAlwaysAsIdentity(),
   userId: uuid("user_id").notNull().references(() => profiles.id, { onDelete: "cascade" }),

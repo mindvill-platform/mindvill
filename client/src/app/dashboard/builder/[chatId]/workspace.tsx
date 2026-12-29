@@ -8,6 +8,7 @@ import { ArrowIcon, DoneIcon } from "@/components/dashboard/icons";
 import { Working } from "@/components/ui/working";
 import type { BuilderDetail, BuilderMessage, BuilderPart } from "@/lib/api";
 import type { ProductDoc } from "@/lib/document";
+import { Paused } from "../paused";
 import { ProductPanel } from "./product-panel";
 
 // Mirrors BuilderEvent in server/src/services/builder.ts
@@ -27,6 +28,7 @@ type Outcome = { end: "done"; more: boolean } | { end: "error"; problem: Problem
 type Live = { parts: BuilderPart[]; working: string | null };
 export type Writing = { n: number; text: string } | null;
 
+const LIMITS = new Set(["daily_limit", "allowance_used"]); // said below the chat instead
 const NOTHING: Live = { parts: [], working: null };
 const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -164,7 +166,7 @@ export function Workspace({ initial, storeName }: { initial: BuilderDetail; stor
   const begun = useRef(false);
   useEffect(() => {
     mounted.current = true;
-    if (!begun.current && (initial.chat.busy || (initial.chat.pending && initial.allowed && initial.open))) {
+    if (!begun.current && (initial.chat.busy || (initial.chat.pending && initial.allowed && initial.open && !initial.paused))) {
       begun.current = true;
        
       void go(initial.chat.busy ? "wait" : "run");
@@ -236,17 +238,19 @@ export function Workspace({ initial, storeName }: { initial: BuilderDetail; stor
             {running && (
               <Working label={stopping ? "Stopping" : live.working} say="Thinking" />
             )}
-            {problem && (
+            {problem && !(detail.paused && LIMITS.has(problem.code)) && (
               <div role="alert" className="rounded-2xl bg-clay/10 px-4 py-3 text-sm text-clay">
                 <p>{problem.message}</p>
-                {detail.chat.pending && !running && usable && problem.code !== "allowance_used" && (
+                {detail.chat.pending && !running && usable && !detail.paused && (
                   <button type="button" onClick={() => void go("run")} className="mt-2 font-semibold underline underline-offset-2">Try again</button>
                 )}
               </div>
             )}
           </div>
 
-          {usable ? (
+          {usable && detail.paused && !running ? (
+            <Paused access={detail} />
+          ) : usable ? (
             <form
               onSubmit={(e) => {
                 e.preventDefault();
@@ -279,7 +283,7 @@ export function Workspace({ initial, storeName }: { initial: BuilderDetail; stor
                 )}
               </div>
               <p className="mt-2 text-center text-xs text-dust">
-                {running ? "A full product takes a few minutes. Every finished section is saved, even if you leave." : "AI makes mistakes. Read everything before you sell it."}
+                {running ? "A full product takes a few minutes. Every finished section is saved, even if you leave." : `AI makes mistakes. Read everything before you sell it.${detail.today ? ` ${detail.today.usedPercent}% of today’s AI used.` : ""}`}
               </p>
             </form>
           ) : (

@@ -26,7 +26,7 @@ Locally nothing changes: `npm run dev` still starts a normal server on `PORT`.
 | `SITE_URL` | Optional. Where buyers' download links point, e.g. `https://mindvill.com`. Defaults to the first `CLIENT_URL` |
 | `PAYSTACK_SECRET_KEY` | Production: the **live** key (`sk_live_…`). A test key in Production keeps paid checkout closed on purpose |
 | `PAYSTACK_WEBHOOK_SECRET` | Only if Paystack gives you a webhook signing secret (`whsec_…`) |
-| `ANTHROPIC_API_KEY` | Opens the AI product builder for Pro creators. See below |
+| `OPENAI_API_KEY` | Opens the AI product builder for Pro creators. See below |
 | `RESEND_API_KEY` | Optional. Sends buyers their download email through Resend. Without it, emails are logged and sellers share links on WhatsApp |
 | `EMAIL_FROM` | With Resend: a sender on a verified domain, e.g. `Mindvill <receipts@mindvill.com>` |
 | `BRAND_NAME` | Optional. Brand name in emails. Default `Mindvill` |
@@ -47,11 +47,16 @@ the browser returns from Paystack, and a refund isn't picked up.
 
 ## AI product builder
 
-1. Create an account at [platform.claude.com](https://platform.claude.com), add credit and set a monthly spend limit.
-2. In its settings, allow **web search**, and keep the standard 30-day data retention: the model we use needs it.
-3. Create an API key, add it as `ANTHROPIC_API_KEY` to this project's Production variables and redeploy.
-4. The admin panel sets how much AI each creator can use in a month, in US cents (Settings → AI product builder).
-   Set it to 0 to close the builder. The overview shows what it has cost so far this month.
+1. Sign in at [platform.openai.com](https://platform.openai.com) and add credit under Billing. A ChatGPT or Codex
+   subscription is separate and doesn't pay for this.
+2. Under Limits, set a **monthly spend limit** and turn on **Enforce a hard limit**. It's the backstop if anything here
+   goes wrong.
+3. Create an API key, add it as `OPENAI_API_KEY` to this project's Production variables and redeploy.
+4. The admin panel sets how much AI each Pro creator can use, in US cents (Settings → AI product builder): the most in
+   a day, and the most in each month of Pro. At the daily limit the builder pauses for that creator until midnight in
+   Lagos. The answer being written when a limit is reached is finished first, so it can go over by a few cents.
+   Set the monthly limit to 0 to close the builder. The overview shows what it has cost so far this month.
+5. To use another model, set `BUILDER_MODEL` and make sure its price is in `src/lib/openai.ts`: the limits depend on it.
 
 An answer can take minutes, so requests to `/builder` stream and run up to Vercel's 300-second limit. A longer job is
 split over several requests, and every finished section is saved on the way. Without a key the builder stays closed.

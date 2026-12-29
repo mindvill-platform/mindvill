@@ -2,23 +2,26 @@
 // then puts in their store as a draft. A reply can take minutes, longer than one server request may
 // live, so it's written in steps (plan, one section, the next…) and every step is saved as it lands.
 // A run that is cut short, by the clock or a dropped connection, carries on from the last step.
-import { randomUUID } from "node:crypto";
-import Anthropic from "@anthropic-ai/sdk";
-import { and, asc, desc, eq, gte, ne, sql, sum } from "drizzle-orm";
+import { createHash, randomUUID } from "node:crypto";
+import { and, asc, desc, eq, gte, ne, sql } from "drizzle-orm";
+import OpenAI from "openai";
 import { db } from "../db/index.js";
 import { builderChats, builderMessages, builderUsage, productFiles, products, profiles, stores, type BuilderChat, type BuilderMessage } from "../db/schema.js";
 import { env } from "../env.js";
 import { alertTeam } from "../lib/alerts.js";
-import { claude, costOf } from "../lib/claude.js";
+import { lagosDay, lagosMonth, proMonth } from "../lib/dates.js";
 import { renderPdf } from "../lib/document-pdf.js";
 import { isWritten, type ProductDoc } from "../lib/document.js";
 import { HttpError } from "../lib/errors.js";
+import { costMicros, openai, usageOf, type Usage } from "../lib/openai.js";
 import { BUCKETS, safeFileName, storage } from "../lib/storage.js";
 import { SYSTEM_PROMPT, TOOLS, runTool, stepLabel } from "./builder-prompt.js";
 import { createProduct, deleteFile, deleteProduct } from "./products.js";
 import { getSetting } from "./settings.js";
 
-type Content = Anthropic.Beta.BetaContentBlock[];
+type Input = OpenAI.Responses.ResponseInputItem;
+type Output = OpenAI.Responses.ResponseOutputItem;
+type ToolResult = OpenAI.Responses.ResponseInputItem.FunctionCallOutput;
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
 export const MAX_MESSAGE = 4000;
@@ -26,7 +29,8 @@ const NO_NEW_STEP_AFTER = 150_000; // Vercel ends a request at 300 seconds, and 
 const GIVE_UP_AFTER = 280_000;
 const BUSY_FOR = 300_000;
 const MAX_STEPS = 60;
-const MAX_TOKENS = 16_000;
+const MAX_TOKENS = 16_000; // in one step, thinking included
+const MAX_SEARCHES = 4; // in one step
 
 /** What the browser is told while a reply is written, one JSON object per line */
 export type BuilderEvent =
@@ -42,38 +46,67 @@ export type BuilderEvent =
 type Emit = (event: BuilderEvent) => void;
 
 // ---------- Who can use it, and how much ----------
-const lagosDay = new Intl.DateTimeFormat("en-GB", { timeZone: "Africa/Lagos", weekday: "long", day: "numeric", month: "long", year: "numeric" });
+const today = new Intl.DateTimeFormat("en-GB", { timeZone: "Africa/Lagos", weekday: "long", day: "numeric", month: "long", year: "numeric" });
+const dayAndMonth = new Intl.DateTimeFormat("en-GB", { timeZone: "Africa/Lagos", day: "numeric", month: "long" });
 
-/** The start of this month and the next, in Lagos (always one hour ahead of UTC) */
-function month(now = new Date()) {
-  const lagos = new Date(now.getTime() + 3_600_000);
-  const at = (m: number) => new Date(Date.UTC(lagos.getUTCFullYear(), m, 1) - 3_600_000);
-  return { start: at(lagos.getUTCMonth()), end: at(lagos.getUTCMonth() + 1) };
-}
-
-async function spentThisMonth(userId?: string) {
-  const [row] = await db
-    .select({ total: sum(builderUsage.costMicros).mapWith(Number) })
-    .from(builderUsage)
-    .where(and(userId ? eq(builderUsage.userId, userId) : undefined, gte(builderUsage.createdAt, month().start)));
-  return row?.total ?? 0;
-}
-
-/** The allowance is kept in cents and costs in millionths of a dollar */
-const allowance = async () => (await getSetting("builder.monthlyCents")) * 10_000;
+/** The limits are set in cents and costs are kept in millionths of a dollar */
+const monthlyLimit = async () => (await getSetting("builder.monthlyCents")) * 10_000;
+const dailyLimit = async () => (await getSetting("builder.dailyCents")) * 10_000;
 
 export async function builderOpen() {
-  return Boolean(env.anthropicApiKey) && (await allowance()) > 0;
+  return Boolean(env.openaiApiKey) && (await monthlyLimit()) > 0;
 }
 
+/**
+ * What a creator has used, against two limits: a day in Lagos, and a month of their Pro plan. The
+ * month starts when they paid, not on the 1st, so one payment never gets two months' allowance.
+ */
 async function usage(userId: string) {
-  const [limit, spent] = await Promise.all([allowance(), spentThisMonth(userId)]);
-  return { usedPercent: limit ? Math.min(100, Math.round((spent / limit) * 100)) : 100, over: spent >= limit, resetsAt: month().end };
+  const [profile] = await db.select({ proUntil: profiles.proUntil }).from(profiles).where(eq(profiles.id, userId));
+  const until = profile?.proUntil && profile.proUntil > new Date() ? profile.proUntil : null;
+  const month = until ? proMonth(until) : lagosMonth();
+  const day = lagosDay();
+  const since = (from: Date) => sql<string>`coalesce(sum(${builderUsage.costMicros}) filter (where ${builderUsage.createdAt} >= ${from.toISOString()}::timestamptz), 0)`.mapWith(Number);
+  const [perMonth, perDay, [spent]] = await Promise.all([
+    monthlyLimit(), dailyLimit(),
+    db
+      .select({ month: since(month.start), day: since(day.start) })
+      .from(builderUsage)
+      .where(and(eq(builderUsage.userId, userId), gte(builderUsage.createdAt, month.start < day.start ? month.start : day.start))),
+  ]);
+  const percent = (used: number, limit: number) => (limit ? Math.min(100, Math.round((used / limit) * 100)) : 100);
+  return {
+    spentMicros: spent!.month,
+    usedPercent: percent(spent!.month, perMonth),
+    resetsAt: month.end,
+    today: perDay ? { usedPercent: percent(spent!.day, perDay), resetsAt: day.end } : null,
+    /** Which limit they've reached. The month comes first: a new day doesn't help then. */
+    paused: spent!.month >= perMonth ? ("month" as const) : perDay && spent!.day >= perDay ? ("day" as const) : null,
+    /** The next month's allowance needs another Pro payment */
+    lastMonth: until !== null && month.end >= until,
+  };
 }
 
-/** For the admin panel: what the AI cost us this month, in millionths of a dollar */
+function limitReached({ paused, resetsAt, lastMonth }: Awaited<ReturnType<typeof usage>>) {
+  if (paused === "day") return { code: "daily_limit", message: "You've reached today's AI limit. Your work is saved, and the builder opens again at midnight, Lagos time." };
+  if (paused === "month") {
+    const again = lastMonth ? `with your next month of Pro, from ${dayAndMonth.format(resetsAt)}` : `on ${dayAndMonth.format(resetsAt)}`;
+    return { code: "allowance_used", message: `You've used this month's AI allowance. Your work is saved, and it starts again ${again}.` };
+  }
+  return null;
+}
+
+/** What the pages show about the limits */
+const shown = ({ usedPercent, resetsAt, today: day, paused, lastMonth }: Awaited<ReturnType<typeof usage>>) => ({ usedPercent, resetsAt, today: day, paused, lastMonth });
+
+/** For the admin panel: what the AI cost us this month, in millionths of a dollar. For one creator, their month of Pro. */
 export async function builderCost(userId?: string) {
-  return { spentMicros: await spentThisMonth(userId), allowanceMicros: await allowance() };
+  if (userId) return { spentMicros: (await usage(userId)).spentMicros, allowanceMicros: await monthlyLimit() };
+  const [row] = await db
+    .select({ total: sql<string>`coalesce(sum(${builderUsage.costMicros}), 0)`.mapWith(Number) })
+    .from(builderUsage)
+    .where(gte(builderUsage.createdAt, lagosMonth().start));
+  return { spentMicros: row!.total, allowanceMicros: await monthlyLimit() };
 }
 
 /** Pro creators, and admins so the team can try it */
@@ -89,9 +122,8 @@ async function requireAccess(userId: string) {
 async function requireReady(userId: string) {
   await requireAccess(userId);
   if (!(await builderOpen())) throw new HttpError(503, "The AI product builder isn't open right now", "builder_closed");
-  if ((await usage(userId)).over) {
-    throw new HttpError(429, "You've used all of this month's AI allowance. Your work is saved, and you can carry on next month.", "allowance_used");
-  }
+  const limit = limitReached(await usage(userId));
+  if (limit) throw new HttpError(429, limit.message, limit.code);
 }
 
 // ---------- Chats ----------
@@ -109,7 +141,7 @@ export async function builderHome(userId: string) {
       .orderBy(desc(builderChats.updatedAt))
       .limit(100),
   ]);
-  return { allowed, open, usedPercent: used.usedPercent, resetsAt: used.resetsAt, chats };
+  return { allowed, open, ...shown(used), chats };
 }
 
 async function ownChat(userId: string, chatId: string) {
@@ -132,18 +164,31 @@ export async function chatDetail(userId: string, chatId: string) {
   return {
     chat: { id: chat.id, title: chat.title, doc: chat.doc, product: product ?? null, pending: chat.pending, busy: isBusy(chat) },
     messages: forDisplay(messages),
-    allowed, open, usedPercent: used.usedPercent, resetsAt: used.resetsAt,
+    allowed, open, ...shown(used),
   };
 }
 
 export type DisplayMessage = { id: number; from: "creator" | "ai" | "notice"; parts: { type: "text" | "step"; text: string }[] };
+
+const FAILED = "Error: "; // how the AI, and forDisplay, know a tool call was refused
+const parsed = (json: string): unknown => {
+  try {
+    return JSON.parse(json);
+  } catch {
+    return undefined; // runTool refuses it and says why
+  }
+};
+const saidIn = (item: OpenAI.Responses.ResponseOutputMessage) => item.content.map((c) => (c.type === "output_text" ? c.text : "")).join("");
+/** The words it searched for, or null when it only opened a page it had found */
+const searchedFor = (item: OpenAI.Responses.ResponseFunctionWebSearch) =>
+  item.action?.type === "search" ? (item.action.queries?.[0] ?? item.action.query ?? "") : null;
 
 /** The chat as the creator sees it: words, and one line for each thing the AI did */
 export function forDisplay(rows: BuilderMessage[]): DisplayMessage[] {
   const out: DisplayMessage[] = [];
   let doc: ProductDoc | null = null;
   const failed = new Set(
-    rows.filter((r) => r.role === "tool").flatMap((r) => r.content as Anthropic.Beta.BetaToolResultBlockParam[]).filter((b) => b.is_error).map((b) => b.tool_use_id),
+    rows.filter((r) => r.role === "tool").flatMap((r) => r.content as ToolResult[]).filter((t) => String(t.output).startsWith(FAILED)).map((t) => t.call_id),
   );
   for (const row of rows) {
     if (row.role === "user" || row.role === "notice") {
@@ -154,15 +199,21 @@ export function forDisplay(rows: BuilderMessage[]): DisplayMessage[] {
     if (out.at(-1)?.from !== "ai") out.push({ id: row.id, from: "ai", parts: [] });
     const { parts } = out.at(-1)!;
     let fresh = true; // text from separate steps gets its own paragraph; within one it's a single run
-    for (const block of row.content as Content) {
-      if (block.type === "text") {
+    for (const item of row.content as Output[]) {
+      if (item.type === "message") {
+        const said = saidIn(item);
         const previous = parts.at(-1);
-        if (previous?.type === "text" && !fresh) previous.text += block.text;
-        else if (block.text) parts.push({ type: "text", text: block.text });
+        if (previous?.type === "text" && !fresh) previous.text += said;
+        else if (said) parts.push({ type: "text", text: said });
         fresh = false;
-      } else if (block.type === "server_tool_use" || (block.type === "tool_use" && !failed.has(block.id))) {
-        parts.push({ type: "step", text: stepLabel(block.name, block.input, doc) });
-        if (block.name === "save_outline") doc = runTool(block.name, block.input, doc).doc ?? doc;
+      } else if (item.type === "web_search_call") {
+        if (searchedFor(item) === null) continue;
+        parts.push({ type: "step", text: stepLabel("web_search", { query: searchedFor(item) }) });
+        fresh = true;
+      } else if (item.type === "function_call" && !failed.has(item.call_id)) {
+        const input = parsed(item.arguments);
+        parts.push({ type: "step", text: stepLabel(item.name, input, doc) });
+        if (item.name === "save_outline") doc = runTool(item.name, input, doc).doc ?? doc;
         fresh = true;
       }
     }
@@ -183,17 +234,20 @@ async function addMessage(tx: Tx, chat: BuilderChat, text: string) {
     .where(and(eq(builderMessages.chatId, chat.id), eq(builderMessages.role, "user"), eq(builderMessages.excluded, false)))
     .orderBy(desc(builderMessages.id))
     .limit(1);
-  const today = lagosDay.format(new Date());
+  const now = today.format(new Date());
   const notes: string[] = [];
-  if (!previous || lagosDay.format(previous.createdAt) !== today) notes.push(`Today is ${today}.`);
+  if (!previous || today.format(previous.createdAt) !== now) notes.push(`Today is ${now}.`);
   if (!previous) {
     const [store] = await tx.select({ name: stores.name, bio: stores.bio }).from(stores).where(eq(stores.ownerId, chat.userId));
     if (store) notes.push(`The creator's store is called ${JSON.stringify(store.name)}${store.bio ? `, described as ${JSON.stringify(store.bio)}` : ""}.`);
   }
-  const content: Anthropic.Beta.BetaTextBlockParam[] = [
-    ...(notes.length ? [{ type: "text" as const, text: `<context>${notes.join(" ")}</context>` }] : []),
-    { type: "text", text },
-  ];
+  const content: Input[] = [{
+    role: "user",
+    content: [
+      ...(notes.length ? [{ type: "input_text" as const, text: `<context>${notes.join(" ")}</context>` }] : []),
+      { type: "input_text", text },
+    ],
+  }];
   await tx.insert(builderMessages).values({ chatId: chat.id, role: "user", text, content });
   await tx.update(builderChats).set({ pending: true }).where(eq(builderChats.id, chat.id));
 }
@@ -221,7 +275,7 @@ export async function stopChat(userId: string, chatId: string) {
 
 /**
  * Claims the chat for one answer, saving the creator's message with it. One answer at a time per
- * creator, so the monthly allowance can't be raced past from several tabs.
+ * creator, so the limits can't be raced past from several tabs.
  */
 export async function claimChat(userId: string, chatId: string, text?: string) {
   await requireReady(userId);
@@ -244,25 +298,15 @@ export async function claimChat(userId: string, chatId: string, text?: string) {
 }
 
 // ---------- Writing an answer ----------
-/** What to keep of an answer, to send back next time. Unchanged, except after a second model took over midway. */
-export function forHistory(content: Content, ranTools: boolean): Content {
-  const takeover = content.findLastIndex((b) => b.type === "fallback");
-  return content.filter((block, i) => {
-    if (i < takeover) {
-      if (block.type === "thinking" || block.type === "redacted_thinking" || block.type === "tool_use") return false;
-      if (block.type === "server_tool_use") return content.some((b) => "tool_use_id" in b && b.tool_use_id === block.id);
-    }
-    return block.type !== "tool_use" || ranTools;
-  });
-}
-
 class Stopped extends Error {}
 class OutOfTime extends Error {}
 class CutOff extends Error {}
+/** The AI provider gave up partway through an answer */
+class Failed extends Error {}
 
-type StepContext = { chat: BuilderChat; doc: ProductDoc | null; messages: Anthropic.Beta.BetaMessageParam[]; signal: AbortSignal; emit: Emit; maxTokens: number };
+type StepContext = { chat: BuilderChat; doc: ProductDoc | null; input: Input[]; signal: AbortSignal; emit: Emit; maxTokens: number };
 
-/** The text of one field in JSON that's still arriving. The SDK leaves a field out until it's complete. */
+/** The text of one field in JSON that's still arriving */
 export function unfinishedText(json: string, field: string): string {
   const start = json.match(new RegExp(`"${field}"\\s*:\\s*"`));
   if (!start) return "";
@@ -277,59 +321,14 @@ export function unfinishedText(json: string, field: string): string {
 }
 
 /** One request to the AI, streamed to the creator as it's written */
-async function ask({ chat, doc, messages, signal, emit, maxTokens }: StepContext) {
-  const stream = claude().beta.messages.stream(
-    {
-      model: env.builderModel,
-      max_tokens: maxTokens,
-      system: SYSTEM_PROMPT,
-      tools: TOOLS,
-      tool_choice: { type: "auto", disable_parallel_tool_use: true }, // one section per step, so each is saved
-      messages,
-      cache_control: { type: "ephemeral" }, // the chat so far costs a fraction to read again
-      // drop_block: an update to the instructions above must not break chats that are already open
-      thinking: { type: "adaptive", block_binding: { prefix_mismatch_behavior: "drop_block" } },
-      output_config: { effort: "medium" },
-      fallbacks: "default", // if the safety check wrongly declines, another model has a go
-      betas: ["server-side-fallback-2026-07-01", "thinking-binding-controls-2026-08-01"],
-    },
-    { signal },
-  );
-
-  let tool = "";
+async function ask({ chat, doc, input, signal, emit, maxTokens }: StepContext): Promise<OpenAI.Responses.Response> {
   let json = "";
   let sent = 0;
   let written = 0;
-  let started: Anthropic.Beta.BetaMessage | null = null;
-  stream.on("streamEvent", (event) => {
-    if (event.type === "message_start") started = event.message;
-    if (event.type === "content_block_start") {
-      const block = event.content_block;
-      tool = block.type === "tool_use" || block.type === "server_tool_use" ? block.name : "";
-      sent = 0;
-      json = "";
-      if (tool === "save_outline") emit({ t: "working", label: "Planning the product" });
-      else if (tool === "save_listing") emit({ t: "working", label: "Writing the store listing" });
-      else if (tool === "web_search") emit({ t: "working", label: "Searching the web" });
-    }
-    if (event.type === "content_block_delta") {
-      if (event.delta.type === "text_delta") written += event.delta.text.length;
-      if (event.delta.type === "input_json_delta") {
-        written += event.delta.partial_json.length;
-        json += event.delta.partial_json;
-        if (tool === "write_section") showSection(json);
-      }
-    }
-  });
-  // A search finishes partway through an answer, so it's ticked off right away and not at the end
-  stream.on("contentBlock", (block) => {
-    if (block.type === "server_tool_use") emit({ t: "step", label: stepLabel(block.name, block.input) });
-  });
-  stream.on("text", (d) => emit({ t: "text", d }));
-  // Only for showing: what gets saved is the finished message, checked by runTool
-  const showSection = (raw: string) => {
-    const number = Number(raw.match(/"number"\s*:\s*(\d+)\s*[,}]/)?.[1]);
-    const body = unfinishedText(raw, "body");
+  // Only for showing: what gets saved is the finished call, checked by runTool
+  const showSection = () => {
+    const number = Number(json.match(/"number"\s*:\s*(\d+)\s*[,}]/)?.[1]);
+    const body = unfinishedText(json, "body");
     if (!number || body.length <= sent) return;
     if (sent === 0) {
       const title = doc?.sections[number - 1]?.title;
@@ -339,23 +338,72 @@ async function ask({ chat, doc, messages, signal, emit, maxTokens }: StepContext
     sent = body.length;
   };
 
+  const stream = await openai().responses.create(
+    {
+      model: env.builderModel,
+      // The instructions go first and the chat after, always in the same order: what was sent before costs a fraction to read again
+      input: [{ role: "developer", content: SYSTEM_PROMPT }, ...input],
+      tools: TOOLS,
+      max_tool_calls: MAX_SEARCHES, // counts searches only
+      parallel_tool_calls: false, // one section per step, so each is saved
+      reasoning: { effort: "medium" },
+      max_output_tokens: maxTokens,
+      store: false, // the chat is kept here, not at OpenAI
+      safety_identifier: createHash("sha256").update(chat.userId).digest("hex"), // so one person's misuse isn't held against everyone
+      stream: true,
+    },
+    { signal },
+  );
+
+  let response: OpenAI.Responses.Response | null = null;
+  let tool = "";
   try {
-    const message = await stream.finalMessage();
-    await record(chat, message);
-    return message;
-  } catch (error) {
-    // A cut-off answer is still paid for. The full count never arrived, so estimate it from the text.
-    const partial = started as Anthropic.Beta.BetaMessage | null;
-    if (partial) await record(chat, { model: partial.model, usage: { ...partial.usage, output_tokens: Math.ceil(written / 3) } });
-    throw error;
+    for await (const event of stream) {
+      if (event.type === "response.output_text.delta") {
+        written += event.delta.length;
+        emit({ t: "text", d: event.delta });
+      } else if (event.type === "response.function_call_arguments.delta") {
+        written += event.delta.length;
+        json += event.delta;
+        if (tool === "write_section") showSection();
+      } else if (event.type === "response.output_item.added") {
+        tool = event.item.type === "function_call" ? event.item.name : "";
+        json = "";
+        sent = 0;
+        if (tool === "save_outline") emit({ t: "working", label: "Planning the product" });
+        else if (tool === "save_listing") emit({ t: "working", label: "Writing the store listing" });
+        else if (event.item.type === "web_search_call") emit({ t: "working", label: "Searching the web" });
+      } else if (event.type === "response.output_item.done" && event.item.type === "web_search_call") {
+        // A search finishes partway through an answer, so it's ticked off right away and not at the end
+        const query = searchedFor(event.item);
+        if (query !== null) emit({ t: "step", label: stepLabel("web_search", { query }) });
+      } else if (event.type === "response.completed" || event.type === "response.incomplete" || event.type === "response.failed") {
+        response = event.response;
+      }
+    }
+  } finally {
+    if (response?.usage) await record(chat, usageOf(response));
+    else if (!response) {
+      // A cut-off answer is still paid for. Its count never arrived, so estimate it from the text, leaning high.
+      const read = JSON.stringify(input, (key, value) => (key === "encrypted_content" ? undefined : value)).length + SYSTEM_PROMPT.length;
+      await record(chat, { input: Math.ceil(read / 4), cacheRead: 0, cacheWrite: 0, output: Math.ceil(written / 3), searches: 0 });
+    }
   }
+  if (!response) throw new Failed("The answer stopped arriving");
+  if (response.status === "failed" && !declined(response)) throw new Failed(`${response.error?.code}: ${response.error?.message}`);
+  return response;
 }
 
-async function record(chat: BuilderChat, message: Pick<Anthropic.Beta.BetaMessage, "model" | "usage">) {
-  const c = costOf(message);
+/** OpenAI's safety check, or the model itself, wouldn't answer */
+function declined({ status, error, incomplete_details: incomplete, output }: OpenAI.Responses.Response) {
+  if (status === "failed") return ["invalid_prompt", "bio_policy", "misalignment_policy_violation"].includes(error?.code ?? "");
+  return incomplete?.reason === "content_filter" || output.some((item) => item.type === "message" && item.content.some((c) => c.type === "refusal"));
+}
+
+async function record(chat: BuilderChat, u: Usage) {
   await db.insert(builderUsage).values({
-    userId: chat.userId, chatId: chat.id, model: message.model, inputTokens: c.input, cacheWriteTokens: c.cacheWrite,
-    cacheReadTokens: c.cacheRead, outputTokens: c.output, searches: c.searches, costMicros: c.costMicros,
+    userId: chat.userId, chatId: chat.id, model: env.builderModel, inputTokens: u.input, cacheWriteTokens: u.cacheWrite,
+    cacheReadTokens: u.cacheRead, outputTokens: u.output, searches: u.searches, costMicros: costMicros(env.builderModel, u),
   });
 }
 
@@ -363,16 +411,22 @@ let lastAlert = 0;
 /** What went wrong, in words for the creator. Problems only the team can fix also go to the team. */
 function explain(error: unknown): { message: string; code: string } {
   if (error instanceof CutOff) return { code: "too_long", message: "That came out too long to save. Ask for it in smaller parts." };
-  if (error instanceof Anthropic.BadRequestError || error instanceof Anthropic.AuthenticationError || error instanceof Anthropic.PermissionDeniedError || error instanceof Anthropic.NotFoundError) {
-    console.error(`[builder] The AI provider refused the request (${error.status}): ${error.message}`);
+  if (error instanceof OpenAI.APIError) {
+    // Out of credit or at a spending limit is also a 429, but waiting won't fix it
+    const ours = [400, 401, 403, 404].includes(error.status ?? 0) || error.type === "insufficient_quota" || /quota|balance|spend_limit|usage_limit/.test(error.code ?? "");
+    if (!ours) {
+      console.warn(`[builder] ${error.name} ${error.status ?? ""}: ${error.message}`);
+      return { code: "ai_busy", message: "The AI is very busy right now. Your work is saved. Try again in a minute." };
+    }
+    console.error(`[builder] OpenAI refused the request (${error.status} ${error.code ?? ""}): ${error.message}`);
     if (Date.now() - lastAlert > 3_600_000) {
       lastAlert = Date.now();
-      alertTeam("The AI builder isn't working", `Anthropic answered ${error.status}: ${error.message}. Check the API key, the credit balance and the model name.`, "AI builder").catch(() => {});
+      alertTeam("The AI builder isn't working", `OpenAI answered ${error.status}: ${error.message}. Check the API key, the credit balance, the spending limit and the model name.`, "AI builder").catch(() => {});
     }
     return { code: "builder_down", message: "The builder isn't working right now, and we've told our team. Your work is saved." };
   }
-  if (error instanceof Anthropic.APIError) {
-    console.warn(`[builder] ${error.name} ${error.status ?? ""}: ${error.message}`);
+  if (error instanceof Failed) {
+    console.warn(`[builder] ${error.message}`);
     return { code: "ai_busy", message: "The AI is very busy right now. Your work is saved. Try again in a minute." };
   }
   console.error("[builder]", error);
@@ -407,7 +461,7 @@ export async function runChat(chat: BuilderChat, emit: Emit) {
       .from(builderMessages)
       .where(and(eq(builderMessages.chatId, chat.id), ne(builderMessages.role, "notice"), eq(builderMessages.excluded, false)))
       .orderBy(asc(builderMessages.id));
-    const messages = rows.map((r) => ({ role: r.role === "assistant" ? "assistant" : "user", content: r.content }) as Anthropic.Beta.BetaMessageParam);
+    const input = rows.flatMap((r) => r.content as Input[]);
     const question = rows.findLast((r) => r.role === "user")!;
 
     let retries = 0;
@@ -418,33 +472,29 @@ export async function runChat(chat: BuilderChat, emit: Emit) {
         more = true;
         break;
       }
-      if (step > 0 && (await usage(chat.userId)).over) {
-        failure = { code: "allowance_used", message: "You've used all of this month's AI allowance. Your work is saved, and it can carry on next month." };
+      const limit = limitReached(await usage(chat.userId));
+      if (limit) {
+        failure = limit;
         break;
       }
 
-      let message: Anthropic.Beta.BetaMessage;
+      let response: OpenAI.Responses.Response;
       try {
-        message = await ask({ chat, doc, messages, signal: abort.signal, emit, maxTokens });
+        response = await ask({ chat, doc, input, signal: abort.signal, emit, maxTokens });
       } catch (error) {
         if (abort.signal.aborted) throw abort.signal.reason;
-        // Anything but an answer from the API itself: the line dropped, or the text arrived garbled
-        if ((error instanceof Anthropic.APIError && !(error instanceof Anthropic.APIConnectionError)) || retries++ >= 2) throw error;
+        // Anything but a refused request: the line dropped, or the AI gave up partway
+        if ((error instanceof OpenAI.APIError && !(error instanceof OpenAI.APIConnectionError)) || retries++ >= 2) throw error;
         continue;
       }
 
-      const reason = message.stop_reason;
-      if (reason === "refusal") {
+      if (declined(response)) {
         // Leave the question and what followed out from now on, or the next one would be declined too
         await db.update(builderMessages).set({ excluded: true }).where(and(eq(builderMessages.chatId, chat.id), gte(builderMessages.id, question.id)));
         await notice("The AI's safety check stopped this one. Try saying it another way, or ask for something else.");
         break;
       }
-      if (reason === "model_context_window_exceeded") {
-        await notice("This chat has become too long for the AI. Start a new one to keep building.");
-        break;
-      }
-      if (reason === "max_tokens" || reason === "schema_enforcement_failed") {
+      if (response.status === "incomplete") {
         if (retries++ >= 1) throw new CutOff();
         maxTokens = MAX_TOKENS * 2;
         continue;
@@ -452,35 +502,34 @@ export async function runChat(chat: BuilderChat, emit: Emit) {
       retries = 0;
       maxTokens = MAX_TOKENS;
 
-      const content = forHistory(message.content, reason === "tool_use");
-      const calls = content.filter((b): b is Anthropic.Beta.BetaToolUseBlock => b.type === "tool_use");
-      const results: Anthropic.Beta.BetaToolResultBlockParam[] = [];
+      const { output } = response;
+      const calls = output.filter((item) => item.type === "function_call");
+      const results: ToolResult[] = [];
+      const steps: string[] = [];
       const before = doc;
       for (const call of calls) {
-        const result = runTool(call.name, call.input, doc);
+        const args = parsed(call.arguments);
+        const result = runTool(call.name, args, doc);
         if (result.doc) doc = result.doc;
-        results.push({ type: "tool_result", tool_use_id: call.id, content: result.text, ...(result.ok ? {} : { is_error: true }) });
+        if (result.ok) steps.push(stepLabel(call.name, args, doc));
+        results.push({ type: "function_call_output", call_id: call.call_id, output: result.ok ? result.text : FAILED + result.text });
       }
       if (doc && doc !== before) title = doc.title;
 
-      const says = content.some((b) => b.type !== "thinking" && b.type !== "redacted_thinking" && b.type !== "fallback");
+      const says = output.some((item) => item.type !== "reasoning");
       if (says) {
         await db.transaction(async (tx) => {
-          await tx.insert(builderMessages).values({ chatId: chat.id, role: "assistant", content });
+          await tx.insert(builderMessages).values({ chatId: chat.id, role: "assistant", content: output });
           if (results.length) await tx.insert(builderMessages).values({ chatId: chat.id, role: "tool", content: results });
           await tx.update(builderChats).set({ title, ...(doc !== before ? { doc } : {}) }).where(eq(builderChats.id, chat.id));
         });
-        messages.push({ role: "assistant", content: content as Anthropic.Beta.BetaContentBlockParam[] });
-        if (results.length) messages.push({ role: "user", content: results });
+        input.push(...(output as Input[]), ...results);
       }
-      for (const block of content) {
-        if (block.type === "tool_use" && !results.find((r) => r.tool_use_id === block.id)?.is_error) emit({ t: "step", label: stepLabel(block.name, block.input, doc) });
-      }
+      for (const label of steps) emit({ t: "step", label });
       // Always send the saved version: a section that was refused must not stay on screen
       if (doc && calls.length) emit({ t: "doc", doc, title });
 
-      if (reason === "tool_use" && calls.length) continue;
-      if (reason === "pause_turn" && says) continue;
+      if (calls.length) continue;
       if (!says) await notice("The AI had nothing to add. Tell it what you'd like next.");
       pending = false;
       break;
