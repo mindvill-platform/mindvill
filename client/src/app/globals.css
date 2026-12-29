@@ -237,6 +237,11 @@ html[data-theme="dark"] .bg-forest {
 .drawing path:nth-of-type(2) {
   animation-delay: 0.16s;
 }
+@keyframes sheet-in {
+  from {
+    translate: -100% 0;
+  }
+}
 @keyframes shimmer {
   to {
     background-position: 0 0;

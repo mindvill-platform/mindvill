@@ -161,3 +161,9 @@ export const ClockIcon = (p: P) => (
 export const ReviewIcon = (p: P) => (
   <svg {...base(p)}><path d="M19 15a8 8 0 1 0-4.5 4.5" /><path d="m17 17 3.5 3.5" /><path d="M12.5 8 10 12.3h4L11.5 16" /></svg>
 );
+export const MenuIcon = (p: P) => (
+  <svg {...base(p)}><path d="M4.5 8.5h15M4.5 15.5h9" /></svg>
+);
+export const NewChatIcon = (p: P) => (
+  <svg {...base(p)}><path d="M12 5H7a2.5 2.5 0 0 0-2.5 2.5v9A2.5 2.5 0 0 0 7 19h9a2.5 2.5 0 0 0 2.5-2.5V12" /><path d="m10 14 .6-2.8 7.1-7.1a1.3 1.3 0 0 1 1.9 0l.3.3a1.3 1.3 0 0 1 0 1.9l-7.1 7.1L10 14Z" /></svg>
+);
