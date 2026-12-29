@@ -177,7 +177,17 @@ export type ProPlan = {
 };
 
 // ---------- AI product builder ----------
-type BuilderAccess = { allowed: boolean; open: boolean; usedPercent: number; resetsAt: string };
+type BuilderAccess = {
+  allowed: boolean; open: boolean;
+  /** Of this month of Pro, and when the next one starts */
+  usedPercent: number; resetsAt: string;
+  /** Of today's share. null when there's no daily limit. */
+  today: { usedPercent: number; resetsAt: string } | null;
+  /** The limit they've reached */
+  paused: "day" | "month" | null;
+  /** They need to pay for another month of Pro to get the next allowance */
+  lastMonth: boolean;
+};
 export type BuilderHome = BuilderAccess & { chats: { id: string; title: string; updatedAt: string; productId: string | null; sections: number }[] };
 export type BuilderPart = { type: "text" | "step"; text: string };
 export type BuilderMessage = { id: number; from: "creator" | "ai" | "notice"; parts: BuilderPart[] };

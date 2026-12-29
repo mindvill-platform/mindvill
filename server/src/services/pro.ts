@@ -7,6 +7,7 @@ import { db } from "../db/index.js";
 import { proPayments, profiles, stores, type ProPayment } from "../db/schema.js";
 import { env } from "../env.js";
 import { alertTeam } from "../lib/alerts.js";
+import { addMonths } from "../lib/dates.js";
 import { escapeHtml, formatNaira, sendEmail } from "../lib/email.js";
 import { HttpError } from "../lib/errors.js";
 import { takeTurns } from "../lib/limit.js";
@@ -23,16 +24,6 @@ const day = new Intl.DateTimeFormat("en-NG", { day: "numeric", month: "long", ye
 
 async function prices() {
   return { month: await getSetting("pro.ngn.monthly"), year: await getSetting("pro.ngn.yearly") };
-}
-
-/** 31 January + 1 month is 28 (or 29) February, not 3 March. */
-export function addMonths(from: Date, months: number): Date {
-  const d = new Date(from);
-  d.setUTCDate(1);
-  d.setUTCMonth(d.getUTCMonth() + months);
-  const lastDay = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).getUTCDate();
-  d.setUTCDate(Math.min(from.getUTCDate(), lastDay));
-  return d;
 }
 
 const isActive = (until: Date | null) => until !== null && until > new Date();

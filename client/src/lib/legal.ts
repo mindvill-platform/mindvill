@@ -7,7 +7,7 @@
 
 export const LEGAL_VERSIONS = {
   terms: "2026-12-27",
-  privacy: "2026-12-25",
+  privacy: "2026-12-29",
   refunds: "2026-12-27",
   prohibited: "2026-12-27",
   verification: "2026-12-22",
