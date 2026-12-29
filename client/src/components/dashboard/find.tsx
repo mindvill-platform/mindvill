@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type ComponentType, type KeyboardEvent, type SVGProps } from "react";
 import { productsToFind } from "@/app/dashboard/find-action";
-import { BoxIcon, ChartIcon, ChatIcon, CloseIcon, DotsIcon, DownloadIcon, HomeIcon, MoonIcon, PlusIcon, SearchIcon, SparkIcon, StarIcon, StoreIcon, UploadIcon, WalletIcon } from "./icons";
+import { BoxIcon, ChartIcon, ChatIcon, CloseIcon, DotsIcon, DownloadIcon, HomeIcon, MoonIcon, PlayIcon, PlusIcon, SearchIcon, SparkIcon, StarIcon, StoreIcon, UploadIcon, WalletIcon } from "./icons";
 
 const OPEN = "mv:find";
 type Place = { href: string; title: string; more: string; icon: ComponentType<SVGProps<SVGSVGElement>> };
@@ -12,6 +12,7 @@ type Place = { href: string; title: string; more: string; icon: ComponentType<SV
 // `more` is shown beside the name and searched too, so other words for the same thing work
 const PLACES: Place[] = [
   { href: "/dashboard/products/new", title: "New product", more: "Add something to sell", icon: PlusIcon },
+  { href: "/dashboard/products/new?type=course", title: "New online course", more: "Lessons, video, quizzes, teach, academy", icon: PlayIcon },
   { href: "/dashboard/builder", title: "AI product builder", more: "Turn an idea into a digital product", icon: SparkIcon },
   { href: "/dashboard/sales", title: "Sales", more: "Orders, record a bank transfer, give access", icon: ChartIcon },
   { href: "/dashboard/payouts", title: "Earnings", more: "Money, fees, statements, bank account", icon: WalletIcon },

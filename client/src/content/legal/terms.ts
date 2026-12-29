@@ -42,7 +42,7 @@ export const terms: LegalDoc = {
       blocks: [
         {
           list: [
-            "In these terms, a **product** is anything you sell on {brand}: digital files, or a service you carry out for the buyer.",
+            "In these terms, a **product** is anything you sell on {brand}: digital files, an online course, or a service you carry out for the buyer.",
             "Sell only products you made or have the right to sell, and services you're able and allowed to provide. You keep ownership of your work.",
             "Describe each product honestly: what it is, what's included, and what a buyer can expect. Don't promise results you can't back up, such as guaranteed income or exam scores.",
             "Never sell anything on the [prohibited products list](/legal/prohibited).",
@@ -73,6 +73,7 @@ export const terms: LegalDoc = {
         {
           list: [
             "**If you sell a service:** say what's included and how long it takes before people pay. After they pay, tell them clearly what to do next, start when you said you would, and deliver what you described. If you can't, refund them.",
+            "**If you sell a course:** publish the lessons you describe, and keep them available. Selling courses is part of the Pro plan. If your plan ends, you can't add or change lessons or take new students, but people who already have the course keep it, and we go on showing it to them.",
             "Make sure your files open and work, and answer buyers' questions in good time.",
             "Follow the [refund policy](/legal/refunds). You may offer a more generous refund policy than ours, but not a stricter one.",
             "Use buyers' names and emails only to deliver what they bought and to support them. Don't add them to marketing lists unless they agreed to it. Our [privacy policy](/legal/privacy) explains more.",

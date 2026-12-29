@@ -1,11 +1,13 @@
 import { randomUUID } from "node:crypto";
-import { and, asc, count, desc, eq, like } from "drizzle-orm";
+import { and, asc, desc, eq, like } from "drizzle-orm";
 import { db } from "../db/index.js";
 import { env } from "../env.js";
 import { productFiles, products, stores, type Product, type ProductFile } from "../db/schema.js";
 import { HttpError } from "../lib/errors.js";
 import { slugify } from "../lib/slug.js";
+import { contentCounts, contentsOf, isDeliverable, type Contents } from "./contents.js";
 import { productHasOrders } from "./orders.js";
+import { requireTeaching } from "./teaching.js";
 import {
   BUCKETS, COVER_MAX_BYTES, COVER_TYPES, cleanFileName, isBlockedFile, productFileMaxBytes, removeObjects, safeFileName, startUpload,
   storage, storedObject,
@@ -45,16 +47,16 @@ async function activeFiles(productId: string) {
     .orderBy(asc(productFiles.createdAt));
 }
 
-/** A product with its files, as the API returns it. */
+/** A product with its files, as the API returns it. A course's lessons are at /products/:id/lessons. */
 export async function productDetail(product: Product) {
-  const files = await activeFiles(product.id);
+  const [files, contents] = await Promise.all([activeFiles(product.id), contentsOf(product.id)]);
   return {
     ...product,
     files,
     // A takedown blocks publishing whatever else is true, so the seller sees it first
     publishProblems: [
       ...(product.blockedAt ? [`Taken down by the ${env.brandName} team: ${product.blockReason}`] : []),
-      ...publishProblems(product, files.length),
+      ...publishProblems(product, contents),
     ],
     limits: { maxFileMb: Math.round(productFileMaxBytes() / 1024 / 1024), maxFiles: MAX_FILES_PER_PRODUCT },
   };
@@ -76,32 +78,29 @@ async function uniqueSlug(storeId: string, title: string, excludeId?: string) {
   for (let n = 2; ; n++) if (!taken.has(`${base}-${n}`)) return `${base}-${n}`;
 }
 
+const MISSING: Record<Product["kind"], string> = {
+  service: "Say what happens after someone pays",
+  digital: "Upload at least one file for buyers to download",
+  course: "Publish at least one lesson",
+};
+
 /** Why a product can't be published yet, or an empty list if it can. */
-export function publishProblems(product: Product, fileCount: number) {
+export function publishProblems(product: Product, contents: Contents) {
   const problems: string[] = [];
   if (product.price !== 0 && product.price < MIN_PRICE_KOBO) problems.push("Set a price of at least ₦100, or ₦0 for a free product");
-  if (!isDeliverable(product, fileCount)) {
-    problems.push(product.kind === "service" ? "Say what happens after someone pays" : "Upload at least one file for buyers to download");
-  }
+  if (!isDeliverable(product, contents)) problems.push(MISSING[product.kind]);
   return problems;
-}
-
-/** Whether a buyer would get something: files for a digital product, the next steps for a service. */
-export function isDeliverable(product: Pick<Product, "kind" | "nextSteps">, fileCount: number) {
-  return product.kind === "service" ? !!product.nextSteps : fileCount > 0;
 }
 
 // ---------- Products ----------
 export async function listProducts(ownerId: string) {
   const store = await requireStore(ownerId);
   const rows = await db
-    .select({ product: products, fileCount: count(productFiles.id) })
+    .select({ product: products, ...contentCounts })
     .from(products)
-    .leftJoin(productFiles, and(eq(productFiles.productId, products.id), eq(productFiles.isActive, true)))
     .where(eq(products.storeId, store.id))
-    .groupBy(products.id)
     .orderBy(desc(products.createdAt));
-  return rows.map((r) => ({ ...r.product, fileCount: Number(r.fileCount) }));
+  return rows.map(({ product, ...contents }) => ({ ...product, ...contents }));
 }
 
 export async function createProduct(
@@ -109,6 +108,7 @@ export async function createProduct(
   input: { kind: Product["kind"]; title: string; price: number; description: string | null; nextSteps: string | null },
 ) {
   const store = await requireStore(ownerId);
+  if (input.kind === "course") await requireTeaching(ownerId);
   // Retry if two products with the same title are created at the same moment
   for (let attempt = 0; attempt < 5; attempt++) {
     try {
@@ -135,8 +135,9 @@ export async function updateProduct(
   if (changes.status === "published" && product.blockedAt) {
     throw new HttpError(403, "This product was taken down, so it can't be published. See the reason above.", "product_blocked");
   }
+  if (changes.status === "published" && product.kind === "course") await requireTeaching(ownerId);
   if (changes.status === "published" || (product.status === "published" && changes.status === undefined)) {
-    const problems = publishProblems(next, (await activeFiles(productId)).length);
+    const problems = publishProblems(next, await contentsOf(productId));
     if (problems.length) throw new HttpError(400, problems.join(". "), "cannot_publish");
   }
 
@@ -189,6 +190,7 @@ export async function createUpload(ownerId: string, productId: string, req: Uplo
   const product = await getOwnedProduct(ownerId, productId);
 
   if (req.kind === "file") {
+    if (product.kind === "course") await requireTeaching(ownerId);
     refuseProgram(req.fileName);
     if (req.sizeBytes > productFileMaxBytes()) throw new HttpError(400, `Files can be up to ${Math.round(productFileMaxBytes() / 1024 / 1024)} MB`, "file_too_large");
     if ((await activeFiles(productId)).length >= MAX_FILES_PER_PRODUCT) throw new HttpError(400, `A product can have up to ${MAX_FILES_PER_PRODUCT} files. Zip some together.`, "too_many_files");
@@ -236,7 +238,7 @@ export async function deleteFile(ownerId: string, productId: string, fileId: str
   const files = await activeFiles(productId);
   const file = files.find((f) => f.id === fileId);
   if (!file) throw new HttpError(404, "File not found", "not_found");
-  // A service can have files too (a brief to fill in, say), but doesn't depend on them
+  // Services and courses can have files too (a brief to fill in, a workbook), but don't depend on them
   if (product.kind === "digital" && files.length === 1 && (product.status === "published" || (await productHasOrders(productId)))) {
     throw new HttpError(409, "This is the product's only file. Upload another one first.", "last_file");
   }

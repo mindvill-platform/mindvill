@@ -11,9 +11,9 @@ import { env } from "../env.js";
  * the new terms or privacy policy the next time they open the dashboard.
  */
 export const LEGAL_VERSIONS = {
-  terms: "2026-12-27",
+  terms: "2026-12-29",
   privacy: "2026-12-29",
-  refunds: "2026-12-27",
+  refunds: "2026-12-29",
   prohibited: "2026-12-27",
   verification: "2026-12-22",
   cookies: "2026-12-22",

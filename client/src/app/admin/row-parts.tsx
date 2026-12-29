@@ -15,7 +15,7 @@ export function ProductRow({ product, showStore = true }: { product: AdminProduc
           <p className="text-sm text-dust">
             {formatNaira(product.price)}
             {showStore && product.store && <> · {product.store.name}</>}
-            {product.kind === "service" ? " · service" : product.fileCount !== undefined && <> · {product.fileCount} files</>}
+            {product.kind === "service" ? " · service" : product.kind === "course" ? ` · course, ${product.lessonCount} published lessons` : product.fileCount !== undefined && <> · {product.fileCount} files</>}
             {" · "}added {adminDate.format(new Date(product.createdAt))}
           </p>
           {product.nextSteps && <p className="mt-1 max-w-xl whitespace-pre-line text-sm text-dust [overflow-wrap:anywhere]">After paying: “{product.nextSteps}”</p>}

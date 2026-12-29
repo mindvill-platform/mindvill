@@ -96,7 +96,8 @@ export type AdminProductRow = {
   createdAt: string;
   store?: { id: string; name: string; slug: string };
   /** These three come with a store's own page only */
-  kind?: "digital" | "service";
+  kind?: "digital" | "service" | "course";
+  lessonCount?: number;
   nextSteps?: string | null;
   fileCount?: number;
 };

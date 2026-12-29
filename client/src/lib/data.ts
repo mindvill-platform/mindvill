@@ -1,6 +1,6 @@
 import "server-only";
 import { cache } from "react";
-import { apiFetch, type AcademyCourse, type EarningsTotals, type FeeTerms, type Insights, type PayoutAccount, type ProductSummary, type ProPlan, type Profile, type Store } from "./api";
+import { apiFetch, type AcademyCourse, type EarningsTotals, type FeeTerms, type Insights, type PayoutAccount, type ProductSummary, type ProPlan, type Profile, type Store, type Teaching } from "./api";
 
 // Deduplicated per request: the layout and the page can both ask without a second API call.
 export const getProfile = cache(async () => (await apiFetch<{ profile: Profile }>("/me")).profile);
@@ -49,6 +49,11 @@ export const getProPlan = cache(async () => {
     console.error("[pro] Couldn't load the plan:", error);
     return null;
   }
+});
+/** Whether this creator can work on courses. While it can't be loaded, say yes: the API checks every change. */
+export const getTeaching = cache(async (): Promise<Teaching> => {
+  const pro = await getProPlan();
+  return pro ? { allowed: pro.courses.allowed, until: pro.courses.closeAt } : { allowed: true, until: null };
 });
 /** The Academy's courses. canRead: this creator can open lessons. */
 export const getAcademy = cache(() => apiFetch<{ canRead: boolean; courses: AcademyCourse[] }>("/academy"));

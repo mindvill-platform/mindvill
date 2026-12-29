@@ -1,6 +1,6 @@
 import "server-only";
 import { cache } from "react";
-import type { ProductKind } from "@/lib/api";
+import type { AcademyLesson, LessonTitle, ProductKind } from "@/lib/api";
 
 // Public storefront data. No session: anyone can read published products.
 
@@ -16,11 +16,11 @@ export type PublicProduct = {
   coverImageUrl: string | null;
 };
 export type PublicProductDetail = PublicProduct & {
-  contents: { fileCount: number; totalBytes: number; kinds: string[] };
+  contents: { fileCount: number; totalBytes: number; kinds: string[]; lessons: (LessonTitle & { freePreview: boolean })[] };
 };
 
-/** open: it can be bought now. total and fee (kobo) differ from the price when the customer pays the platform fee. */
-export type CheckoutInfo = { open: boolean; total: number; fee: number };
+/** open: it can be bought now. courseClosed: the course isn't taking new students. total and fee (kobo) differ from the price when the customer pays the platform fee. */
+export type CheckoutInfo = { open: boolean; courseClosed?: boolean; total: number; fee: number };
 
 export class StorefrontError extends Error {
   constructor(public readonly status: number) {
@@ -50,6 +50,13 @@ export const getStorefront = cache((slug: string) =>
 export const getStorefrontProduct = cache((storeSlug: string, productSlug: string) =>
   publicFetch<{ store: PublicStore; checkout: CheckoutInfo; product: PublicProductDetail; moreFromStore: PublicProduct[] }>(
     `/stores/${encodeURIComponent(storeSlug)}/products/${encodeURIComponent(productSlug)}`,
+  ),
+);
+
+/** A lesson anyone can open, to try the course. Null if it isn't one. */
+export const getPreviewLesson = cache((storeSlug: string, productSlug: string, lessonId: string) =>
+  publicFetch<{ store: { name: string; slug: string }; product: { title: string; slug: string; price: number }; lesson: AcademyLesson }>(
+    `/stores/${encodeURIComponent(storeSlug)}/products/${encodeURIComponent(productSlug)}/lessons/${encodeURIComponent(lessonId)}`,
   ),
 );
 

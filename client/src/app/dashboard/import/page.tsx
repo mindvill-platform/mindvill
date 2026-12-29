@@ -2,7 +2,7 @@ import { PageWorking } from "@/components/ui/working";
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { apiFetch, type ProductSummary } from "@/lib/api";
+import { apiFetch, hasContents, type ProductSummary } from "@/lib/api";
 import { getCurrentUser } from "@/lib/auth";
 import { getMyStore } from "@/lib/data";
 import { ImportWizard, type ImportKind } from "./import-wizard";
@@ -63,7 +63,7 @@ async function Importer({ searchParams }: Pick<PageProps<"/dashboard/import">, "
         limits={limits}
         products={products
           .filter((p) => p.status !== "archived" && !p.blockedAt)
-          .map((p) => ({ id: p.id, title: p.title, missing: p.kind === "service" ? !p.nextSteps : !p.fileCount }))}
+          .map((p) => ({ id: p.id, title: p.title, missing: !hasContents(p) }))}
       />
       {imports.length > 0 && (
         <section>

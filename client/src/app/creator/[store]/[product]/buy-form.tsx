@@ -2,13 +2,21 @@
 
 import { useActionState } from "react";
 import Link from "next/link";
+import type { ProductKind } from "@/lib/api";
 import { formatAmount, formatNaira } from "@/lib/money";
 import { buyAction, type BuyState } from "./actions";
 
 const input = "h-12 w-full rounded-2xl border border-ice bg-white px-4 text-base text-navy placeholder:text-slate-ink/60 focus:outline-2 focus:outline-brand";
 const policy = "font-semibold text-harbour underline-offset-2 hover:underline";
 
-export function BuyForm({ service, productId, price, total, fee, email }: { service: boolean; productId: string; price: number; total: number; fee: number; email: string }) {
+const NOTE: Record<ProductKind, string> = {
+  digital: "Check it's right: your files are sent here.",
+  service: "Check it's right: your receipt and the next steps go here.",
+  course: "Check it's right: the link to your course is sent here.",
+};
+const FREE: Record<ProductKind, string> = { digital: "Get it free", service: "Book it free", course: "Join free" };
+
+export function BuyForm({ kind, productId, price, total, fee, email }: { kind: ProductKind; productId: string; price: number; total: number; fee: number; email: string }) {
   const [state, action, pending] = useActionState<BuyState, FormData>(buyAction.bind(null, productId, total), {});
   const free = total === 0;
   const errors = state.fieldErrors ?? {};
@@ -20,7 +28,7 @@ export function BuyForm({ service, productId, price, total, fee, email }: { serv
         <input id="buy-email" name="email" type="email" inputMode="email" autoComplete="email" required placeholder="you@example.com"
           defaultValue={state.values?.email ?? email} aria-invalid={errors.email ? true : undefined} aria-describedby="buy-email-note" className={input} />
         <p id="buy-email-note" className={`text-xs ${errors.email ? "text-red-600" : "text-slate-ink"}`}>
-          {errors.email ?? (service ? "Check it's right: your receipt and the next steps go here." : "Check it's right: your files are sent here.")}
+          {errors.email ?? NOTE[kind]}
         </p>
       </div>
       <div className="space-y-1.5">
@@ -37,7 +45,7 @@ export function BuyForm({ service, productId, price, total, fee, email }: { serv
       )}
       <button type="submit" disabled={pending}
         className="flex h-14 w-full items-center justify-center rounded-full bg-navy text-base font-semibold text-frost transition-colors hover:bg-harbour disabled:opacity-60">
-        {pending ? "One moment…" : free ? (service ? "Book it free" : "Get it free") : `Pay ${fee > 0 ? formatAmount(total) : formatNaira(total)}`}
+        {pending ? "One moment…" : free ? FREE[kind] : `Pay ${fee > 0 ? formatAmount(total) : formatNaira(total)}`}
       </button>
       <p className="text-center text-xs leading-relaxed text-slate-ink">
         {free ? "By continuing" : "Secure payment by Paystack. By paying"} you agree to the{" "}

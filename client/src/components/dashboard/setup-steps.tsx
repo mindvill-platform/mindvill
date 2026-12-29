@@ -23,7 +23,7 @@ export function buildSteps(store: Store | null, products: ProductSummary[], payo
     },
     {
       title: "Add something to sell",
-      detail: products.length ? `${products.length} added so far.` : "A digital product people can download, or a service you offer.",
+      detail: products.length ? `${products.length} added so far.` : "A digital product, a service or an online course.",
       state: products.length ? "done" : "todo",
       action: { href: "/dashboard/products/new", label: "Add product" },
     },

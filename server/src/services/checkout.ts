@@ -4,7 +4,7 @@
 import { randomBytes } from "node:crypto";
 import { and, count, eq, gt, isNull } from "drizzle-orm";
 import { db } from "../db/index.js";
-import { legalAcceptances, orders, productFiles, products, stores, type Product, type Store } from "../db/schema.js";
+import { legalAcceptances, orders, products, stores, type Product, type Store } from "../db/schema.js";
 import { env } from "../env.js";
 import { alertTeam } from "../lib/alerts.js";
 import { HttpError } from "../lib/errors.js";
@@ -12,12 +12,13 @@ import { feeBreakdown } from "../lib/fees.js";
 import { CHECKOUT_DOCUMENTS, LEGAL_VERSIONS } from "../lib/legal.js";
 import { takeTurns } from "../lib/limit.js";
 import { paystackProvider, paystackReady, refundedAmount, startPayment, verifyPayment } from "../lib/paystack.js";
+import { contentsOf, isDeliverable } from "./contents.js";
 import { feeTerms } from "./fees.js";
 import { recordPayment, recordRefund } from "./ledger.js";
 import { newAccessToken, sendDeliveryEmail } from "./orders.js";
 import { payoutAccount } from "./payouts.js";
-import { isDeliverable } from "./products.js";
 import { confirmProPayment, syncProRefund } from "./pro.js";
+import { teachingFor } from "./teaching.js";
 
 const MAX_CHECKOUTS_PER_HOUR = 30;
 const MAX_FREE_PER_EMAIL_PER_DAY = 10;
@@ -30,9 +31,10 @@ async function priceNow(store: Store, listPrice: number) {
 }
 
 /** What the product page needs: whether it can be bought, and the total when the customer pays the fee. */
-export async function checkoutInfo(storeId: string, listPrice: number) {
-  if (listPrice === 0) return { open: true, total: 0, fee: 0 };
+export async function checkoutInfo(storeId: string, { kind, price: listPrice }: Pick<Product, "kind" | "price">) {
   const [store] = await db.select().from(stores).where(eq(stores.id, storeId));
+  if (kind === "course" && !(await teachingFor(store!.ownerId)).allowed) return { open: false, courseClosed: true, total: listPrice, fee: 0 };
+  if (listPrice === 0) return { open: true, total: 0, fee: 0 };
   const [{ fees }, account] = await Promise.all([priceNow(store!, listPrice), paystackReady ? payoutAccount(storeId) : null]);
   return { open: account !== null, total: fees.gross, fee: fees.gross - listPrice };
 }
@@ -44,11 +46,10 @@ async function buyable(productId: string): Promise<{ product: Product; store: St
     .innerJoin(stores, eq(products.storeId, stores.id))
     .where(and(eq(products.id, productId), eq(products.status, "published"), isNull(products.blockedAt), isNull(stores.heldAt)));
   if (!row) throw new HttpError(404, "This product is no longer on sale", "not_found");
-  const [files] = await db
-    .select({ n: count() })
-    .from(productFiles)
-    .where(and(eq(productFiles.productId, productId), eq(productFiles.isActive, true)));
-  if (!isDeliverable(row.product, files?.n ?? 0)) throw new HttpError(409, "The seller is updating this product. Please try again later.", "no_files");
+  if (row.product.kind === "course" && !(await teachingFor(row.store.ownerId)).allowed) {
+    throw new HttpError(409, "This course isn't taking new students right now. Please check back later.", "course_closed");
+  }
+  if (!isDeliverable(row.product, await contentsOf(productId))) throw new HttpError(409, "The seller is updating this product. Please try again later.", "no_files");
   return row;
 }
 

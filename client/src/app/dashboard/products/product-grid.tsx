@@ -55,6 +55,9 @@ export function ProductGrid({ products, storeSlug }: { products: ProductSummary[
   );
 }
 
+const plural = (n: number, noun: string) => `${n} ${n === 1 ? noun : `${noun}s`}`;
+const contentsText = (p: ProductSummary) => (p.kind === "service" ? "Service" : p.kind === "course" ? `Course, ${plural(p.lessonCount, "lesson")}` : plural(p.fileCount, "file"));
+
 /** The product as a folder, with its cover tucked inside. Pointing at it lifts the cover out. */
 function ProductCard({ product: p, link }: { product: ProductSummary; link: string | null }) {
   return (
@@ -79,7 +82,7 @@ function ProductCard({ product: p, link }: { product: ProductSummary; link: stri
         <Link href={`/dashboard/products/${p.id}`} className="after:absolute after:inset-0 after:rounded-2xl focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-accent">{p.title}</Link>
       </h2>
       <p className="mb-4 mt-1 text-sm text-dust">
-        <span className="font-semibold text-ink">{formatNaira(p.price)}</span> · {p.kind === "service" ? "Service" : `${p.fileCount} ${p.fileCount === 1 ? "file" : "files"}`}{p.importId && " · Imported"}
+        <span className="font-semibold text-ink">{formatNaira(p.price)}</span> · {contentsText(p)}{p.importId && " · Imported"}
       </p>
       <div className="mt-auto flex gap-2">
         {link && <ShareLink title={p.title} url={link} />}

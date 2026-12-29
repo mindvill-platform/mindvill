@@ -12,7 +12,9 @@ import { fetchRemoteImage } from "../lib/remote-image.js";
 import { BUCKETS, storage } from "../lib/storage.js";
 import { MIN_PRICE_KOBO } from "./products.js";
 import { slugify } from "../lib/slug.js";
+import { contentCounts } from "./contents.js";
 import { deliveryEmail, newAccessToken } from "./orders.js";
+import { teachingFor } from "./teaching.js";
 
 export const MAX_PRODUCT_ROWS = 100;
 export const MAX_CUSTOMER_ROWS = 500;
@@ -188,10 +190,11 @@ export async function importCustomers(
   input: { fileName: string; source: string | null; dryRun: boolean; sendEmail: boolean; rows: CustomerRowInput[] },
 ) {
   const store = await storeFor(ownerId);
+  const teaching = await teachingFor(ownerId);
   const ownProducts = await db
     .select({
       id: products.id, title: products.title, kind: products.kind, nextSteps: products.nextSteps, status: products.status, blockedAt: products.blockedAt,
-      files: sql<number>`(select count(*) from product_files pf where pf.product_id = "products"."id" and pf.is_active)`.mapWith(Number),
+      ...contentCounts,
     })
     .from(products)
     .where(eq(products.storeId, store.id));
@@ -219,7 +222,9 @@ export async function importCustomers(
     if (product.blockedAt) return fail(`"${product.title}" was taken down, so it can't be given out`);
     if (product.status === "archived") return fail(`"${product.title}" is archived`);
     if (product.kind === "service" && !product.nextSteps) return fail(`Say what happens after someone pays for "${product.title}" first`);
-    if (product.kind === "digital" && !product.files) return fail(`Upload a file to "${product.title}" first, so there's something to download`);
+    if (product.kind === "digital" && !product.fileCount) return fail(`Upload a file to "${product.title}" first, so there's something to download`);
+    if (product.kind === "course" && !product.lessonCount) return fail(`Publish a lesson in "${product.title}" first, so there's something to learn`);
+    if (product.kind === "course" && !teaching.allowed) return fail(`"${product.title}" can't take new students until you're on Pro again`);
     const date = r.purchasedAt?.trim() ? parseDate(r.purchasedAt) : null;
     if (r.purchasedAt?.trim() && !date) return fail(`"${clean(r.purchasedAt)}" isn't a date. Use 2024-03-05 or 05/03/2024`);
 

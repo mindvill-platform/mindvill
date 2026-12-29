@@ -74,6 +74,12 @@ export function escapeHtml(value: string) {
   return value.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 }
 
+/** A plain message as HTML, with its web addresses made into links */
+export function plainHtml(text: string) {
+  const html = escapeHtml(text).replace(/https?:\/\/[^\s<]+[^\s<.,)]/g, (url) => `<a href="${url}" style="color:#315cff">${url}</a>`);
+  return `<div style="font-family:Arial,sans-serif;font-size:16px;line-height:1.5">${html.replace(/\n/g, "<br>")}</div>`;
+}
+
 export function formatNaira(kobo: number) {
   return `₦${(kobo / 100).toLocaleString("en-NG", { minimumFractionDigits: kobo % 100 ? 2 : 0, maximumFractionDigits: 2 })}`;
 }

@@ -7,6 +7,7 @@ import { CheckIcon, CopyIcon, WhatsAppIcon } from "@/components/dashboard/icons"
 /** A WhatsApp message with their private link, ready to send to the buyer. */
 export function whatsappText(productTitle: string, url: string, buyerName: string | null, kind: ProductKind) {
   const hello = buyerName ? `Hi ${buyerName.split(" ")[0]}!` : "Hi!";
+  if (kind === "course") return `${hello} You're on "${productTitle}". Open the course here: ${url}\n\nKeep the link safe. It's yours, and works on any phone or laptop.`;
   return kind === "service"
     ? `${hello} Your order for "${productTitle}" is confirmed. See what happens next: ${url}`
     : `${hello} Thank you for buying "${productTitle}". Your files are here: ${url}\n\nKeep the link safe. It works on any phone or laptop.`;

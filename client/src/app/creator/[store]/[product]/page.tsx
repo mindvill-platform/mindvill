@@ -2,7 +2,8 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getStorefrontProduct, summary } from "@/lib/storefront";
+import { PlayIcon } from "@/components/dashboard/icons";
+import { getStorefrontProduct, summary, type PublicProductDetail } from "@/lib/storefront";
 import { formatBytes, formatNaira } from "@/lib/money";
 import { productPath, productUrl, storePath } from "@/lib/site";
 import { Cover, ProductCard, StoreMark, StorefrontShell } from "@/components/storefront/parts";
@@ -54,9 +55,12 @@ async function Product({ params }: Pick<PageProps<"/creator/[store]/[product]">,
   const supabase = await createClient();
   const { data: claims } = await supabase.auth.getClaims();
   const email = typeof claims?.claims.email === "string" ? claims.claims.email : "";
-  const { fileCount, totalBytes, kinds } = product.contents;
+  const { fileCount, totalBytes, kinds, lessons } = product.contents;
   const free = product.price === 0;
-  const service = product.kind === "service";
+  const videos = lessons.filter((l) => l.hasVideo).length;
+  const { kind } = product;
+  const ready = kind === "service" || (kind === "course" ? lessons.length > 0 : fileCount > 0);
+  const noun = kind === "digital" ? "product" : kind;
 
   return (
     <>
@@ -82,8 +86,8 @@ async function Product({ params }: Pick<PageProps<"/creator/[store]/[product]">,
           <p className="font-display tabular mt-4 text-4xl font-medium text-harbour">{formatNaira(product.price)}</p>
 
           <div className="mt-7 rounded-3xl border border-ice bg-frost/80 p-5 backdrop-blur">
-            {checkout.open && (service || fileCount > 0) ? (
-              <BuyForm service={service} productId={product.id} price={product.price} total={checkout.total} fee={checkout.fee} email={email} />
+            {checkout.open && ready ? (
+              <BuyForm kind={kind} productId={product.id} price={product.price} total={checkout.total} fee={checkout.fee} email={email} />
             ) : (
               <>
                 <button
@@ -92,16 +96,20 @@ async function Product({ params }: Pick<PageProps<"/creator/[store]/[product]">,
                   aria-describedby="buy-note"
                   className="flex h-14 w-full cursor-not-allowed items-center justify-center rounded-full bg-navy/35 text-base font-semibold text-frost"
                 >
-                  {free ? "Get it free · Available soon" : "Buy now · Available soon"}
+                  {checkout.courseClosed ? "Not taking new students" : free ? "Get it free · Available soon" : "Buy now · Available soon"}
                 </button>
                 <p id="buy-note" className="mt-3 text-center text-sm text-slate-ink">
-                  {store.name} is getting ready to sell this. Save this page or share it, and come back to it.
+                  {checkout.courseClosed
+                    ? `${store.name} isn’t taking new students right now. Already have this course? Your link still works.`
+                    : `${store.name} is getting ready to sell this. Save this page or share it, and come back to it.`}
                 </p>
               </>
             )}
-            {service && (
+            {kind !== "digital" && (
               <p className="mt-4 border-t border-ice pt-4 text-sm leading-relaxed text-slate-ink">
-                This is a service by {store.name}. You pay first, then you&apos;ll see how to reach them and what happens next.
+                {kind === "service"
+                  ? `This is a service by ${store.name}. You pay first, then you’ll see how to reach them and what happens next.`
+                  : `This is an online course by ${store.name}. It opens on any phone or laptop, and you can take it at your own pace.`}
               </p>
             )}
             <div className="mt-4 flex justify-center">
@@ -109,7 +117,7 @@ async function Product({ params }: Pick<PageProps<"/creator/[store]/[product]">,
             </div>
           </div>
 
-          {!service && fileCount > 0 && (
+          {kind === "digital" && fileCount > 0 && (
             <dl className="mt-6 grid grid-cols-3 divide-x divide-ice rounded-3xl border border-ice bg-frost/60 text-center">
               <div className="p-4">
                 <dt className="text-sm text-slate-ink">Files</dt>
@@ -128,14 +136,24 @@ async function Product({ params }: Pick<PageProps<"/creator/[store]/[product]">,
 
           {product.description && (
             <section className="mt-8">
-              <h2 className="font-semibold">About this {service ? "service" : "product"}</h2>
+              <h2 className="font-semibold">About this {noun}</h2>
               <div className="mt-3 whitespace-pre-line text-[1.05rem] leading-relaxed text-navy/90">{product.description}</div>
+            </section>
+          )}
+
+          {kind === "course" && lessons.length > 0 && (
+            <section className="mt-8">
+              <h2 className="font-semibold">What you&apos;ll learn</h2>
+              <p className="mt-1 text-sm text-slate-ink">
+                {[`${lessons.length} ${lessons.length === 1 ? "lesson" : "lessons"}`, videos && `${videos} with video`, fileCount && `${fileCount} ${fileCount === 1 ? "file" : "files"} to download`].filter(Boolean).join(" · ")}
+              </p>
+              <Curriculum lessons={lessons} path={productPath(store.slug, product.slug)} />
             </section>
           )}
 
           <p className="mt-8 text-sm text-slate-ink">
             <Link href={`${productPath(store.slug, product.slug)}/report`} className="underline-offset-2 hover:text-navy hover:underline">
-              Report this {service ? "service" : "product"}
+              Report this {noun}
             </Link>
           </p>
         </div>
@@ -159,6 +177,24 @@ async function Product({ params }: Pick<PageProps<"/creator/[store]/[product]">,
         </section>
       )}
     </>
+  );
+}
+
+/** The lesson titles. Free previews can be opened straight away. */
+function Curriculum({ lessons, path }: { lessons: PublicProductDetail["contents"]["lessons"]; path: string }) {
+  return (
+    <ol className="mt-4 divide-y divide-ice rounded-3xl border border-ice bg-frost/60 px-5 py-1">
+      {lessons.map((l, i) => (
+        <li key={l.id} className="py-3">
+          {l.chapter && l.chapter !== lessons[i - 1]?.chapter && <p className="pb-1.5 text-sm font-semibold text-harbour">{l.chapter}</p>}
+          <p className="flex items-center gap-2">
+            <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{l.title}</span>
+            {l.hasVideo && <PlayIcon width={14} height={14} role="img" aria-label="Has a video" className="shrink-0 text-slate-ink" />}
+            {l.freePreview && <Link href={`${path}/lessons/${l.id}`} aria-label={`Try ${l.title} free`} className="shrink-0 text-sm font-semibold text-brand hover:text-brand-dark">Try it free</Link>}
+          </p>
+        </li>
+      ))}
+    </ol>
   );
 }
 

@@ -19,9 +19,11 @@ type ProductType = {
   examples: string;
   icon: ComponentType<SVGProps<SVGSVGElement>>;
   available: boolean;
+  /** Part of the Pro plan */
+  pro?: boolean;
 };
 
-// Files and services can be sold today. The rest are shown so creators can see where
+// Files, services and courses can be sold today. The rest are shown so creators can see where
 // Mindvill is going, but they can't be picked yet.
 export const PRODUCT_TYPES: ProductType[] = [
   {
@@ -43,10 +45,11 @@ export const PRODUCT_TYPES: ProductType[] = [
   {
     id: "course",
     name: "Online course",
-    blurb: "Teach in lessons and modules, at the buyer’s pace.",
+    blurb: "Lessons with text, video and quizzes, taken at the student’s pace.",
     examples: "Video classes, skill bootcamps, exam prep",
     icon: PlayIcon,
-    available: false,
+    available: true,
+    pro: true,
   },
   {
     id: "membership",
@@ -114,6 +117,7 @@ function CardBody({ type, dim }: { type: ProductType; dim?: boolean }) {
       <span className="min-w-0 flex-1">
         <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
           <span className={`font-semibold ${dim ? "text-ink/60" : "text-ink"}`}>{type.name}</span>
+          {type.pro && <span className="rounded-full bg-accent/10 px-2 py-0.5 text-xs font-semibold text-accent">Pro</span>}
           {dim && (
             <span className="rounded-full bg-accent/10 px-2 py-0.5 text-[0.62rem] font-semibold uppercase tracking-[0.12em] text-accent">
               Coming soon

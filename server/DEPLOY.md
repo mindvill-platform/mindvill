@@ -29,6 +29,7 @@ Locally nothing changes: `npm run dev` still starts a normal server on `PORT`.
 | `OPENAI_API_KEY` | Opens the AI product builder for Pro creators. See below |
 | `RESEND_API_KEY` | Optional. Sends buyers their download email through Resend. Without it, emails are logged and sellers share links on WhatsApp |
 | `EMAIL_FROM` | With Resend: a sender on a verified domain, e.g. `Mindvill <receipts@mindvill.com>` |
+| `CRON_SECRET` | A long random value (`openssl rand -hex 32`). Turns on the daily emails that tell creators their Pro plan is ending |
 | `BRAND_NAME` | Optional. Brand name in emails. Default `Mindvill` |
 | `SUPPORT_EMAIL` | Optional. Support address shown in buyer emails. Default `support@mindvill.com` |
 | `MAX_DOWNLOADS_PER_DAY` | Optional, default 30 per order |
@@ -60,6 +61,15 @@ the browser returns from Paystack, and a refund isn't picked up.
 
 An answer can take minutes, so requests to `/builder` stream and run up to Vercel's 300-second limit. A longer job is
 split over several requests, and every finished section is saved on the way. Without a key the builder stays closed.
+
+## Emails about Pro ending
+
+`vercel.json` calls `/cron/pro-reminders` once a day at about 9am in Lagos. Vercel sends `CRON_SECRET` with the call, and
+without that variable the job refuses to run. It also needs `RESEND_API_KEY`: until emails can be sent, nothing is
+marked as sent, and creators still see the same dates in their dashboard. The emails go out only while Pro is on sale.
+
+A creator hears from us 3 days before Pro ends and on the day it ends. If they have courses, they also hear 3 days
+before the courses close and when they do, which is 7 days after Pro ends (`GRACE_DAYS` in `src/services/teaching.ts`).
 
 ## Good to know
 

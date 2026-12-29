@@ -2,6 +2,7 @@ import { Router } from "express";
 import { z } from "zod";
 import { HttpError } from "../lib/errors.js";
 import { feeConfig, processingConfig } from "../services/fees.js";
+import { readPreview } from "../services/courses.js";
 import { getStorefront, getStorefrontProduct } from "../services/storefront.js";
 import { createReport, REPORT_REASONS } from "../services/reports.js";
 import { optionalAuth } from "../middleware/auth.js";
@@ -36,6 +37,13 @@ storefrontRouter.get("/stores/:storeSlug", async (req, res) => {
 
 storefrontRouter.get("/stores/:storeSlug/products/:productSlug", async (req, res) => {
   res.json(await getStorefrontProduct(readSlug(req.params.storeSlug), readSlug(req.params.productSlug)));
+});
+
+// GET …/lessons/:lessonId: a course's free preview lesson
+storefrontRouter.get("/stores/:storeSlug/products/:productSlug/lessons/:lessonId", async (req, res) => {
+  const lessonId = z.uuid().safeParse(req.params.lessonId);
+  if (!lessonId.success) throw new HttpError(404, "Lesson not found", "not_found");
+  res.json(await readPreview(readSlug(req.params.storeSlug), readSlug(req.params.productSlug), lessonId.data));
 });
 
 const reporterEmail = z.email("Enter a valid email address").trim().toLowerCase();

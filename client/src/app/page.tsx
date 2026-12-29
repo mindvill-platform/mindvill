@@ -48,7 +48,7 @@ export default async function HomePage() {
   const fee = describeFee({ config: fees.config });
 
   const FAQ: { q: string; a: ReactNode }[] = [
-    { q: "What can I sell?", a: "Two things: digital products, which are files people download, and services, which are work you do for someone. You can sell both from the same store. Online courses, memberships, event tickets and a booking calendar aren’t ready yet." },
+    { q: "What can I sell?", a: "Two things: digital products, which are files people download, and services, which are work you do for someone. You can sell both from the same store. Online courses, with lessons, video and quizzes, come with our Pro plan. Memberships, event tickets and a booking calendar aren’t ready yet." },
     { q: "How do services work?", a: "You describe the service, set a price and write a short message about what happens after someone pays, such as how to reach you and when you’ll start. Your client pays first and sees that message straight away. You then do the work and hand it over the way you agreed." },
     { q: "What does it cost to start?", a: "Nothing. Opening a store and adding what you sell is free. We only charge when you make a sale. Pro, a paid plan with extra tools, is coming later and will be optional." },
     { q: "What are the fees?", a: <>Our platform fee is {fee}. Paystack, who handles the payment, also charges a processing fee, usually {describeFee({ config: fees.processing })}. Both come out of the sale, and you can choose to have your customer pay our fee instead.</> },

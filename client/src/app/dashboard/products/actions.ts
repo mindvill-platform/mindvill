@@ -56,7 +56,7 @@ export async function createProductAction(_prev: ProductFormState, formData: For
   if (error) return { fieldErrors: error, values };
   let id: string;
   try {
-    ({ product: { id } } = await apiFetch<{ product: ProductDetail }>("/products", { method: "POST", body: JSON.stringify({ ...body, kind: formData.get("kind") === "service" ? "service" : "digital" }) }));
+    ({ product: { id } } = await apiFetch<{ product: ProductDetail }>("/products", { method: "POST", body: JSON.stringify({ ...body, kind: formData.get("kind") }) }));
   } catch (e) {
     return formError(e, values);
   }

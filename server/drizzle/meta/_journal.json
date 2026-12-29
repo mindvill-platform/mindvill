@@ -99,6 +99,13 @@
       "when": 1798322836338,
       "tag": "0013_services",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1798562556903,
+      "tag": "0014_creator_courses",
+      "breakpoints": true
     }
   ]
 }

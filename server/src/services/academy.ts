@@ -4,7 +4,7 @@ import { and, asc, count, desc, eq, gt, isNotNull, lt, max, ne, sql } from "driz
 import { db } from "../db/index.js";
 import { academyCourses, academyLessons, academyProgress, profiles, type AcademyLesson } from "../db/schema.js";
 import { HttpError } from "../lib/errors.js";
-import { parseQuiz } from "../lib/lesson.js";
+import { parseQuiz, type LessonInput } from "../lib/lesson.js";
 import { slugify } from "../lib/slug.js";
 import { recordAudit, type Actor } from "./audit.js";
 
@@ -159,8 +159,6 @@ export async function deleteCourse(actor: Actor, id: string) {
     await log(tx, actor, "course_delete", id, course.title);
   });
 }
-
-type LessonInput = { title: string; chapter: string | null; body: string; videoUrl: string | null; quiz: string; published: boolean };
 
 export async function getLessonForTeam(id: string): Promise<AcademyLesson> {
   const [lesson] = await db.select().from(academyLessons).where(eq(academyLessons.id, id));

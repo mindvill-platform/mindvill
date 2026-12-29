@@ -5,8 +5,8 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { apiFetch, ApiError } from "@/lib/api";
 import { getCurrentUser } from "@/lib/auth";
+import type { LessonFormState as FormState } from "@/components/academy/lesson-form";
 
-export type FormState = { ok?: number; error?: string; fieldErrors?: Record<string, string[]>; values?: Record<string, string> };
 
 const uuid = (id: string) => z.uuid().parse(id);
 const text = (f: FormData, name: string) => String(f.get(name) ?? "");
