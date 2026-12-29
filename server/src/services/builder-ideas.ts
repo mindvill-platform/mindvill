@@ -260,7 +260,7 @@ export function pickIdeas({ store, products: all, chats, used }: IdeaFacts, now:
   }
 
   // A draft they never finished. Imported ones have a file somewhere else.
-  const draft = all.find((p) => p.status === "draft" && p.kind !== "service" && !p.files && !p.imported);
+  const draft = all.find((p) => p.status === "draft" && p.kind === "digital" && !p.files && !p.imported);
   if (draft) add("draft", 74, { id: "draft", icon: "write", label: `Write “${short(draft.title)}”`, why: "It’s a draft in your store with no file yet", text: `Write my product “${draft.title}”.${about(draft.description)}` });
 
   const service = live.find((p) => p.kind === "service");
