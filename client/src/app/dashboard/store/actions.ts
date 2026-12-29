@@ -84,3 +84,45 @@ export async function setFeePayerAction(_prev: FeePayerState, formData: FormData
   refresh();
   return { saved: true };
 }
+
+type PictureResult = { ok: true } | { ok: false; error: string };
+
+function pictureError(error: unknown): { ok: false; error: string } {
+  if (error instanceof ApiError) return { ok: false, error: error.message };
+  console.error(error);
+  return { ok: false, error: "Something went wrong. Please try again." };
+}
+
+/** The API checks the picture's type and size, and returns a one-time upload link. */
+export async function requestPictureUploadAction(file: { fileName: string; sizeBytes: number; mimeType: string }): Promise<{ ok: true; upload: { path: string; signedUrl: string } } | { ok: false; error: string }> {
+  await getCurrentUser();
+  try {
+    const { upload } = await apiFetch<{ upload: { path: string; signedUrl: string } }>("/stores/me/picture/uploads", { method: "POST", body: JSON.stringify(file) });
+    return { ok: true, upload };
+  } catch (error) {
+    return pictureError(error);
+  }
+}
+
+/** After the browser has uploaded it, show the picture on the store. */
+export async function setPictureAction(path: string): Promise<PictureResult> {
+  await getCurrentUser();
+  try {
+    await apiFetch("/stores/me/picture", { method: "PUT", body: JSON.stringify({ path }) });
+  } catch (error) {
+    return pictureError(error);
+  }
+  refresh();
+  return { ok: true };
+}
+
+export async function removePictureAction(): Promise<PictureResult> {
+  await getCurrentUser();
+  try {
+    await apiFetch("/stores/me/picture", { method: "DELETE" });
+  } catch (error) {
+    return pictureError(error);
+  }
+  refresh();
+  return { ok: true };
+}

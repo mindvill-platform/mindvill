@@ -62,3 +62,37 @@ export function safeFileName(name: string) {
     .slice(0, 80);
   return `${base || "file"}${ext ? `.${ext.replace(/[^a-z0-9]/g, "")}` : ""}`;
 }
+
+export async function removeObjects(bucket: string, paths: string[]) {
+  if (!paths.length) return;
+  const { error } = await storage().from(bucket).remove(paths);
+  // The database no longer points at them; a leftover object only costs storage. Log it.
+  if (error) console.warn(`[storage] Couldn't remove ${paths.length} object(s) from ${bucket}: ${error.message}`);
+}
+
+/** A one-time link the browser uploads to directly. */
+export async function startUpload(bucket: string, path: string) {
+  const { data, error } = await storage().from(bucket).createSignedUploadUrl(path);
+  if (error || !data) {
+    if (isMissingBucket(error)) {
+      console.error(`[storage] Bucket "${bucket}" doesn't exist in this Supabase project. Run: cd server && npm run storage:setup`);
+      throw new HttpError(503, "File uploads aren't set up yet. Please try again later.", "storage_not_configured");
+    }
+    console.error(`[storage] createSignedUploadUrl failed: ${error?.message}`);
+    throw new HttpError(502, "Couldn't start the upload. Please try again.", "storage_error");
+  }
+  return { bucket, path, token: data.token, signedUrl: data.signedUrl };
+}
+
+/** Supabase Storage answers "The related resource does not exist" / "Bucket not found" when a bucket is missing. */
+function isMissingBucket(error: unknown) {
+  const message = (error as { message?: string } | null)?.message ?? "";
+  return /related resource does not exist|bucket not found/i.test(message);
+}
+
+/** Reads what actually landed in storage, so we never trust the browser's word for it. */
+export async function storedObject(bucket: string, path: string) {
+  const { data, error } = await storage().from(bucket).info(path);
+  if (error || !data) throw new HttpError(400, "We couldn't find the uploaded file. Please upload it again.", "upload_not_found");
+  return data as { size?: number; contentType?: string; metadata?: { size?: number; mimetype?: string } };
+}

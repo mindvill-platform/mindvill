@@ -7,7 +7,8 @@ import { HttpError } from "../lib/errors.js";
 import { slugify } from "../lib/slug.js";
 import { productHasOrders } from "./orders.js";
 import {
-  BUCKETS, COVER_MAX_BYTES, COVER_TYPES, cleanFileName, isBlockedFile, productFileMaxBytes, safeFileName, storage,
+  BUCKETS, COVER_MAX_BYTES, COVER_TYPES, cleanFileName, isBlockedFile, productFileMaxBytes, removeObjects, safeFileName, startUpload,
+  storage, storedObject,
 } from "../lib/storage.js";
 
 export const MIN_PRICE_KOBO = 10_000; // ₦100. Free products use 0.
@@ -176,13 +177,6 @@ export async function deleteProduct(ownerId: string, productId: string) {
   if (product.coverImagePath) await removeObjects(BUCKETS.covers, [product.coverImagePath]);
 }
 
-async function removeObjects(bucket: string, paths: string[]) {
-  if (!paths.length) return;
-  const { error } = await storage().from(bucket).remove(paths);
-  // The database row is already gone; a leftover object only costs storage. Log it.
-  if (error) console.warn(`[storage] Couldn't remove ${paths.length} object(s) from ${bucket}: ${error.message}`);
-}
-
 // ---------- Uploads ----------
 function refuseProgram(fileName: string) {
   if (isBlockedFile(fileName)) throw new HttpError(400, "Programs like .exe can't be sold for safety. Zip them or choose another format.", "file_type_blocked");
@@ -205,29 +199,7 @@ export async function createUpload(ownerId: string, productId: string, req: Uplo
 
   const bucket = req.kind === "file" ? BUCKETS.files : BUCKETS.covers;
   const path = `${product.storeId}/${product.id}/${randomUUID()}/${safeFileName(req.fileName)}`;
-  const { data, error } = await storage().from(bucket).createSignedUploadUrl(path);
-  if (error || !data) {
-    if (isMissingBucket(error)) {
-      console.error(`[storage] Bucket "${bucket}" doesn't exist in this Supabase project. Run: cd server && npm run storage:setup`);
-      throw new HttpError(503, "File uploads aren't set up yet. Please try again later.", "storage_not_configured");
-    }
-    console.error(`[storage] createSignedUploadUrl failed: ${error?.message}`);
-    throw new HttpError(502, "Couldn't start the upload. Please try again.", "storage_error");
-  }
-  return { bucket, path, token: data.token, signedUrl: data.signedUrl };
-}
-
-/** Supabase Storage answers "The related resource does not exist" / "Bucket not found" when a bucket is missing. */
-function isMissingBucket(error: unknown) {
-  const message = (error as { message?: string } | null)?.message ?? "";
-  return /related resource does not exist|bucket not found/i.test(message);
-}
-
-/** Reads what actually landed in storage, so we never trust the browser's word for it. */
-async function storedObject(bucket: string, path: string) {
-  const { data, error } = await storage().from(bucket).info(path);
-  if (error || !data) throw new HttpError(400, "We couldn't find the uploaded file. Please upload it again.", "upload_not_found");
-  return data as { size?: number; contentType?: string; metadata?: { size?: number; mimetype?: string } };
+  return startUpload(bucket, path);
 }
 
 function assertOwnPath(product: Product, path: string) {

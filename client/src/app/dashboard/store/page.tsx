@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import type { Metadata } from "next";
 import { apiFetch, type Store } from "@/lib/api";
 import { getCurrentUser } from "@/lib/auth";
+import { PictureUploader } from "./picture-uploader";
 import { StoreForm } from "./store-form";
 import { updateStoreAction } from "./actions";
 import { FeePayerForm } from "./fee-payer-form";
@@ -37,12 +38,17 @@ async function EditStoreForm() {
   const { store } = await apiFetch<{ store: Store | null }>("/stores/me");
   if (!store) redirect("/dashboard/store/new");
   return (
-    <StoreForm
-      action={updateStoreAction}
-      initial={{ name: store.name, slug: store.slug, bio: store.bio }}
-      submitLabel="Save changes"
-      pendingLabel="Saving…"
-    />
+    <>
+      <div className="mb-6 border-b border-sand pb-6">
+        <PictureUploader storeName={store.name} url={store.logoUrl} />
+      </div>
+      <StoreForm
+        action={updateStoreAction}
+        initial={{ name: store.name, slug: store.slug, bio: store.bio }}
+        submitLabel="Save changes"
+        pendingLabel="Saving…"
+      />
+    </>
   );
 }
 

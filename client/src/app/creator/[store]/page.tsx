@@ -16,13 +16,14 @@ export async function generateMetadata({ params }: PageProps<"/creator/[store]">
   const { store, products } = data;
   const description =
     summary(store.bio) ?? `${products.length} ${products.length === 1 ? "product" : "products"} from ${store.name} on ${brand.name}.`;
-  const image = products.find((p) => p.coverImageUrl)?.coverImageUrl;
+  const cover = products.find((p) => p.coverImageUrl)?.coverImageUrl;
+  const image = store.logoUrl ?? cover;
   return {
     title: { absolute: `${store.name} · ${brand.name}` },
     description,
     alternates: { canonical: storeUrl(store.slug) },
     openGraph: { title: store.name, description, url: storeUrl(store.slug), siteName: brand.name, ...(image ? { images: [image] } : {}) },
-    twitter: { card: image ? "summary_large_image" : "summary", title: store.name, description },
+    twitter: { card: cover && !store.logoUrl ? "summary_large_image" : "summary", title: store.name, description },
   };
 }
 
