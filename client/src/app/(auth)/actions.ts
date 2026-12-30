@@ -4,6 +4,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import type { AuthError, EmailOtpType } from "@supabase/supabase-js";
+import { loggedIn, tooManyTries } from "@/lib/attempts";
 import { createClient } from "@/lib/supabase/server";
 import { safeNext } from "@/lib/redirect";
 import { siteUrl } from "@/lib/site";
@@ -87,9 +88,13 @@ export async function signInWithPassword(_prev: FormState, formData: FormData): 
   const values = { email: String(formData.get("email") ?? "") };
   if (!parsed.success) return { fieldErrors: z.flattenError(parsed.error).fieldErrors, values };
 
+  const slow = await tooManyTries("login", parsed.data.email);
+  if (slow) return { error: slow, values };
+
   const supabase = await createClient();
   const { error } = await supabase.auth.signInWithPassword(parsed.data);
   if (error) return { error: friendlyError(error), values };
+  await loggedIn(parsed.data.email);
 
   redirect(safeNext(formData.get("next")));
 }
@@ -101,6 +106,9 @@ export async function signUp(_prev: FormState, formData: FormData): Promise<Form
     fullName: String(formData.get("fullName") ?? ""),
   };
   if (!parsed.success) return { fieldErrors: z.flattenError(parsed.error).fieldErrors, values };
+
+  const slow = await tooManyTries("signup", parsed.data.email);
+  if (slow) return { error: slow, values };
 
   const supabase = await createClient();
   const { data, error } = await supabase.auth.signUp({
@@ -130,6 +138,9 @@ export async function sendMagicLink(_prev: FormState, formData: FormData): Promi
   const values = { email: String(formData.get("email") ?? "") };
   if (!parsed.success) return { fieldErrors: z.flattenError(parsed.error).fieldErrors, values };
 
+  const slow = await tooManyTries("magic-link", parsed.data.email);
+  if (slow) return { error: slow, values };
+
   const supabase = await createClient();
   const { error } = await supabase.auth.signInWithOtp({
     email: parsed.data.email,
@@ -154,6 +165,9 @@ export async function requestPasswordReset(_prev: FormState, formData: FormData)
   const parsed = emailSchema.safeParse(Object.fromEntries(formData));
   const values = { email: String(formData.get("email") ?? "") };
   if (!parsed.success) return { fieldErrors: z.flattenError(parsed.error).fieldErrors, values };
+
+  const slow = await tooManyTries("reset", parsed.data.email);
+  if (slow) return { error: slow, values };
 
   const supabase = await createClient();
   const { error } = await supabase.auth.resetPasswordForEmail(parsed.data.email, {

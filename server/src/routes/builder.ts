@@ -7,6 +7,7 @@ import type { BuilderChat } from "../db/schema.js";
 import {
   MAX_MESSAGE, builderHome, chatDetail, chatPdf, chatToProduct, claimChat, createChat, deleteChat, runChat, stopChat, type BuilderEvent,
 } from "../services/builder.js";
+import { AI_LIMITS, slowDown } from "../services/rate-limits.js";
 import { requireCurrentTerms } from "../services/legal.js";
 import { getOrCreateProfile } from "../services/profiles.js";
 
@@ -49,6 +50,7 @@ builderRouter.get("/", async (req, res) => {
 builderRouter.post("/chats", async (req, res) => {
   const auth = getAuth(req);
   const { text } = said.parse(req.body ?? {});
+  await slowDown(auth.id, AI_LIMITS.message);
   await requireCurrentTerms(auth, { ipHash: ipHash(req), userAgent: userAgent(req) });
   await getOrCreateProfile(auth);
   res.status(201).json(await createChat(auth.id, text));
@@ -66,11 +68,13 @@ builderRouter.delete("/chats/:id", async (req, res) => {
 // POST /builder/chats/:id/messages: { text } → the answer, streamed
 builderRouter.post("/chats/:id/messages", async (req, res) => {
   const { text } = said.parse(req.body ?? {});
+  await slowDown(getAuth(req).id, AI_LIMITS.message);
   await streamAnswer(res, await claimChat(getAuth(req).id, chatId(req.params.id), text));
 });
 
 // POST /builder/chats/:id/run → the answer it still owes, streamed
 builderRouter.post("/chats/:id/run", async (req, res) => {
+  await slowDown(getAuth(req).id, AI_LIMITS.run);
   await streamAnswer(res, await claimChat(getAuth(req).id, chatId(req.params.id)));
 });
 
@@ -80,6 +84,7 @@ builderRouter.post("/chats/:id/stop", async (req, res) => {
 });
 
 builderRouter.get("/chats/:id/pdf", async (req, res) => {
+  await slowDown(getAuth(req).id, AI_LIMITS.pdf);
   const { bytes, fileName } = await chatPdf(getAuth(req).id, chatId(req.params.id));
   res.set({ "Content-Type": "application/pdf", "Content-Disposition": `attachment; filename="${fileName}"` }).send(bytes);
 });

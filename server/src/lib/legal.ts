@@ -30,12 +30,21 @@ export const CHECKOUT_DOCUMENTS: LegalDocument[] = ["terms", "privacy", "refunds
 const sha = (v: string) => createHash("sha256").update(v).digest();
 
 /** Until INTERNAL_API_KEY is set, the header is believed as it is (see DEPLOY.md). */
-function fromWebsite(req: Request): boolean {
+export function fromWebsite(req: Request): boolean {
   if (!env.internalApiKey) return true;
   const key = req.headers["x-internal-key"];
   const ok = typeof key === "string" && timingSafeEqual(sha(key), sha(env.internalApiKey));
   if (!ok && req.headers["x-client-ip"]) console.warn("[limits] x-client-ip without the right key. If this is the website, INTERNAL_API_KEY differs between the two projects.");
   return ok;
+}
+
+/** 2001:db8:1:2:3:4:5:6 → 2001:db8:1:2 */
+function ipv6Block(ip: string): string {
+  const [head, tail] = ip.toLowerCase().split("::") as [string, string?];
+  const start = head ? head.split(":") : [];
+  const end = tail ? tail.split(":") : [];
+  const zeros = tail === undefined ? [] : Array<string>(Math.max(0, 8 - start.length - end.length)).fill("0");
+  return [...start, ...zeros, ...end].slice(0, 4).map((part) => part.replace(/^0+(?=.)/, "")).join(":");
 }
 
 /**
@@ -51,8 +60,10 @@ export function ipHash(req: Request): string | null {
     req.socket.remoteAddress;
   const ip = raw?.trim();
   if (!ip) return null;
+  // One home or phone has a whole block of IPv6 addresses (a /64), so the block counts as one
+  const from = ip.includes(":") && !ip.includes(".") ? ipv6Block(ip) : ip.replace(/^::ffff:/i, "");
   const salt = env.supabaseJwtSecret ?? env.supabaseSecretKey ?? env.supabaseUrl;
-  return createHash("sha256").update(`${salt}:${ip}`).digest("hex").slice(0, 32);
+  return createHash("sha256").update(`${salt}:${from}`).digest("hex").slice(0, 32);
 }
 
 export function userAgent(req: Request): string | null {
