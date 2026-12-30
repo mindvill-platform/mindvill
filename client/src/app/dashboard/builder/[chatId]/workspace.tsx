@@ -4,11 +4,14 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Blocks } from "@/components/builder/blocks";
-import { ArrowIcon, DoneIcon } from "@/components/dashboard/icons";
+import { CheckIcon, ChevronIcon, CopyIcon, DoneIcon } from "@/components/dashboard/icons";
 import { Working } from "@/components/ui/working";
 import type { BuilderDetail, BuilderMessage, BuilderPart } from "@/lib/api";
 import type { ProductDoc } from "@/lib/document";
+import { ChatBar } from "../chat-bar";
+import { MessageBox } from "../message-box";
 import { Paused } from "../paused";
+import { nextAsks } from "./next-asks";
 import { ProductPanel } from "./product-panel";
 
 // Mirrors BuilderEvent in server/src/services/builder.ts
@@ -49,6 +52,7 @@ export function Workspace({ initial, storeName }: { initial: BuilderDetail; stor
   const [problem, setProblem] = useState<Problem | null>(null);
   const [text, setText] = useState("");
   const [tab, setTab] = useState<"chat" | "product">("chat");
+  const [away, setAway] = useState(false); // scrolled up to read
   const id = initial.chat.id;
   const usable = detail.allowed && detail.open;
   const mounted = useRef(true);
@@ -195,6 +199,11 @@ export function Workspace({ initial, storeName }: { initial: BuilderDetail; stor
     if (following.current) scroller.current?.scrollTo({ top: scroller.current.scrollHeight });
   }, [detail.messages, live, asked, problem, running, tab]);
 
+  const box = useRef<HTMLTextAreaElement>(null);
+  const last = detail.messages.at(-1);
+  // Once an answer is finished, a few things worth asking next. They go when the creator starts typing.
+  const asks = running || problem || text || last?.from !== "ai" ? [] : nextAsks(doc, detail.messages);
+
   const tabButton = (name: "chat" | "product", label: string) => (
     <button
       type="button"
@@ -209,12 +218,9 @@ export function Workspace({ initial, storeName }: { initial: BuilderDetail; stor
 
   return (
     <div className="-mb-10 flex h-[calc(100dvh-10.5rem)] min-h-[26rem] flex-col gap-3 lg:-mb-6 lg:h-[calc(100dvh-4.5rem)]">
-      <div className="flex min-w-0 items-center gap-3">
-        <Link href="/dashboard/builder" aria-label="Back to all products in progress" className="shrink-0 text-sm text-dust hover:text-ink">
-          ← <span className="hidden sm:inline">All</span>
-        </Link>
-        <h1 className="font-display min-w-0 truncate text-xl font-medium">{doc?.title ?? detail.chat.title}</h1>
-      </div>
+      <ChatBar chatId={id}>
+        <h1 className="min-w-0 truncate text-center text-[0.95rem] font-semibold">{doc?.title ?? detail.chat.title}</h1>
+      </ChatBar>
       {doc && (
         <div role="tablist" aria-label="Chat or product" className="flex shrink-0 rounded-xl border border-sand bg-paper p-1 lg:hidden">
           {tabButton("chat", "Chat")}
@@ -223,28 +229,36 @@ export function Workspace({ initial, storeName }: { initial: BuilderDetail; stor
       )}
 
       <div className={`grid min-h-0 flex-1 gap-5 ${doc ? "lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]" : ""}`}>
-        <section aria-label="Chat" className={`min-h-0 flex-col ${doc && tab === "product" ? "hidden lg:flex" : "flex"} ${doc ? "" : "mx-auto w-full max-w-3xl"}`}>
-          <div
-            ref={scroller}
-            onScroll={(e) => {
-              const el = e.currentTarget;
-              following.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
-            }}
-            className="min-h-0 flex-1 space-y-6 overflow-y-auto overscroll-contain pb-6 pr-1"
-          >
-            {detail.messages.map((m) => <Message key={m.id} message={m} />)}
-            {asked !== null && <Message message={{ id: -1, from: "creator", parts: [{ type: "text", text: asked }] }} />}
-            {live.parts.length > 0 && <Message message={{ id: -2, from: "ai", parts: live.parts }} />}
-            {running && (
-              <Working label={stopping ? "Stopping" : live.working} say="Thinking" />
-            )}
-            {problem && !(detail.paused && LIMITS.has(problem.code)) && (
-              <div role="alert" className="rounded-2xl bg-clay/10 px-4 py-3 text-sm text-clay">
-                <p>{problem.message}</p>
-                {detail.chat.pending && !running && usable && !detail.paused && (
-                  <button type="button" onClick={() => void go("run")} className="mt-2 font-semibold underline underline-offset-2">Try again</button>
-                )}
-              </div>
+        <section aria-label="Chat" className={`min-h-0 min-w-0 flex-col ${doc && tab === "product" ? "hidden lg:flex" : "flex"} ${doc ? "" : "mx-auto w-full max-w-3xl"}`}>
+          <div className="relative flex min-h-0 flex-1 flex-col">
+            <div
+              ref={scroller}
+              onScroll={(e) => {
+                const el = e.currentTarget;
+                following.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
+                setAway(!following.current);
+              }}
+              className="min-h-0 flex-1 space-y-7 overflow-y-auto overscroll-contain pb-6 pr-1 pt-2"
+            >
+              {detail.messages.map((m) => <Message key={m.id} message={m} />)}
+              {asked !== null && <Message message={{ id: -1, from: "creator", parts: [{ type: "text", text: asked }] }} />}
+              {live.parts.length > 0 && <Message message={{ id: -2, from: "ai", parts: live.parts }} />}
+              {running && (
+                <Working label={stopping ? "Stopping" : live.working} say="Thinking" />
+              )}
+              {problem && !(detail.paused && LIMITS.has(problem.code)) && (
+                <div role="alert" className="rounded-2xl bg-clay/10 px-4 py-3 text-sm text-clay">
+                  <p>{problem.message}</p>
+                  {detail.chat.pending && !running && usable && !detail.paused && (
+                    <button type="button" onClick={() => void go("run")} className="mt-2 font-semibold underline underline-offset-2">Try again</button>
+                  )}
+                </div>
+              )}
+            </div>
+            {away && (
+              <button type="button" onClick={() => scroller.current?.scrollTo({ top: scroller.current.scrollHeight, behavior: "smooth" })} aria-label="Go to the latest message" className="absolute bottom-3 left-1/2 grid h-9 w-9 -translate-x-1/2 animate-[pop_.2s_ease-out] place-items-center rounded-full border border-sand bg-paper shadow-lg hover:border-ink/25">
+                <ChevronIcon width={18} height={18} />
+              </button>
             )}
           </div>
 
@@ -258,30 +272,24 @@ export function Workspace({ initial, storeName }: { initial: BuilderDetail; stor
               }}
               className="shrink-0"
             >
-              <div className="flex items-end gap-2 rounded-2xl border border-sand bg-paper p-2 pl-4 transition-[border-color,box-shadow] focus-within:border-accent/60 focus-within:shadow-[0_18px_60px_-28px_rgba(49,92,255,.55)]">
-                <textarea
-                  value={text}
-                  onChange={(e) => setText(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing && matchMedia("(pointer: fine)").matches) {
-                      e.preventDefault();
-                      send();
-                    }
-                  }}
-                  rows={1}
-                  maxLength={4000}
-                  aria-label="Message the AI"
-                  placeholder={doc ? "Ask for a change…" : "Reply…"}
-                  className="field-sizing-content max-h-40 min-h-11 flex-1 resize-none bg-transparent py-2.5 text-base outline-none placeholder:text-dust/70"
-                />
-                {running ? (
-                  <button type="button" onClick={stop} disabled={stopping} className="h-11 shrink-0 rounded-xl border border-sand px-4 text-sm font-semibold hover:bg-sand/50 disabled:opacity-50">Stop</button>
-                ) : (
-                  <button type="submit" disabled={!text.trim()} aria-label="Send" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-brand text-white hover:bg-brand-dark disabled:opacity-40">
-                    <ArrowIcon className="-rotate-90" />
-                  </button>
-                )}
-              </div>
+              {asks.length > 0 && (
+                <ul aria-label="You could ask" className="-mx-1 mb-2.5 flex gap-2 overflow-x-auto px-1 [scrollbar-width:none]">
+                  {asks.map((ask) => (
+                    <li key={ask} className="shrink-0">
+                      <button type="button" onClick={() => { setText(ask); box.current?.focus(); }} className="h-9 whitespace-nowrap rounded-full border border-sand bg-paper px-3.5 text-[0.82rem] font-medium hover:border-ink/25">{ask}</button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <MessageBox
+                box={box}
+                value={text}
+                onChange={setText}
+                label="Message the AI"
+                placeholder={doc ? "Ask for a change…" : "Reply…"}
+                onStop={running ? () => void stop() : undefined}
+                stopping={stopping}
+              />
               <p className="mt-2 text-center text-xs text-dust">
                 {running ? "A full product takes a few minutes. Every finished section is saved, even if you leave." : `AI makes mistakes. Read everything before you sell it.${detail.today ? ` ${detail.today.usedPercent}% of today’s AI used.` : ""}`}
               </p>
@@ -315,11 +323,12 @@ export function Workspace({ initial, storeName }: { initial: BuilderDetail; stor
 
 function Message({ message }: { message: BuilderMessage }) {
   if (message.from === "creator") {
-    return <p className="ml-auto w-fit max-w-[85%] whitespace-pre-wrap break-words rounded-[1.25rem] rounded-br-md bg-sand/70 px-4 py-2.5">{message.parts[0]?.text}</p>;
+    return <p className="ml-auto w-fit max-w-[85%] whitespace-pre-wrap break-words rounded-[1.4rem] rounded-br-md bg-sand/70 px-4 py-2.5">{message.parts[0]?.text}</p>;
   }
   if (message.from === "notice") return <p className="text-sm text-dust">{message.parts[0]?.text}</p>;
+  const said = message.parts.filter((p) => p.type === "text").map((p) => p.text).join("\n\n");
   return (
-    <div className="animate-rise space-y-3 leading-relaxed">
+    <div className="group animate-rise space-y-3 leading-relaxed">
       {message.parts.map((part, i) =>
         part.type === "text" ? <Blocks key={i} text={part.text} /> : (
           <p key={i} className="flex items-baseline gap-2 text-sm text-dust">
@@ -328,6 +337,25 @@ function Message({ message }: { message: BuilderMessage }) {
           </p>
         ),
       )}
+      {message.id > 0 && said && <CopyAnswer text={said} />}
     </div>
+  );
+}
+
+function CopyAnswer({ text }: { text: string }) {
+  const [copied, setCopied] = useState(false);
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch {
+      return; // the browser said no: leave the button as it is
+    }
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1800);
+  };
+  return (
+    <button type="button" onClick={() => void copy()} aria-label={copied ? "Copied" : "Copy this answer"} title="Copy" className="-ml-2 !mt-1 grid h-8 w-8 place-items-center rounded-lg text-dust hover:bg-sand/60 hover:text-ink">
+      {copied ? <CheckIcon width={16} height={16} className="text-leaf" /> : <CopyIcon width={16} height={16} />}
+    </button>
   );
 }

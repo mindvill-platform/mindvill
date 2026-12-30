@@ -188,7 +188,13 @@ type BuilderAccess = {
   /** They need to pay for another month of Pro to get the next allowance */
   lastMonth: boolean;
 };
-export type BuilderHome = BuilderAccess & { chats: { id: string; title: string; updatedAt: string; productId: string | null; sections: number }[] };
+export type BuilderChatRow = { id: string; title: string; updatedAt: string; productId: string | null; sections: number; written: number };
+/** Something this creator could make next, picked from their own store. It fills the message box, or opens a chat. */
+export type BuilderIdea = {
+  id: string; icon: "resume" | "store" | "best" | "write" | "season" | "topic" | "service" | "free" | "step" | "ask";
+  label: string; why: string; text: string | null; chatId: string | null;
+};
+export type BuilderHome = BuilderAccess & { chats: BuilderChatRow[]; ideas: BuilderIdea[] };
 export type BuilderPart = { type: "text" | "step"; text: string };
 export type BuilderMessage = { id: number; from: "creator" | "ai" | "notice"; parts: BuilderPart[] };
 export type BuilderDetail = BuilderAccess & {
