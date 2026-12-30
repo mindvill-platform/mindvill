@@ -15,6 +15,7 @@ import { isWritten, type ProductDoc } from "../lib/document.js";
 import { HttpError } from "../lib/errors.js";
 import { costMicros, openai, usageOf, type Usage } from "../lib/openai.js";
 import { BUCKETS, safeFileName, storage } from "../lib/storage.js";
+import { ideasFor } from "./builder-ideas.js";
 import { SYSTEM_PROMPT, TOOLS, runTool, stepLabel } from "./builder-prompt.js";
 import { createProduct, deleteFile, deleteProduct } from "./products.js";
 import { getSetting } from "./settings.js";
@@ -135,13 +136,19 @@ export async function builderHome(userId: string) {
       .select({
         id: builderChats.id, title: builderChats.title, updatedAt: builderChats.updatedAt, productId: builderChats.productId,
         sections: sql<number>`coalesce(jsonb_array_length(${builderChats.doc}->'sections'), 0)`.mapWith(Number),
+        written: sql<number>`(select count(*) from jsonb_array_elements(${builderChats.doc}->'sections') s where s->>'body' <> '')`.mapWith(Number),
       })
       .from(builderChats)
       .where(eq(builderChats.userId, userId))
       .orderBy(desc(builderChats.updatedAt))
       .limit(100),
   ]);
-  return { allowed, open, ...shown(used), chats };
+  // Suggestions are an extra: if they can't be worked out, the page still opens without them
+  const ideas = await ideasFor(userId, chats).catch((error: unknown) => {
+    console.error("[builder] Couldn't pick ideas:", error);
+    return [];
+  });
+  return { allowed, open, ...shown(used), chats, ideas };
 }
 
 async function ownChat(userId: string, chatId: string) {

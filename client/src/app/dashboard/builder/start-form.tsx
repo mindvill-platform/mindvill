@@ -1,52 +1,38 @@
 "use client";
 
-import { useActionState, useRef, useState, type ComponentType, type SVGProps } from "react";
-import { ArrowIcon, BookIcon, BulbIcon, CalendarIcon, ChatIcon, LayersIcon, ListIcon, PencilIcon, PlusIcon, ShuffleIcon } from "@/components/dashboard/icons";
+import Link from "next/link";
+import { useActionState, useRef, useState, type ComponentType, type ReactNode, type SVGProps } from "react";
+import {
+  BoxIcon, BulbIcon, CalendarIcon, ChartIcon, ChatIcon, LayersIcon, PencilIcon, PlusIcon, ProgressIcon, ShareIcon, ShuffleIcon, StoreIcon,
+} from "@/components/dashboard/icons";
 import { Working } from "@/components/ui/working";
+import type { BuilderIdea } from "@/lib/api";
 import { startChatAction, type StartState } from "./actions";
+import { MessageBox } from "./message-box";
 
-type Kind = { name: string; about: string; icon: ComponentType<SVGProps<SVGSVGElement>>; colour: string; start: string; ideas: string[] };
+const ICONS: Record<BuilderIdea["icon"], ComponentType<SVGProps<SVGSVGElement>>> = {
+  resume: ProgressIcon, store: StoreIcon, best: ChartIcon, write: PencilIcon, season: CalendarIcon, topic: BulbIcon, service: BoxIcon, free: ShareIcon, step: LayersIcon, ask: ChatIcon,
+};
+const PER_PAGE = 3; // as in server/src/services/builder-ideas.ts
 
-const KINDS: Kind[] = [
-  { name: "Templates", about: "Words and forms ready to copy", icon: LayersIcon, colour: "text-chip-violet", start: "A set of templates for ", ideas: [
-    "50 WhatsApp messages that help a fashion vendor close sales",
-    "Invoice and receipt wording for freelancers",
-    "Polite messages for asking customers to pay what they owe",
-    "Tenancy and handover checklists for small landlords"] },
-  { name: "Planner", about: "Days, weeks and habits, laid out", icon: CalendarIcon, colour: "text-chip-amber", start: "A planner for ", ideas: [
-    "A 30-day JAMB Biology study planner",
-    "A one-month meal planner for a family of five, using market prices",
-    "A 12-week ajo and savings planner",
-    "A content planner for a small fashion brand"] },
-  { name: "Workbook", about: "Pages your buyers fill in themselves", icon: PencilIcon, colour: "text-chip-red", start: "A workbook that helps ", ideas: [
-    "A budget workbook for people on a monthly salary",
-    "A workbook that helps couples plan an owambe without debt",
-    "A pricing workbook for hairdressers and make-up artists",
-    "A WAEC essay practice workbook with sample answers"] },
-  { name: "Guide", about: "Teach something you know, step by step", icon: BookIcon, colour: "text-chip-blue", start: "A guide to ", ideas: [
-    "A guide to starting a small chops business in Lagos with ₦50,000",
-    "A guide to renting your first flat in Abuja without getting scammed",
-    "A guide to growing peppers in sacks on a balcony",
-    "A beginner’s guide to importing gadgets from China to Nigeria"] },
-  { name: "Find me an idea", about: "Not sure yet? Talk it through", icon: BulbIcon, colour: "text-chip-green", start: "I don't know what to sell. Help me find an idea. I'm good at ", ideas: [
-    "I don't know what to sell. Help me find an idea",
-    "I'm a nurse in Kano. What could I sell?",
-    "I teach primary school. What would parents pay for?",
-    "I bake at home on weekends. What could I sell online?"] },
+const KINDS = [
+  { name: "Guide", start: "A guide to ", ask: "Make it a guide." },
+  { name: "Workbook", start: "A workbook that helps ", ask: "Make it a workbook." },
+  { name: "Planner", start: "A planner for ", ask: "Make it a planner." },
+  { name: "Checklist", start: "A checklist for ", ask: "Make it a checklist." },
+  { name: "Templates", start: "A set of templates for ", ask: "Make it a set of templates." },
 ];
-// Before they pick a kind: one or two of each
-const MIXED = [KINDS[4]!.ideas[0]!, KINDS[0]!.ideas[0]!, KINDS[1]!.ideas[3]!, KINDS[3]!.ideas[0]!, "A client welcome pack for freelance designers", KINDS[2]!.ideas[2]!];
-const EXTRAS = ["for complete beginners", "with examples in naira", "with a checklist at the end", "short enough to read in one sitting", "in simple English"];
+const DETAILS = ["For complete beginners.", "Use examples in naira.", "Keep it short.", "Use simple English."];
+const chip = "rounded-full bg-sand/50 px-3 py-1.5 text-[0.82rem] font-medium hover:bg-sand disabled:opacity-45";
 
-const tool = "grid h-10 w-10 place-items-center rounded-xl border border-sand text-dust hover:border-ink/25 hover:text-ink";
-
-export function StartForm() {
+/** The start of a chat. children is the greeting, which makes way for their message once it's sent. */
+export function StartForm({ ideas, storeName, children }: { ideas: BuilderIdea[]; storeName: string | null; children: ReactNode }) {
   const [state, action, pending] = useActionState<StartState, FormData>(startChatAction, {});
   const [text, setText] = useState("");
-  const [kind, setKind] = useState<Kind | null>(null);
   const [adding, setAdding] = useState(false);
+  const [page, setPage] = useState(0);
   const box = useRef<HTMLTextAreaElement>(null);
-  const turn = useRef(1);
+  const pages = Math.ceil(ideas.length / PER_PAGE);
 
   const put = (next: string) => {
     setText(next);
@@ -56,95 +42,95 @@ export function StartForm() {
       box.current?.setSelectionRange(next.length, next.length);
     });
   };
-  const pick = (k: Kind) => {
-    setKind(k);
-    // Swap the opening words, but never wipe out something they typed
-    if (!text.trim() || KINDS.some((o) => o.start.trim() === text.trim()) || KINDS.some((o) => o.ideas.includes(text)) || MIXED.includes(text)) put(k.start);
-    else box.current?.focus();
+  const add = (sentence: string, instead: string[] = []) => {
+    let rest = text;
+    for (const other of instead) rest = rest.replace(other, "");
+    rest = rest.replace(/\s+/g, " ").trim();
+    if (rest.includes(sentence)) return;
+    put(`${rest}${/[.!?]$/.test(rest) ? "" : "."} ${sentence}`);
   };
-  const surprise = () => {
-    // One of each kind in turn, or the next one of the kind they picked
-    const from = kind ? kind.ideas : [0, 1, 2, 3].flatMap((n) => KINDS.map((k) => k.ideas[n]!));
-    put(from[turn.current++ % from.length]!);
+  const kind = (k: (typeof KINDS)[number]) => {
+    if (!text.trim() || KINDS.some((o) => o.start.trim() === text.trim())) put(k.start);
+    else add(k.ask, KINDS.map((o) => o.ask));
   };
-  const add = (extra: string) => put(text.includes(extra) ? text : `${text.trimEnd().replace(/[.,]$/, "")}, ${extra}`);
 
   return (
-    <form action={action}>
-      <ul aria-label="What kind of product" className="flex flex-wrap justify-center gap-2 lg:grid lg:grid-cols-5 lg:gap-3">
-        {KINDS.map((k, i) => (
-          <li key={k.name} className="animate-rise" style={{ animationDelay: `${120 + i * 50}ms` }}>
-            <button
-              type="button"
-              aria-pressed={kind === k}
-              onClick={() => pick(k)}
-              className={`group flex h-full items-center gap-2 rounded-xl border px-3 py-2.5 text-left hover:-translate-y-0.5 lg:w-full lg:flex-col lg:items-start lg:gap-2.5 lg:p-4 ${kind === k ? "border-accent bg-accent/8" : "border-sand bg-paper hover:border-ink/25"}`}
-            >
-              <k.icon className={`${k.colour} transition-transform duration-200 group-hover:-rotate-6 group-hover:scale-110`} strokeWidth={2} />
-              <span>
-                <span className="block text-sm font-semibold">{k.name}</span>
-                <span className="mt-1 hidden text-[0.8rem] leading-snug text-dust lg:block">{k.about}</span>
-              </span>
-            </button>
-          </li>
-        ))}
-      </ul>
-
-      <div className="mx-auto mt-8 max-w-2xl sm:mt-14">
-        {state.error && <p role="alert" className="mb-3 rounded-xl bg-clay/10 px-4 py-3 text-sm text-clay">{state.error}</p>}
-        <div className="rounded-2xl border border-sand bg-paper p-3 shadow-[0_18px_50px_-30px_rgba(0,0,0,.5)] transition-[border-color,box-shadow] focus-within:border-accent/60 focus-within:shadow-[0_18px_60px_-28px_rgba(49,92,255,.55)]">
-          <textarea
-            ref={box}
-            name="text"
-            value={text}
-            readOnly={pending}
-            onChange={(e) => setText(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing && matchMedia("(pointer: fine)").matches) {
-                e.preventDefault();
-                if (text.trim() && !pending) e.currentTarget.form?.requestSubmit();
-              }
-            }}
-            rows={2}
-            maxLength={4000}
-            aria-label="What do you want to make?"
-            placeholder="What do you want to make?"
-            className="field-sizing-content block max-h-60 min-h-16 w-full resize-none bg-transparent px-1.5 py-1 text-base outline-none placeholder:text-dust"
-          />
-          {adding && (
-            <ul aria-label="Add a detail" className="flex animate-[pop_.2s_ease-out] flex-wrap gap-1.5 px-1 pb-1 pt-2">
-              {EXTRAS.map((extra) => (
-                <li key={extra}>
-                  <button type="button" disabled={!text.trim() || text.includes(extra)} onClick={() => add(extra)} className="rounded-lg bg-sand/50 px-2.5 py-1.5 text-[0.8rem] font-medium hover:bg-sand disabled:opacity-45">+ {extra}</button>
-                </li>
-              ))}
-            </ul>
-          )}
-          <div className="mt-2 flex items-center gap-2">
-            <button type="button" onClick={() => setAdding(!adding)} aria-expanded={adding} aria-label="Add a detail" title="Add a detail" className={tool}><PlusIcon className={`transition-transform duration-200 ${adding ? "rotate-45" : ""}`} /></button>
-            <button type="button" onClick={surprise} aria-label="Surprise me" title="Surprise me with an idea" className={tool}><ShuffleIcon /></button>
-            {text && !pending && <button type="button" onClick={() => put("")} className="h-10 px-2 text-sm font-medium text-dust hover:text-ink">Clear</button>}
-            <span className="ml-auto" />
-            {pending ? <Working say="Starting" className="h-10 pr-2" /> : (
-              <button type="submit" disabled={!text.trim()} className="inline-flex h-10 items-center gap-2 rounded-xl bg-brand px-4 text-sm font-semibold text-white hover:bg-brand-dark disabled:opacity-45">
-                Start building <ArrowIcon width={16} height={16} />
-              </button>
-            )}
-          </div>
+    <form action={action} className="mx-auto flex min-h-0 w-full max-w-3xl flex-1 flex-col lg:justify-center lg:pb-[6dvh]">
+      {pending ? (
+        <div className="min-h-0 flex-1 space-y-6 overflow-y-auto pt-6">
+          <p className="ml-auto w-fit max-w-[85%] whitespace-pre-wrap break-words rounded-[1.25rem] rounded-br-md bg-sand/70 px-4 py-2.5">{text}</p>
+          <Working say="Starting" />
         </div>
-        <ul key={kind?.name ?? "mixed"} aria-label="Ideas to start from" className="mt-4 flex flex-wrap justify-center gap-2">
-          {(kind?.ideas ?? MIXED).map((idea, i) => {
-            const Icon = kind?.icon ?? [BulbIcon, BookIcon, ChatIcon, CalendarIcon, ListIcon, PencilIcon][i]!;
-            return (
-              <li key={idea} className="animate-rise" style={{ animationDelay: `${i * 45}ms` }}>
-                <button type="button" onClick={() => put(idea)} className="inline-flex items-center gap-2 rounded-xl border border-sand/80 px-3 py-2 text-left text-[0.82rem] text-dust hover:border-ink/25 hover:bg-paper hover:text-ink">
-                  <Icon width={15} height={15} className="shrink-0" /> {idea}
-                </button>
-              </li>
-            );
-          })}
-        </ul>
+      ) : (
+        // On a phone the ideas sit just above the box, near the thumb. On a laptop they go under it.
+        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain lg:contents">
+          <div className="my-auto py-4 lg:my-0 lg:pb-8">{children}</div>
+          {ideas.length > 0 && (
+            <section aria-label="Ideas for you" className={`shrink-0 pb-3 lg:order-last lg:block lg:pb-0 lg:pt-8 ${text || adding ? "hidden" : ""}`}>
+              <div className="mb-1 flex items-center justify-between gap-3 px-3 text-xs text-dust lg:mb-2.5 lg:px-1">
+                <h2 className="min-w-0 truncate">Picked for {storeName ?? "you"}</h2>
+                {pages > 1 && (
+                  <button type="button" onClick={() => setPage((page + 1) % pages)} className="-my-1 inline-flex shrink-0 items-center gap-1.5 rounded-full px-2 py-1 font-medium hover:bg-sand/60 hover:text-ink">
+                    <ShuffleIcon width={14} height={14} /> Other ideas
+                  </button>
+                )}
+              </div>
+              <ul key={page} className="grid gap-0.5 lg:grid-cols-3 lg:gap-3">
+                {ideas.slice(page * PER_PAGE, (page + 1) * PER_PAGE).map((idea, i) => (
+                  <li key={idea.id} className="min-w-0 animate-rise" style={{ animationDelay: `${i * 60}ms` }}><IdeaCard idea={idea} onPick={put} /></li>
+                ))}
+              </ul>
+            </section>
+          )}
+        </div>
+      )}
+
+      <div className="shrink-0">
+        {state.error && !pending && <p role="alert" className="mb-3 rounded-xl bg-clay/10 px-4 py-3 text-sm text-clay">{state.error}</p>}
+        <MessageBox
+          box={box}
+          value={text}
+          onChange={setText}
+          disabled={pending}
+          label="What do you want to make?"
+          placeholder="What do you want to make?"
+          panel={adding && (
+            <div className="animate-[pop_.2s_ease-out] space-y-2 px-1.5 pb-2 pt-1">
+              <ul aria-label="What kind of product" className="flex flex-wrap gap-1.5">
+                {KINDS.map((k) => <li key={k.name}><button type="button" onClick={() => kind(k)} className={chip}>{k.name}</button></li>)}
+              </ul>
+              <ul aria-label="Details" className="flex flex-wrap gap-1.5">
+                {DETAILS.map((d) => <li key={d}><button type="button" disabled={!text.trim() || text.includes(d)} onClick={() => add(d)} className={chip}>{d.replace(/\.$/, "")}</button></li>)}
+              </ul>
+            </div>
+          )}
+          tools={
+            <>
+              <button type="button" onClick={() => setAdding(!adding)} aria-expanded={adding} aria-label="Choose a kind or add a detail" title="Choose a kind or add a detail" className="grid h-10 w-10 place-items-center rounded-full border border-sand text-dust hover:border-ink/25 hover:text-ink">
+                <PlusIcon className={`transition-transform duration-200 ${adding ? "rotate-45" : ""}`} />
+              </button>
+              {text && !pending && <button type="button" onClick={() => put("")} className="h-10 px-2 text-sm font-medium text-dust hover:text-ink">Clear</button>}
+            </>
+          }
+        />
+        <p className="mt-2 px-2 text-center text-xs text-dust">What you type goes to our AI provider, OpenAI, so leave out passwords and customers&apos; details.</p>
       </div>
     </form>
   );
+}
+
+function IdeaCard({ idea, onPick }: { idea: BuilderIdea; onPick: (text: string) => void }) {
+  const Icon = ICONS[idea.icon];
+  const look = "group flex h-full w-full items-start gap-3 rounded-2xl border border-transparent px-3 py-2 text-left hover:border-sand hover:bg-paper lg:flex-col lg:gap-2.5 lg:border-sand lg:bg-paper lg:p-4 lg:hover:border-ink/25";
+  const inside = (
+    <>
+      <Icon width={18} height={18} className="mt-0.5 shrink-0 text-accent" />
+      <span className="min-w-0 flex-1">
+        <span className="line-clamp-2 text-[0.92rem] font-medium leading-snug lg:line-clamp-3">{idea.label}</span>
+        <span className="mt-0.5 line-clamp-1 text-xs leading-snug text-dust lg:mt-1.5 lg:line-clamp-3">{idea.why}</span>
+      </span>
+    </>
+  );
+  if (idea.chatId) return <Link href={`/dashboard/builder/${idea.chatId}`} className={look}>{inside}</Link>;
+  return <button type="button" onClick={() => onPick(idea.text!)} className={look}>{inside}</button>;
 }
