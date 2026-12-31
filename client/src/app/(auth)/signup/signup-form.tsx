@@ -8,11 +8,12 @@ import { SubmitButton } from "@/components/ui/button";
 import { Alert } from "@/components/ui/alert";
 import { LegalCheckbox } from "@/components/legal/legal-checkbox";
 
-export function SignupForm() {
+export function SignupForm({ next }: { next: string }) {
   const [state, action] = useActionState<FormState, FormData>(signUp, {});
 
   return (
     <form action={action} className="space-y-4" noValidate>
+      <input type="hidden" name="next" value={next} />
       {state.error && <Alert>{state.error}</Alert>}
       <Field
         label="Full name"

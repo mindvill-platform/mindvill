@@ -2,6 +2,7 @@ import { Router } from "express";
 import { z } from "zod";
 import { HttpError } from "../lib/errors.js";
 import { feeConfig, processingConfig } from "../services/fees.js";
+import { publicAcademy, readLesson } from "../services/academy.js";
 import { readPreview } from "../services/courses.js";
 import { getStorefront, getStorefrontProduct } from "../services/storefront.js";
 import { createReport, REPORT_REASONS } from "../services/reports.js";
@@ -44,6 +45,14 @@ storefrontRouter.get("/stores/:storeSlug/products/:productSlug/lessons/:lessonId
   const lessonId = z.uuid().safeParse(req.params.lessonId);
   if (!lessonId.success) throw new HttpError(404, "Lesson not found", "not_found");
   res.json(await readPreview(readSlug(req.params.storeSlug), readSlug(req.params.productSlug), lessonId.data));
+});
+
+// The Academy, for people without an account: what's in it, and the first lesson of each course
+storefrontRouter.get("/academy", async (_req, res) => {
+  res.json(await publicAcademy());
+});
+storefrontRouter.get("/academy/:course/:lesson", async (req, res) => {
+  res.json({ lesson: await readLesson(readSlug(req.params.course), readSlug(req.params.lesson), { firstOnly: true }) });
 });
 
 const reporterEmail = z.email("Enter a valid email address").trim().toLowerCase();

@@ -53,6 +53,10 @@ export function LessonPage({ courseTitle, crumb, lesson, lessons, current, finis
       <article className="min-w-0 max-w-3xl space-y-7">
         <header>
           <p className="text-sm text-dust">{crumb}</p>
+          <div className="mt-4 flex items-center gap-3 text-sm text-dust">
+            <span className="shrink-0">Lesson {at + 1} of {lessons.length}</span>
+            <div aria-hidden="true" className="h-1.5 max-w-60 flex-1 overflow-hidden rounded-full bg-sand"><div className="h-full rounded-full bg-brand" style={{ width: `${((at + 1) / lessons.length) * 100}%` }} /></div>
+          </div>
           <h1 className="font-display mt-2 text-[2.2rem] font-medium leading-[1.08] tracking-tight [overflow-wrap:anywhere] sm:text-[2.8rem]">{lesson.title}</h1>
           <div className="mt-5 flex items-center justify-between gap-3">
             {before}

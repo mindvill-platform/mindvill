@@ -6,7 +6,7 @@ const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 // Paths the app uses (or will) and names that could mislead buyers
 const RESERVED = new Set([
-  "about", "account", "admin", "api", "app", "auth", "billing", "blog", "cart", "checkout",
+  "about", "academy", "account", "admin", "api", "app", "auth", "billing", "blog", "cart", "checkout",
   "contact", "dashboard", "docs", "download", "downloads", "explore", "faq", "forgot-password",
   "help", "home", "legal", "library", "login", "logout", "mindvill", "new", "official", "orders",
   "pay", "payment", "payments", "payout", "payouts", "pricing", "privacy", "products", "profile",

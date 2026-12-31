@@ -18,10 +18,10 @@ export function CourseForm({ course, subjects }: { subjects: string[]; course: {
         <input name="subject" required maxLength={40} list={`subjects-${course?.id ?? "new"}`} defaultValue={v?.subject ?? course?.subject} placeholder="e.g. Marketing, Crafts, Design" className={control} />
         <datalist id={`subjects-${course?.id ?? "new"}`}>{subjects.map((s) => <option key={s} value={s} />)}</datalist>
       </Label>
-      <Label title="What it teaches" hint="One sentence, shown to every creator" errors={state.fieldErrors?.summary}>
+      <Label title="What it teaches" hint="One sentence. Everyone sees it, with or without an account." errors={state.fieldErrors?.summary}>
         <input name="summary" required maxLength={300} defaultValue={v?.summary ?? course?.summary} className={control} />
       </Label>
-      <Published on={v ? v.published === "1" : Boolean(course?.publishedAt)} noun="course" from="creators" />
+      <Published on={v ? v.published === "1" : Boolean(course?.publishedAt)} noun="course" from="readers" />
       <button type="submit" disabled={pending} className={primary}>{pending ? "Saving…" : course ? "Save course" : "Add course"}</button>
     </form>
   );
@@ -32,8 +32,13 @@ export function LessonForm({ courseId, lesson }: { courseId: string; lesson: Adm
     <Form
       action={saveLessonAction.bind(null, lesson ? { lessonId: lesson.id } : { courseId })}
       lesson={lesson}
-      readers="creators"
-      videoHint="Only where the lesson needs one. Paste the link from Cloudflare Stream, Bunny Stream, Vimeo or YouTube. Lock hosted videos to this site in the host's own settings: anyone with an unlisted YouTube link can watch, Pro or not."
+      readers="readers"
+      videoHint="Only where the lesson needs one. Paste the link from Cloudflare Stream, Bunny Stream, Vimeo or YouTube."
+      extra={(v, errors) => (
+        <Label title="Length of the video, in minutes (optional)" hint="Shown beside the lesson, so people know what they're starting. We work out the reading time." errors={errors?.videoMinutes}>
+          <input name="videoMinutes" type="number" min={0} max={600} inputMode="numeric" defaultValue={v?.videoMinutes ?? lesson?.videoMinutes ?? ""} className={`${control} max-w-40`} />
+        </Label>
+      )}
       link="/dashboard/products/new"
     />
   );

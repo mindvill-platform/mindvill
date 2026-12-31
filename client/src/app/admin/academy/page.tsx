@@ -12,7 +12,7 @@ export const metadata: Metadata = { title: "Academy" };
 export default function AdminAcademy() {
   return (
     <>
-      <PageTitle sub="Courses and lessons for creators on Pro. Everyone can see the titles; only Pro creators can open a lesson.">Academy</PageTitle>
+      <PageTitle sub="Free courses that bring people to Mindvill. Anyone can read the first lesson of a course. The rest need a free account.">Academy</PageTitle>
       <Suspense fallback={<Skeleton h="h-96" />}>
         <Courses />
       </Suspense>

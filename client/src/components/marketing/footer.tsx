@@ -6,7 +6,7 @@ import { ThemeToggle } from "@/components/theme";
 import { Logo } from "./logo";
 
 const COLUMNS = [
-  { title: "Product", links: [["#sell", "What you can sell"], ["#try", "Demo"], ["#how", "How it works"], ["#fees", "Fees"]] },
+  { title: "Product", links: [["/#sell", "What you can sell"], ["/#try", "Demo"], ["/#how", "How it works"], ["/#fees", "Fees"]] },
   { title: "Your account", links: [["/signup", "Start selling"], ["/login", "Log in"], ["/library", "My purchases"]] },
   { title: "Legal", links: LEGAL_ORDER.map((key) => [legalPath(key), LEGAL_DOCS[key].short]) },
 ] as const;

@@ -115,7 +115,7 @@ export async function signUp(_prev: FormState, formData: FormData): Promise<Form
     email: parsed.data.email,
     password: parsed.data.password,
     options: {
-      emailRedirectTo: callbackUrl(await siteOrigin(), "/dashboard"),
+      emailRedirectTo: callbackUrl(await siteOrigin(), safeNext(formData.get("next"))),
       data: {
         full_name: parsed.data.fullName, // the API copies this into the profile
         // The versions they ticked, and when: the API turns this into their acceptance record
@@ -129,7 +129,7 @@ export async function signUp(_prev: FormState, formData: FormData): Promise<Form
   if (error) return { error: friendlyError(error), values };
 
   // If "Confirm email" is switched off in Supabase, the user is signed in straight away.
-  if (data.session) redirect("/dashboard");
+  if (data.session) redirect(safeNext(formData.get("next")));
   redirect("/check-email?reason=signup");
 }
 

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type ComponentType, type KeyboardEvent, type SVGProps } from "react";
 import { productsToFind } from "@/app/dashboard/find-action";
-import { BoxIcon, ChartIcon, ChatIcon, CloseIcon, DotsIcon, DownloadIcon, HomeIcon, MoonIcon, PlayIcon, PlusIcon, SearchIcon, SparkIcon, StarIcon, StoreIcon, UploadIcon, WalletIcon } from "./icons";
+import { BookIcon, BoxIcon, ChartIcon, ChatIcon, CloseIcon, DotsIcon, DownloadIcon, HomeIcon, MoonIcon, PlayIcon, PlusIcon, SearchIcon, SparkIcon, StarIcon, StoreIcon, UploadIcon, WalletIcon } from "./icons";
 import { brand } from "@/lib/brand";
 
 const OPEN = "mv:find";
@@ -13,16 +13,17 @@ type Place = { href: string; title: string; more: string; icon: ComponentType<SV
 // `more` is shown beside the name and searched too, so other words for the same thing work
 const PLACES: Place[] = [
   { href: "/dashboard/products/new", title: "New product", more: "Add something to sell", icon: PlusIcon },
-  { href: "/dashboard/products/new?type=course", title: "New online course", more: "Lessons, video, quizzes, teach, academy", icon: PlayIcon },
+  { href: "/dashboard/products/new?type=course", title: "New online course", more: "Lessons, video, quizzes, teach", icon: PlayIcon },
   { href: "/dashboard/builder", title: brand.ai, more: "AI product builder, turn an idea into a digital product", icon: SparkIcon },
   { href: "/dashboard/sales", title: "Sales", more: "Orders, record a bank transfer, give access", icon: ChartIcon },
   { href: "/dashboard/payouts", title: "Earnings", more: "Money, fees, statements, bank account", icon: WalletIcon },
   { href: "/dashboard/products", title: "Products", more: "Everything you sell", icon: BoxIcon },
+  { href: "/dashboard/academy", title: "Academy", more: "Free lessons, learn, courses", icon: BookIcon },
   { href: "/dashboard/store", title: "Store settings", more: "Name, link, bio, who pays the fee", icon: StoreIcon },
   { href: "/dashboard/import", title: "Import from another platform", more: "Selar, CSV, customers", icon: UploadIcon },
   { href: "/dashboard/support", title: "Support", more: "Tickets, help", icon: ChatIcon },
   { href: "/dashboard/more", title: "Appearance", more: "Light or dark mode", icon: MoonIcon },
-  { href: "/dashboard/pro", title: "Pro", more: "Plan, AI, Academy", icon: StarIcon },
+  { href: "/dashboard/pro", title: "Pro", more: "Plan, AI, online courses", icon: StarIcon },
   { href: "/library", title: "My purchases", more: "Things you bought", icon: DownloadIcon },
   { href: "/dashboard", title: "Home", more: "Overview", icon: HomeIcon },
   { href: "/dashboard/more", title: "More", more: "Account, log out", icon: DotsIcon },

@@ -27,12 +27,21 @@ export default function LoginPage({ searchParams }: PageProps<"/login">) {
       </div>
       <p className="mt-6 text-center text-sm text-neutral-600">
         New to {brand.name}?{" "}
-        <Link href="/signup" className="font-semibold text-brand hover:underline">
-          Create an account
-        </Link>
+        <Suspense fallback={<span className="font-semibold">Create an account</span>}>
+          <CreateAccountFor searchParams={searchParams} />
+        </Suspense>
       </p>
     </>
   );
+}
+
+const CreateAccount = ({ next }: { next: string }) => (
+  <Link href={next === "/dashboard" ? "/signup" : `/signup?next=${encodeURIComponent(next)}`} className="font-semibold text-brand hover:underline">
+    Create an account
+  </Link>
+);
+async function CreateAccountFor({ searchParams }: Pick<PageProps<"/login">, "searchParams">) {
+  return <CreateAccount next={safeNext((await searchParams).next)} />;
 }
 
 async function LoginOptions({ searchParams }: Pick<PageProps<"/login">, "searchParams">) {

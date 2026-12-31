@@ -1,6 +1,6 @@
-// The Academy: short written lessons grouped in courses, some with a video and a quiz. Everyone can
-// see what's in it; only creators on Pro (and admins, to check their work) can open a lesson.
-import { and, asc, count, desc, eq, gt, isNotNull, lt, max, ne, sql } from "drizzle-orm";
+// The Academy: short written lessons grouped in courses, some with a video and a quiz. It's free, and it's
+// how people find us: anyone can see the courses and read the first lesson of each. The rest need a free account.
+import { and, asc, count, desc, eq, gt, isNotNull, isNull, lt, max, ne, sql } from "drizzle-orm";
 import { db } from "../db/index.js";
 import { academyCourses, academyLessons, academyProgress, profiles, type AcademyLesson } from "../db/schema.js";
 import { HttpError } from "../lib/errors.js";
@@ -20,54 +20,73 @@ export async function academyIsOpen() {
   return (row?.n ?? 0) > 0;
 }
 
-async function canRead(userId: string) {
-  const [p] = await db.select({ until: profiles.proUntil, role: profiles.role }).from(profiles).where(eq(profiles.id, userId));
-  return p?.role === "admin" || (p?.until != null && p.until > new Date());
-}
-async function requirePro(userId: string) {
-  if (!(await canRead(userId))) throw new HttpError(403, "The Academy is part of Pro", "pro_required");
-}
-
 const lessonOrder = [asc(academyLessons.position), asc(academyLessons.createdAt)] as const;
 
-// ---------- For creators ----------
+// ---------- For readers ----------
 
-/** Published courses and the titles of their lessons, with what this creator has finished. */
-export async function academyFor(userId: string) {
+/** How long a lesson takes: its video, plus reading at about 200 words a minute. */
+const minutesFor = (letters: number, videoMinutes: number | null) => Math.max(1, Math.round(letters / 1100) + (videoMinutes ?? 0));
+
+/** Published courses and the titles of their lessons. With a user: what they've finished, and when. */
+async function catalogue(userId: string | null) {
   const rows = await db
     .select({
       courseId: academyCourses.id, courseSlug: academyCourses.slug, courseTitle: academyCourses.title, subject: academyCourses.subject, summary: academyCourses.summary,
-      slug: academyLessons.slug, title: academyLessons.title, chapter: academyLessons.chapter,
+      slug: academyLessons.slug, title: academyLessons.title, chapter: academyLessons.chapter, videoMinutes: academyLessons.videoMinutes,
+      letters: sql<number>`length(${academyLessons.body})`.mapWith(Number),
       hasVideo: sql<boolean>`${academyLessons.videoUrl} is not null`, doneAt: academyProgress.doneAt,
     })
     .from(academyCourses)
     .innerJoin(academyLessons, eq(academyLessons.courseId, academyCourses.id))
-    .leftJoin(academyProgress, and(eq(academyProgress.lessonId, academyLessons.id), eq(academyProgress.userId, userId)))
+    .leftJoin(academyProgress, userId ? and(eq(academyProgress.lessonId, academyLessons.id), eq(academyProgress.userId, userId)) : sql`false`)
     .where(and(isNotNull(academyCourses.publishedAt), isNotNull(academyLessons.publishedAt)))
     .orderBy(asc(academyCourses.position), asc(academyCourses.createdAt), ...lessonOrder);
 
-  const courses = new Map<string, { slug: string; title: string; subject: string; summary: string; lessons: { slug: string; title: string; chapter: string | null; hasVideo: boolean; done: boolean }[] }>();
+  type Lesson = { slug: string; title: string; chapter: string | null; hasVideo: boolean; minutes: number; done: boolean };
+  const courses = new Map<string, { slug: string; title: string; subject: string; summary: string; lastDoneAt: Date | null; lessons: Lesson[] }>();
   for (const r of rows) {
-    const course = courses.get(r.courseId) ?? { slug: r.courseSlug, title: r.courseTitle, subject: r.subject, summary: r.summary, lessons: [] };
-    course.lessons.push({ slug: r.slug, title: r.title, chapter: r.chapter, hasVideo: r.hasVideo, done: r.doneAt !== null });
+    const course = courses.get(r.courseId) ?? { slug: r.courseSlug, title: r.courseTitle, subject: r.subject, summary: r.summary, lastDoneAt: null, lessons: [] };
+    course.lessons.push({ slug: r.slug, title: r.title, chapter: r.chapter, hasVideo: r.hasVideo, minutes: minutesFor(r.letters, r.hasVideo ? r.videoMinutes : null), done: r.doneAt !== null });
+    if (r.doneAt && (!course.lastDoneAt || r.doneAt > course.lastDoneAt)) course.lastDoneAt = r.doneAt;
     courses.set(r.courseId, course);
   }
-  return { canRead: await canRead(userId), courses: [...courses.values()] };
+  return [...courses.values()];
 }
 
-export async function readLesson(userId: string, courseSlug: string, lessonSlug: string) {
-  await requirePro(userId);
-  const [lesson] = await db
-    .select({ id: academyLessons.id, title: academyLessons.title, body: academyLessons.body, videoUrl: academyLessons.videoUrl, quiz: academyLessons.quiz })
+/** For people without an account. */
+export async function publicAcademy() {
+  return { courses: (await catalogue(null)).map(({ lastDoneAt: _, lessons, ...course }) => ({ ...course, lessons: lessons.map(({ done: _, ...lesson }) => lesson) })) };
+}
+
+/** welcome: they haven't been greeted yet, so the Academy opens with that. */
+export async function academyFor(userId: string) {
+  const [[profile], courses] = await Promise.all([
+    db.select({ welcomedAt: profiles.academyWelcomedAt }).from(profiles).where(eq(profiles.id, userId)),
+    catalogue(userId),
+  ]);
+  return { welcome: !profile?.welcomedAt && courses.every((c) => !c.lastDoneAt), courses };
+}
+
+export async function markWelcomed(userId: string) {
+  await db.update(profiles).set({ academyWelcomedAt: new Date() }).where(and(eq(profiles.id, userId), isNull(profiles.academyWelcomedAt)));
+}
+
+/** firstOnly: just the course's first published lesson, the one anyone can read. */
+export async function readLesson(courseSlug: string, lessonSlug: string, { firstOnly }: { firstOnly: boolean }) {
+  const lessons = await db
+    .select({ id: academyLessons.id, slug: academyLessons.slug, title: academyLessons.title, body: academyLessons.body, videoUrl: academyLessons.videoUrl, quiz: academyLessons.quiz })
     .from(academyLessons)
     .innerJoin(academyCourses, eq(academyLessons.courseId, academyCourses.id))
-    .where(and(eq(academyCourses.slug, courseSlug), eq(academyLessons.slug, lessonSlug), isNotNull(academyCourses.publishedAt), isNotNull(academyLessons.publishedAt)));
-  if (!lesson) throw new HttpError(404, "Lesson not found", "not_found");
+    .where(and(eq(academyCourses.slug, courseSlug), firstOnly ? undefined : eq(academyLessons.slug, lessonSlug), isNotNull(academyCourses.publishedAt), isNotNull(academyLessons.publishedAt)))
+    .orderBy(...lessonOrder)
+    .limit(1);
+  const found = lessons[0];
+  if (!found || found.slug !== lessonSlug) throw new HttpError(404, "Lesson not found", "not_found");
+  const { slug: _, ...lesson } = found;
   return { ...lesson, quiz: parseQuiz(lesson.quiz).questions };
 }
 
 export async function markLesson(userId: string, lessonId: string, done: boolean) {
-  await requirePro(userId);
   if (!done) {
     await db.delete(academyProgress).where(and(eq(academyProgress.userId, userId), eq(academyProgress.lessonId, lessonId)));
     return;
@@ -103,6 +122,7 @@ async function freeSlug(title: string, taken: (slug: string) => Promise<boolean>
 const log = (tx: Tx, actor: Actor, action: string, id: string, title: string) =>
   recordAudit(tx, actor, { action: `academy.${action}`, targetType: "academy", targetId: id, details: { title } });
 
+type AcademyLessonInput = LessonInput & { videoMinutes: number | null };
 type CourseInput = { title: string; subject: string; summary: string; published: boolean };
 
 /** "marketing" joins another course's "Marketing" instead of making a second group */
@@ -166,7 +186,7 @@ export async function getLessonForTeam(id: string): Promise<AcademyLesson> {
   return lesson;
 }
 
-export async function createLesson(actor: Actor, courseId: string, { published, ...input }: LessonInput) {
+export async function createLesson(actor: Actor, courseId: string, { published, ...input }: AcademyLessonInput) {
   return db.transaction(async (tx) => {
     const [course] = await tx.select({ id: academyCourses.id }).from(academyCourses).where(eq(academyCourses.id, courseId)).for("update");
     if (!course) throw new HttpError(404, "Course not found", "not_found");
@@ -181,7 +201,7 @@ export async function createLesson(actor: Actor, courseId: string, { published, 
   });
 }
 
-export async function updateLesson(actor: Actor, id: string, { published, ...input }: LessonInput) {
+export async function updateLesson(actor: Actor, id: string, { published, ...input }: AcademyLessonInput) {
   return db.transaction(async (tx) => {
     const [before] = await tx.select().from(academyLessons).where(eq(academyLessons.id, id)).for("update");
     if (!before) throw new HttpError(404, "Lesson not found", "not_found");

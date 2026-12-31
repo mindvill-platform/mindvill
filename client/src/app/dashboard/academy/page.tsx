@@ -2,87 +2,100 @@ import { PageWorking } from "@/components/ui/working";
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { CheckIcon, PlayIcon } from "@/components/dashboard/icons";
+import { ArrowIcon } from "@/components/dashboard/icons";
+import { CourseCover, CoverArt, CoverFan } from "@/components/academy/cover";
+import { CourseShelf, Progress } from "@/components/academy/outline";
+import type { AcademyCourse } from "@/lib/api";
 import { getCurrentUser } from "@/lib/auth";
-import { getAcademy, getProPlan, lessonPath } from "@/lib/data";
+import { coursePath, getAcademy, getProfile, lessonPath } from "@/lib/data";
+import { startAction } from "./actions";
 
 export const metadata: Metadata = { title: "Academy" };
 
 export default function AcademyPage() {
   return (
-    <div className="space-y-6">
+    <Suspense fallback={<PageWorking className="h-96" />}>
+      <Academy />
+    </Suspense>
+  );
+}
+
+async function Academy() {
+  await getCurrentUser();
+  const { welcome, courses } = await getAcademy();
+  if (welcome && courses.length > 0) return <Welcome courses={courses} />;
+  return (
+    <div className="space-y-10">
       <div>
         <h1 className="font-display text-[1.9rem] font-medium leading-tight tracking-tight sm:text-[2.2rem]">Academy</h1>
-        <p className="mt-3 max-w-2xl text-dust">Learn a skill, then turn it into something you can sell. Short lessons in plain words, with video where seeing it helps.</p>
+        <p className="mt-2 max-w-2xl text-dust">Learn a skill, then turn it into something you can sell. Every lesson is free.</p>
       </div>
-      <Suspense fallback={<PageWorking className="h-96" />}>
-        <Courses />
-      </Suspense>
+      {courses.length === 0 ? (
+        <p className="rounded-2xl border border-dashed border-sand p-8 text-center text-dust">The first lessons are on their way.</p>
+      ) : (
+        <>
+          <CarryOn courses={courses} />
+          <CourseShelf courses={courses} href={(c) => coursePath(c.slug)} progress />
+        </>
+      )}
     </div>
   );
 }
 
-async function Courses() {
-  await getCurrentUser();
-  const [{ canRead, courses }, pro] = await Promise.all([getAcademy(), getProPlan()]);
-  if (courses.length === 0) return <p className="rounded-2xl border border-dashed border-sand p-8 text-center text-dust">The first lessons are on their way.</p>;
-
+/** The first time only: pick a course and start, instead of a page of choices to work through */
+async function Welcome({ courses }: { courses: AcademyCourse[] }) {
+  const { fullName } = await getProfile();
+  const name = fullName?.trim().split(/\s+/)[0];
   return (
-    <>
-      {!canRead && (
-        <section className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-cream/10 bg-forest p-6 text-cream sm:p-8">
-          <div>
-            <p className="font-display text-2xl font-medium">The Academy is part of Pro</p>
-            <p className="mt-1 text-sm text-cream/75">{pro?.open ? "Go Pro to open every lesson below." : "Pro isn't on sale right now."}</p>
-          </div>
-          {pro?.open && <Link href="/dashboard/pro" className="inline-flex h-11 items-center rounded-full bg-accent px-5 font-semibold text-white hover:bg-accent-dark">See Pro</Link>}
-        </section>
-      )}
-      {[...new Set(courses.map((c) => c.subject))].map((subject) => (
-        <section key={subject} className="mt-8 first:mt-0">
-          <h2 className="font-display mb-3 text-2xl font-medium">{subject}</h2>
-          <ul className="grid gap-5 lg:grid-cols-2">
-            {courses.filter((c) => c.subject === subject).map((course) => {
-              const done = course.lessons.filter((l) => l.done).length;
-              const videos = course.lessons.filter((l) => l.hasVideo).length;
-              const next = course.lessons.find((l) => !l.done) ?? course.lessons[0]!;
-              return (
-                <li key={course.slug} className="flex flex-col rounded-2xl border border-sand bg-paper p-5 sm:p-6">
-                  <h3 className="font-display text-xl font-medium">{course.title}</h3>
-                  <p className="mt-1 text-dust">{course.summary}</p>
-                  <p className="mt-4 text-sm font-semibold">
-                    {canRead ? `${done} of ${course.lessons.length} lessons done` : `${course.lessons.length} ${course.lessons.length === 1 ? "lesson" : "lessons"}`}
-                    <span className="font-normal text-dust">{videos ? ` · ${videos} with video` : ""}</span>
-                  </p>
-                  {canRead && (
-                    <div aria-hidden className="mt-2 h-2 overflow-hidden rounded-full bg-sand">
-                      <div className="h-full rounded-full bg-forest" style={{ width: `${(done / course.lessons.length) * 100}%` }} />
-                    </div>
-                  )}
-                  <details className="mt-4 text-sm">
-                    <summary className="cursor-pointer font-semibold text-accent">See the lessons</summary>
-                    <ol className="mt-2 space-y-1">
-                      {course.lessons.map((l) => (
-                        <li key={l.slug} className="flex items-center gap-2 py-0.5">
-                          {l.done ? <CheckIcon width={16} height={16} className="shrink-0 text-forest" /> : <span aria-hidden className="h-4 w-4 shrink-0 rounded-full border border-sand" />}
-                          {canRead ? <Link href={lessonPath(course.slug, l.slug)} className="hover:underline">{l.title}</Link> : <span className="text-dust">{l.title}</span>}
-                          {l.hasVideo && <PlayIcon width={14} height={14} role="img" aria-label="Has a video" className="shrink-0 text-dust" />}
-                          {l.done && <span className="sr-only">Done</span>}
-                        </li>
-                      ))}
-                    </ol>
-                  </details>
-                  {canRead && (
-                    <Link href={lessonPath(course.slug, next.slug)} className="mt-5 inline-flex h-11 items-center justify-center self-start rounded-full bg-brand px-5 font-semibold text-white hover:bg-brand-dark">
-                      {done === 0 ? "Start" : done === course.lessons.length ? "Read again" : "Continue"}
-                    </Link>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
-        </section>
-      ))}
-    </>
+    <div className="overflow-hidden rounded-3xl bg-night text-white dark:bg-forest">
+      <div className="grid items-center gap-8 px-6 pt-10 sm:px-10 sm:pt-12 lg:grid-cols-[1.2fr_1fr] lg:px-14 lg:pt-14">
+        <div className="animate-rise">
+          <h1 className="font-headline text-[2.7rem] leading-[1] sm:text-6xl">Welcome to the Academy{name ? `, ${name}` : ""}.</h1>
+          <p className="mt-5 max-w-lg text-lg leading-relaxed text-white/80">Short lessons on skills people pay for, and on how to sell them. All of it is free, and your place is saved, so you can stop and come back any time.</p>
+        </div>
+        <CoverFan courses={courses.map((c, index) => ({ index, title: c.title }))} className="mx-auto w-full max-w-60 sm:max-w-xs lg:max-w-none" />
+      </div>
+      <div className="mt-10 animate-rise border-t border-white/12 px-6 py-8 [animation-delay:150ms] sm:px-10 lg:px-14">
+        <h2 className="text-xl font-semibold">What do you want to learn first?</h2>
+        <ul className="mt-5 grid gap-3 sm:grid-cols-2">
+          {courses.slice(0, 4).map((c, index) => (
+            <li key={c.slug}>
+              <form action={startAction.bind(null, lessonPath(c.slug, c.lessons[0]!.slug))} className="h-full">
+                <button type="submit" className="group flex h-full w-full items-center gap-4 rounded-2xl border border-white/15 bg-white/6 p-3 text-left hover:border-white/40 hover:bg-white/10">
+                  <CoverArt index={index} className="h-16 w-12 shrink-0 rounded-r-md rounded-l-[3px] ring-1 ring-white/20" />
+                  <span className="min-w-0 flex-1">
+                    <span className="block font-semibold leading-snug [overflow-wrap:anywhere]">{c.title}</span>
+                    <span className="mt-1 block text-sm text-white/70">{c.subject}</span>
+                  </span>
+                  <ArrowIcon className="mr-1 shrink-0 text-white/60 transition-transform group-hover:translate-x-1 group-hover:text-white" />
+                </button>
+              </form>
+            </li>
+          ))}
+        </ul>
+        <form action={startAction.bind(null, "/dashboard/academy")} className="mt-6">
+          <button type="submit" className="min-h-10 font-semibold text-white/80 underline-offset-4 hover:text-white hover:underline">Let me look around first</button>
+        </form>
+      </div>
+    </div>
+  );
+}
+
+/** The course they were last in, if there's more of it */
+function CarryOn({ courses }: { courses: AcademyCourse[] }) {
+  const course = courses.filter((c) => c.lastDoneAt && c.lessons.some((l) => !l.done)).sort((a, b) => b.lastDoneAt!.localeCompare(a.lastDoneAt!))[0];
+  if (!course) return null;
+  const next = course.lessons.find((l) => !l.done)!;
+  const done = course.lessons.filter((l) => l.done).length;
+  return (
+    <section className="flex items-center gap-5 rounded-2xl border border-sand bg-paper p-5 sm:gap-8 sm:p-7">
+      <CourseCover index={courses.indexOf(course)} title={course.title} className="w-24 shrink-0 -rotate-3 sm:w-32" />
+      <div className="min-w-0 flex-1">
+        <h2 className="text-sm text-dust">Carry on with {course.title}</h2>
+        <p className="font-display mt-1 text-xl font-medium leading-snug [overflow-wrap:anywhere] sm:text-2xl">{next.title}</p>
+        <div className="mt-4 flex max-w-md items-center gap-3 text-sm text-dust"><Progress done={done} total={course.lessons.length} className="flex-1" />{done} of {course.lessons.length} done</div>
+        <Link href={lessonPath(course.slug, next.slug)} className="mt-5 inline-flex h-11 items-center rounded-full bg-brand px-5 font-semibold text-white hover:bg-brand-dark">Continue ({next.minutes} min)</Link>
+      </div>
+    </section>
   );
 }

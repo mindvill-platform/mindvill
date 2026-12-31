@@ -74,6 +74,8 @@ export const profiles = pgTable("profiles", {
   role: platformRole("role").default("user").notNull(),
   // On the Pro plan until this time. Null: never was.
   proUntil: timestamp("pro_until", { withTimezone: true }),
+  // When they were welcomed to the Academy. Null: they will be, the first time they open it.
+  academyWelcomedAt: timestamp("academy_welcomed_at", { withTimezone: true }),
   ...timestamps,
 }).enableRLS();
 
@@ -495,6 +497,7 @@ export const academyLessons = pgTable("academy_lessons", {
   title: text("title").notNull(),
   body: text("body").notNull(), // the simple format in client/src/lib/lesson-text.ts
   videoUrl: text("video_url"), // the player address, from videoEmbed() in lib/lesson.ts
+  videoMinutes: integer("video_minutes"), // how long the video is, if the team said
   quiz: text("quiz").default("").notNull(), // the format in lib/lesson.ts
   position: integer("position").notNull(),
   publishedAt: timestamp("published_at", { withTimezone: true }),

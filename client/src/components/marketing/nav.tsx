@@ -5,14 +5,16 @@ import { useEffect, useState } from "react";
 import { Logo } from "./logo";
 
 const LINKS = [
-  { href: "#sell", label: "What you can sell" },
-  { href: "#try", label: "Demo" },
-  { href: "#how", label: "How it works" },
-  { href: "#fees", label: "Fees" },
-  { href: "#questions", label: "Questions" },
+  { href: "/#sell", label: "What you can sell" },
+  { href: "/#try", label: "Demo" },
+  { href: "/#how", label: "How it works" },
+  { href: "/#fees", label: "Fees" },
+  { href: "/#questions", label: "Questions" },
 ];
 
-export function MarketingNav() {
+/** academy: it has lessons to open */
+export function MarketingNav({ academy }: { academy: boolean }) {
+  const links = academy ? [...LINKS, { href: "/academy", label: "Academy" }] : LINKS;
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
 
@@ -36,7 +38,7 @@ export function MarketingNav() {
           <Logo />
         </Link>
         <nav aria-label="Main" className="hidden items-center gap-7 text-[0.94rem] text-slate-ink lg:flex">
-          {LINKS.map((l) => (
+          {links.map((l) => (
             <a key={l.href} href={l.href} className="transition-colors hover:text-ink">{l.label}</a>
           ))}
         </nav>
@@ -59,7 +61,7 @@ export function MarketingNav() {
         </div>
       </div>
       <nav id="mobile-menu" aria-label="Menu" hidden={!open} className="absolute inset-x-0 top-full border-t border-ice bg-white px-5 pb-6 pt-2 shadow-2xl lg:hidden">
-        {[...LINKS, { href: "/login", label: "Log in" }].map((l) => (
+        {[...links, { href: "/login", label: "Log in" }].map((l) => (
           <a key={l.href} href={l.href} onClick={() => setOpen(false)} className="block border-b border-ice py-3.5 text-lg font-medium last:border-0">{l.label}</a>
         ))}
       </nav>
