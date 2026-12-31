@@ -18,7 +18,7 @@ export const metadata: Metadata = { title: "Pro" };
 const included = (academy: boolean, builder: boolean): { title: string; text: string; ready: boolean; href?: string }[] => [
   { title: "The Academy", text: "Short courses in skills you can sell, from crafts to marketing, with video where seeing it helps.", ready: academy, href: "/dashboard/academy" },
   { title: "Online courses", text: "Teach what you know with text, video and quizzes, and sell the course from your store. If you stop paying, students keep what they bought.", ready: true, href: "/dashboard/products/new?type=course" },
-  { title: "AI product builder", text: "Describe who you want to help. It finds the idea, writes the product and puts it in your store. There's a limit on how much it writes each day and each month.", ready: builder, href: "/dashboard/builder" },
+  { title: brand.ai, text: "Describe who you want to help. It finds the idea, writes the product and puts it in your store. There's a limit on how much it writes each day and each month.", ready: builder, href: "/dashboard/builder" },
 ];
 
 export default function ProPage({ searchParams }: PageProps<"/dashboard/pro">) {

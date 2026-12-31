@@ -7,8 +7,9 @@ import { getCurrentUser } from "@/lib/auth";
 import { getMyStore } from "@/lib/data";
 import { Alert } from "@/components/ui/alert";
 import { Workspace } from "./workspace";
+import { brand } from "@/lib/brand";
 
-export const metadata: Metadata = { title: "AI product builder" };
+export const metadata: Metadata = { title: brand.ai };
 
 export default function BuilderChatPage({ params }: PageProps<"/dashboard/builder/[chatId]">) {
   return (

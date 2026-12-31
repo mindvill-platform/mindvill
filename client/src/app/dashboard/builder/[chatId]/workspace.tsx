@@ -5,8 +5,10 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Blocks } from "@/components/builder/blocks";
 import { CheckIcon, ChevronIcon, CopyIcon, DoneIcon } from "@/components/dashboard/icons";
+import { LogoMark } from "@/components/marketing/logo";
 import { Working } from "@/components/ui/working";
 import type { BuilderDetail, BuilderMessage, BuilderPart } from "@/lib/api";
+import { brand } from "@/lib/brand";
 import type { ProductDoc } from "@/lib/document";
 import { ChatBar } from "../chat-bar";
 import { MessageBox } from "../message-box";
@@ -285,18 +287,18 @@ export function Workspace({ initial, storeName }: { initial: BuilderDetail; stor
                 box={box}
                 value={text}
                 onChange={setText}
-                label="Message the AI"
+                label={`Message ${brand.ai}`}
                 placeholder={doc ? "Ask for a change…" : "Reply…"}
                 onStop={running ? () => void stop() : undefined}
                 stopping={stopping}
               />
               <p className="mt-2 text-center text-xs text-dust">
-                {running ? "A full product takes a few minutes. Every finished section is saved, even if you leave." : `AI makes mistakes. Read everything before you sell it.${detail.today ? ` ${detail.today.usedPercent}% of today’s AI used.` : ""}`}
+                {running ? "A full product takes a few minutes. Every finished section is saved, even if you leave." : `${brand.ai} makes mistakes. Read everything before you sell it.${detail.today ? ` ${detail.today.usedPercent}% of today’s limit used.` : ""}`}
               </p>
             </form>
           ) : (
             <p className="shrink-0 rounded-2xl border border-dashed border-sand p-4 text-sm text-dust">
-              {detail.allowed ? "The builder is closed right now. You can still download this product or put it in your store." : (
+              {detail.allowed ? `${brand.ai} is closed right now. You can still download this product or put it in your store.` : (
                 <>To keep building, <Link href="/dashboard/pro" className="font-semibold text-accent">go back on Pro</Link>. You can still download this product or put it in your store.</>
               )}
             </p>
@@ -329,6 +331,7 @@ function Message({ message }: { message: BuilderMessage }) {
   const said = message.parts.filter((p) => p.type === "text").map((p) => p.text).join("\n\n");
   return (
     <div className="group animate-rise space-y-3 leading-relaxed">
+      <p className="flex items-center gap-2 text-sm font-semibold"><LogoMark id={`mv-said-${message.id}`} className="h-5 w-5 shrink-0" /> {brand.ai}</p>
       {message.parts.map((part, i) =>
         part.type === "text" ? <Blocks key={i} text={part.text} /> : (
           <p key={i} className="flex items-baseline gap-2 text-sm text-dust">

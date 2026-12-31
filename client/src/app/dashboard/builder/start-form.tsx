@@ -7,6 +7,7 @@ import {
 } from "@/components/dashboard/icons";
 import { Working } from "@/components/ui/working";
 import type { BuilderIdea } from "@/lib/api";
+import { brand } from "@/lib/brand";
 import { startChatAction, type StartState } from "./actions";
 import { MessageBox } from "./message-box";
 
@@ -113,7 +114,7 @@ export function StartForm({ ideas, storeName, children }: { ideas: BuilderIdea[]
             </>
           }
         />
-        <p className="mt-2 px-2 text-center text-xs text-dust">What you type goes to our AI provider, OpenAI, so leave out passwords and customers&apos; details.</p>
+        <p className="mt-2 px-2 text-center text-xs text-dust">{brand.ai} runs on a model from OpenAI, so leave out passwords and customers&apos; details.</p>
       </div>
     </form>
   );

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type ComponentType, type KeyboardEvent, type SVGProps } from "react";
 import { productsToFind } from "@/app/dashboard/find-action";
 import { BoxIcon, ChartIcon, ChatIcon, CloseIcon, DotsIcon, DownloadIcon, HomeIcon, MoonIcon, PlayIcon, PlusIcon, SearchIcon, SparkIcon, StarIcon, StoreIcon, UploadIcon, WalletIcon } from "./icons";
+import { brand } from "@/lib/brand";
 
 const OPEN = "mv:find";
 type Place = { href: string; title: string; more: string; icon: ComponentType<SVGProps<SVGSVGElement>> };
@@ -13,7 +14,7 @@ type Place = { href: string; title: string; more: string; icon: ComponentType<SV
 const PLACES: Place[] = [
   { href: "/dashboard/products/new", title: "New product", more: "Add something to sell", icon: PlusIcon },
   { href: "/dashboard/products/new?type=course", title: "New online course", more: "Lessons, video, quizzes, teach, academy", icon: PlayIcon },
-  { href: "/dashboard/builder", title: "AI product builder", more: "Turn an idea into a digital product", icon: SparkIcon },
+  { href: "/dashboard/builder", title: brand.ai, more: "AI product builder, turn an idea into a digital product", icon: SparkIcon },
   { href: "/dashboard/sales", title: "Sales", more: "Orders, record a bank transfer, give access", icon: ChartIcon },
   { href: "/dashboard/payouts", title: "Earnings", more: "Money, fees, statements, bank account", icon: WalletIcon },
   { href: "/dashboard/products", title: "Products", more: "Everything you sell", icon: BoxIcon },
