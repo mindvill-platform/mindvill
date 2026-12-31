@@ -117,12 +117,12 @@ async function hasAccess(userId: string) {
 }
 
 async function requireAccess(userId: string) {
-  if (!(await hasAccess(userId))) throw new HttpError(403, "The AI product builder is part of Pro", "pro_required");
+  if (!(await hasAccess(userId))) throw new HttpError(403, `${env.brandName} AI is part of Pro`, "pro_required");
 }
 
 async function requireReady(userId: string) {
   await requireAccess(userId);
-  if (!(await builderOpen())) throw new HttpError(503, "The AI product builder isn't open right now", "builder_closed");
+  if (!(await builderOpen())) throw new HttpError(503, `${env.brandName} AI isn't open right now`, "builder_closed");
   const limit = limitReached(await usage(userId));
   if (limit) throw new HttpError(429, limit.message, limit.code);
 }
@@ -423,7 +423,7 @@ function explain(error: unknown): { message: string; code: string } {
     const ours = [400, 401, 403, 404].includes(error.status ?? 0) || error.type === "insufficient_quota" || /quota|balance|spend_limit|usage_limit/.test(error.code ?? "");
     if (!ours) {
       console.warn(`[builder] ${error.name} ${error.status ?? ""}: ${error.message}`);
-      return { code: "ai_busy", message: "The AI is very busy right now. Your work is saved. Try again in a minute." };
+      return { code: "ai_busy", message: `${env.brandName} AI is very busy right now. Your work is saved. Try again in a minute.` };
     }
     console.error(`[builder] OpenAI refused the request (${error.status} ${error.code ?? ""}): ${error.message}`);
     if (Date.now() - lastAlert > 3_600_000) {
@@ -434,7 +434,7 @@ function explain(error: unknown): { message: string; code: string } {
   }
   if (error instanceof Failed) {
     console.warn(`[builder] ${error.message}`);
-    return { code: "ai_busy", message: "The AI is very busy right now. Your work is saved. Try again in a minute." };
+    return { code: "ai_busy", message: `${env.brandName} AI is very busy right now. Your work is saved. Try again in a minute.` };
   }
   console.error("[builder]", error);
   return { code: "error", message: "Something went wrong. Your work is saved. Try again." };
@@ -498,7 +498,7 @@ export async function runChat(chat: BuilderChat, emit: Emit) {
       if (declined(response)) {
         // Leave the question and what followed out from now on, or the next one would be declined too
         await db.update(builderMessages).set({ excluded: true }).where(and(eq(builderMessages.chatId, chat.id), gte(builderMessages.id, question.id)));
-        await notice("The AI's safety check stopped this one. Try saying it another way, or ask for something else.");
+        await notice(`${env.brandName} AI's safety check stopped this one. Try saying it another way, or ask for something else.`);
         break;
       }
       if (response.status === "incomplete") {
@@ -537,7 +537,7 @@ export async function runChat(chat: BuilderChat, emit: Emit) {
       if (doc && calls.length) emit({ t: "doc", doc, title });
 
       if (calls.length) continue;
-      if (!says) await notice("The AI had nothing to add. Tell it what you'd like next.");
+      if (!says) await notice(`${env.brandName} AI had nothing to add. Tell it what you'd like next.`);
       pending = false;
       break;
     }
@@ -573,8 +573,8 @@ export async function chatToProduct(userId: string, chatId: string) {
   const chat = await ownChat(userId, chatId);
   const { doc } = chat;
   if (isBusy(chat)) throw new HttpError(409, "It's still writing. Wait for it to finish first.", "busy");
-  if (!doc || !isWritten(doc)) throw new HttpError(409, "Some sections aren't written yet. Ask the AI to finish them first.", "not_finished");
-  if (!chat.productId && !doc.listing) throw new HttpError(409, "It needs a store description and price. Ask the AI to write the store listing.", "no_listing");
+  if (!doc || !isWritten(doc)) throw new HttpError(409, `Some sections aren't written yet. Ask ${env.brandName} AI to finish them first.`, "not_finished");
+  if (!chat.productId && !doc.listing) throw new HttpError(409, `It needs a store description and price. Ask ${env.brandName} AI to write the store listing.`, "no_listing");
 
   const [existing] = chat.productId ? await db.select().from(products).where(eq(products.id, chat.productId)) : [];
   const product = existing ?? (await createProduct(userId, { kind: "digital", nextSteps: null, title: doc.listing!.title, price: doc.listing!.price, description: doc.listing!.description }));

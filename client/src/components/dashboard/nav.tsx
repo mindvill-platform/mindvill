@@ -4,12 +4,13 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ComponentType, SVGProps } from "react";
 import { BookIcon, BoxIcon, ChartIcon, ChatIcon, DotsIcon, HomeIcon, SparkIcon, StoreIcon, WalletIcon } from "./icons";
+import { brand } from "@/lib/brand";
 
 type Item = { href: string; label: string; icon: ComponentType<SVGProps<SVGSVGElement>>; exact?: boolean };
 
 const HOME: Item = { href: "/dashboard", label: "Home", icon: HomeIcon, exact: true };
 const PRODUCTS: Item = { href: "/dashboard/products", label: "Products", icon: BoxIcon };
-const BUILDER: Item = { href: "/dashboard/builder", label: "AI builder", icon: SparkIcon };
+const BUILDER: Item = { href: "/dashboard/builder", label: brand.ai, icon: SparkIcon };
 const SALES: Item = { href: "/dashboard/sales", label: "Sales", icon: ChartIcon };
 const PAYOUTS: Item = { href: "/dashboard/payouts", label: "Earnings", icon: WalletIcon };
 const STORE: Item = { href: "/dashboard/store", label: "Store settings", icon: StoreIcon };

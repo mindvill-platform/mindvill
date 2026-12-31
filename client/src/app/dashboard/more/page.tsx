@@ -25,7 +25,7 @@ export default function MorePage() {
         <li className="border-b border-sand">
           <Link href="/dashboard/builder" className="flex items-center gap-4 px-5 py-4 hover:bg-sand/40">
             <SparkIcon className="text-forest" />
-            <span className="flex-1 font-medium">AI product builder</span>
+            <span className="flex-1 font-medium">{brand.ai}</span>
             <ArrowIcon width={17} height={17} className="text-dust" />
           </Link>
         </li>

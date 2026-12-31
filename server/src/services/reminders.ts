@@ -34,14 +34,14 @@ function message(stage: Stage, proUntil: Date, hasCourses: boolean, name: string
       `Your ${pro} plan ends on ${ends}. It doesn't renew by itself, so you won't be charged unless you choose to pay again.`,
       hasCourses
         ? `To keep adding lessons and taking new students, add more time. If you don't, your courses stay open for ${GRACE_DAYS} more days, until ${closes}.`
-        : "To keep the AI product builder and the Academy, add more time. Your store and your products work the same without it.",
+        : `To keep ${env.brandName} AI and the Academy, add more time. Your store and your products work the same without it.`,
     ],
     ended: [
       "Your Pro plan has ended",
       `Your ${pro} plan ended on ${ends}.`,
       hasCourses
         ? `You can still add lessons and take new students until ${closes}. After that you'll need Pro again. ${kept}`
-        : "The AI product builder and the Academy are closed for now. Your store and your products work the same, and nothing you made is lost.",
+        : `${env.brandName} AI and the Academy are closed for now. Your store and your products work the same, and nothing you made is lost.`,
     ],
     closing: [
       `Your courses close to new students on ${closes}`,

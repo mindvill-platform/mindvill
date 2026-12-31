@@ -5,6 +5,7 @@ import Link from "next/link";
 import { apiFetch, ApiError, type BuilderHome } from "@/lib/api";
 import { getCurrentUser } from "@/lib/auth";
 import { getMyStore, getProfile, getProPlan } from "@/lib/data";
+import { brand } from "@/lib/brand";
 import { nowMs } from "@/lib/dates";
 import { greeting } from "@/lib/lagos";
 import { ArrowIcon, BulbIcon } from "@/components/dashboard/icons";
@@ -15,7 +16,7 @@ import { Paused } from "./paused";
 import { StartForm } from "./start-form";
 import { UsagePill } from "./usage-pill";
 
-export const metadata: Metadata = { title: "AI product builder" };
+export const metadata: Metadata = { title: brand.ai };
 
 export default function BuilderPage() {
   return (
@@ -35,13 +36,14 @@ async function Builder() {
     storeName = store?.name ?? null;
   } catch (error) {
     console.error("[builder]", error);
-    return <Alert>{error instanceof ApiError ? error.message : "We couldn't load the builder. Refresh the page to try again."}</Alert>;
+    return <Alert>{error instanceof ApiError ? error.message : "We couldn't load this page. Refresh it to try again."}</Alert>;
   }
   const hello = greeting(new Date(nowMs()));
   const welcome = (
     <header className="animate-rise px-2 text-center">
       <LogoMark id="mv-builder" className="mx-auto h-11 w-11 lg:h-12 lg:w-12" />
-      <h1 className="mt-4 font-headline text-[2.1rem] leading-[1.1] tracking-[-0.015em] [overflow-wrap:anywhere] lg:text-[2.9rem]">{hello}{name && `, ${name}`}</h1>
+      <p className="mt-2.5 text-sm font-semibold">{brand.ai}</p>
+      <h1 className="mt-2 font-headline text-[2.1rem] leading-[1.1] tracking-[-0.015em] [overflow-wrap:anywhere] lg:text-[2.9rem]">{hello}{name && `, ${name}`}</h1>
       <p className="mx-auto mt-2.5 max-w-xs text-[0.95rem] lg:max-w-none text-dust">
         {home.allowed ? "Tell me what you know. I’ll plan it, write it and get its store page ready." : "I plan a product with you, write it, and get its price and store page ready."}
       </p>
@@ -65,7 +67,7 @@ async function Builder() {
       ) : (
         <div className="flex flex-1 flex-col justify-center gap-8 pb-10">
           {welcome}
-          {home.open ? <Paused access={home} /> : <p className="mx-auto max-w-md rounded-2xl border border-dashed border-sand p-6 text-center text-dust">The builder isn&apos;t switched on yet. Check back soon.</p>}
+          {home.open ? <Paused access={home} /> : <p className="mx-auto max-w-md rounded-2xl border border-dashed border-sand p-6 text-center text-dust">{brand.ai} isn&apos;t switched on yet. Check back soon.</p>}
         </div>
       )}
     </div>

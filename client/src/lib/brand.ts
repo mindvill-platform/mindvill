@@ -4,6 +4,8 @@
 
 export const brand = {
   name: process.env.NEXT_PUBLIC_BRAND_NAME || "Mindvill",
+  /** The assistant's name, "Mindvill AI". The model behind it is OpenAI's: never say or suggest we made the model. */
+  ai: `${process.env.NEXT_PUBLIC_BRAND_NAME || "Mindvill"} AI`,
   supportEmail: process.env.NEXT_PUBLIC_SUPPORT_EMAIL || "support@mindvill.com",
   /**
    * The payout-speed promise shown in marketing copy, e.g. "Paid within 1 hour".

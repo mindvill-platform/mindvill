@@ -38,7 +38,7 @@ const TOOLS: { icon: Icon; title: string; body: string; soon?: boolean }[] = [
   { icon: BookIcon, title: "One place for buyers", body: "Your customers log in with their email and find everything they’ve paid for." },
   { icon: LayersIcon, title: "Bring your products", body: "Already selling on Selar? Upload your products file and we’ll add them as drafts." },
   { icon: ChatIcon, title: "Support from people", body: "Open a ticket in your dashboard and follow it until it’s sorted. A person replies." },
-  { icon: SparkIcon, title: "AI product builder", body: "Talk through an idea and get a first draft of a digital product, ready to edit.", soon: true },
+  { icon: SparkIcon, title: brand.ai, body: "Talk through an idea and get a first draft of a digital product, ready to edit.", soon: true },
   { icon: PlayIcon, title: "Creator Academy", body: "Short lessons on pricing, selling and finding customers.", soon: true },
 ];
 
