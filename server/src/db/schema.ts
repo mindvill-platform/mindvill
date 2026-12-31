@@ -467,6 +467,14 @@ export const builderUsage = pgTable("builder_usage", {
   index("builder_usage_chat_idx").on(t.chatId),
 ]).enableRLS();
 
+// ---------- Rate limits ----------
+// How often something happened in its current window. key is a hash, so no email or address is kept.
+export const rateLimits = pgTable("rate_limits", {
+  key: text("key").primaryKey(),
+  hits: integer("hits").notNull(),
+  resetsAt: timestamp("resets_at", { withTimezone: true }).notNull(),
+}, (t) => [index("rate_limits_resets_idx").on(t.resetsAt)]).enableRLS();
+
 // ---------- Academy (Pro only) ----------
 export const academyCourses = pgTable("academy_courses", {
   id: uuid("id").primaryKey().defaultRandom(),

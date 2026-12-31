@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 import { refresh } from "next/cache";
 import { z } from "zod";
-import { apiFetch, ApiError } from "@/lib/api";
+import { apiFetch, ApiError, type BuilderChatRow, type BuilderHome } from "@/lib/api";
 import { getCurrentUser } from "@/lib/auth";
 
 export type StartState = { error?: string; text?: string };
@@ -30,14 +30,25 @@ export async function startChatAction(_prev: StartState, formData: FormData): Pr
   redirect(`/dashboard/builder/${id}`);
 }
 
-export async function deleteChatAction(id: string): Promise<{ ok: true } | Failed> {
+/** For the list of chats, which is only loaded when it's opened */
+export async function chatsAction(): Promise<{ ok: true; chats: BuilderChatRow[] } | Failed> {
+  await getCurrentUser();
+  try {
+    return { ok: true, chats: (await apiFetch<BuilderHome>("/builder")).chats };
+  } catch (error) {
+    return failed(error);
+  }
+}
+
+/** open: it's the chat on the screen, which is left rather than reloaded */
+export async function deleteChatAction(id: string, open: boolean): Promise<{ ok: true } | Failed> {
   await getCurrentUser();
   try {
     await apiFetch(`/builder/chats/${chat.parse(id)}`, { method: "DELETE" });
   } catch (error) {
     return failed(error);
   }
-  refresh();
+  if (!open) refresh(); // the ideas on the start page may have been about it
   return { ok: true };
 }
 

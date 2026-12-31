@@ -1,6 +1,7 @@
 import express from "express";
 import cors from "cors";
 import { env } from "./env.js";
+import { attemptsRouter } from "./routes/attempts.js";
 import { meRouter } from "./routes/me.js";
 import { storesRouter } from "./routes/stores.js";
 import { productsRouter } from "./routes/products.js";
@@ -41,6 +42,7 @@ app.get("/health", (_req, res) => {
   res.json({ status: "ok" });
 });
 
+app.use("/attempts", attemptsRouter);
 app.use("/me", meRouter);
 app.use("/stores", storesRouter);
 app.use("/products", productsRouter);
