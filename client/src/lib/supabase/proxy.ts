@@ -36,6 +36,14 @@ export async function updateSession(request: NextRequest) {
   const isSignedIn = Boolean(data?.claims);
   const { pathname, search } = request.nextUrl;
 
+  // The Academy has a public side at /academy. A lesson link works for whoever opens it.
+  if (!isSignedIn && request.method === "GET" && matches(pathname, "/dashboard/academy")) {
+    return redirectKeepingCookies(new URL(pathname.slice("/dashboard".length), request.url), response);
+  }
+  if (isSignedIn && matches(pathname, "/academy")) {
+    return redirectKeepingCookies(new URL(`/dashboard${pathname}`, request.url), response);
+  }
+
   if (!isSignedIn && PROTECTED_PREFIXES.some((p) => matches(pathname, p))) {
     const loginUrl = new URL("/login", request.url);
     loginUrl.searchParams.set("next", pathname + search);

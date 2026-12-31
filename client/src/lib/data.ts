@@ -55,8 +55,9 @@ export const getTeaching = cache(async (): Promise<Teaching> => {
   const pro = await getProPlan();
   return pro ? { allowed: pro.courses.allowed, until: pro.courses.closeAt } : { allowed: true, until: null };
 });
-/** The Academy's courses. canRead: this creator can open lessons. */
-export const getAcademy = cache(() => apiFetch<{ canRead: boolean; courses: AcademyCourse[] }>("/academy"));
+/** The Academy's courses. welcome: they're opening it for the first time. */
+export const getAcademy = cache(() => apiFetch<{ welcome: boolean; courses: AcademyCourse[] }>("/academy"));
+export const coursePath = (course: string) => `/dashboard/academy/${course}`;
 export const lessonPath = (course: string, lesson: string) => `/dashboard/academy/${course}/${lesson}`;
 export const getMyProducts = cache(async () => (await apiFetch<{ products: ProductSummary[] }>("/products")).products);
 

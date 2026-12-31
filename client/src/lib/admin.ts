@@ -21,7 +21,7 @@ export type AdminCourse = {
   lessons: { id: string; title: string; chapter: string | null; publishedAt: string | null; hasVideo: boolean; hasQuiz: boolean; finished: number }[];
 };
 export type AdminLesson = {
-  id: string; courseId: string; title: string; chapter: string | null; body: string; videoUrl: string | null; quiz: string; publishedAt: string | null;
+  id: string; courseId: string; title: string; chapter: string | null; body: string; videoUrl: string | null; videoMinutes: number | null; quiz: string; publishedAt: string | null;
 };
 
 export type AuditEntry = {

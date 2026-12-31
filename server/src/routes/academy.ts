@@ -5,7 +5,7 @@ import { lessonInput as lesson, lessonTitle as title } from "../lib/lesson.js";
 import { getAdmin } from "../middleware/admin.js";
 import { getAuth, requireAuth } from "../middleware/auth.js";
 import {
-  academyFor, createCourse, createLesson, deleteCourse, deleteLesson, getLessonForTeam, listForTeam, markLesson, move, readLesson,
+  academyFor, createCourse, createLesson, deleteCourse, deleteLesson, getLessonForTeam, listForTeam, markLesson, markWelcomed, move, readLesson,
   updateCourse, updateLesson,
 } from "../services/academy.js";
 
@@ -15,7 +15,7 @@ function id(value: unknown) {
   return parsed.data;
 }
 
-// ---------- Creators ----------
+// ---------- Anyone with an account (without one: /public/academy in storefront.ts) ----------
 export const academyRouter = Router();
 academyRouter.use((_req, res, next) => {
   res.set("Cache-Control", "no-store");
@@ -26,7 +26,11 @@ academyRouter.get("/", async (req, res) => {
   res.json(await academyFor(getAuth(req).id));
 });
 academyRouter.get("/:course/:lesson", async (req, res) => {
-  res.json({ lesson: await readLesson(getAuth(req).id, req.params.course, req.params.lesson) });
+  res.json({ lesson: await readLesson(req.params.course, req.params.lesson, { firstOnly: false }) });
+});
+academyRouter.put("/welcomed", async (req, res) => {
+  await markWelcomed(getAuth(req).id);
+  res.json({ ok: true });
 });
 academyRouter.put("/lessons/:id/done", async (req, res) => {
   const { done } = z.object({ done: z.boolean() }).parse(req.body ?? {});
@@ -43,6 +47,9 @@ const course = z.object({
   summary: z.string().trim().min(10, "Say what it teaches, in a sentence").max(300, "Use 300 characters or fewer"),
   published: z.boolean(),
 });
+const videoMinutes = z.object({ videoMinutes: z.coerce.number("Use a number of minutes").int("Use whole minutes").min(0).max(600, "That's too long for one lesson").nullish().transform((v) => v || null) });
+/** A lesson, and how long its video is. The other lessons' editor doesn't ask for that. */
+const academyLesson = (body: unknown) => ({ ...lesson.parse(body ?? {}), ...videoMinutes.parse(body ?? {}) });
 const direction = z.object({ direction: z.enum(["up", "down"]) });
 
 adminAcademyRouter.get("/", async (_req, res) => {
@@ -59,13 +66,13 @@ adminAcademyRouter.delete("/courses/:id", async (req, res) => {
   res.json({ ok: true });
 });
 adminAcademyRouter.post("/courses/:id/lessons", async (req, res) => {
-  res.status(201).json({ lesson: await createLesson(getAdmin(req), id(req.params.id), lesson.parse(req.body ?? {})) });
+  res.status(201).json({ lesson: await createLesson(getAdmin(req), id(req.params.id), academyLesson(req.body)) });
 });
 adminAcademyRouter.get("/lessons/:id", async (req, res) => {
   res.json({ lesson: await getLessonForTeam(id(req.params.id)) });
 });
 adminAcademyRouter.put("/lessons/:id", async (req, res) => {
-  res.json({ lesson: await updateLesson(getAdmin(req), id(req.params.id), lesson.parse(req.body ?? {})) });
+  res.json({ lesson: await updateLesson(getAdmin(req), id(req.params.id), academyLesson(req.body)) });
 });
 adminAcademyRouter.delete("/lessons/:id", async (req, res) => {
   await deleteLesson(getAdmin(req), id(req.params.id));

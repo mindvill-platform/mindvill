@@ -36,7 +36,7 @@ export async function saveCourseAction(id: string | null, prev: FormState, form:
 
 export async function saveLessonAction(ids: { lessonId: string } | { courseId: string }, prev: FormState, form: FormData): Promise<FormState> {
   await getCurrentUser();
-  const values = Object.fromEntries(["title", "chapter", "video", "body", "quiz", "published"].map((k) => [k, text(form, k)]));
+  const values = Object.fromEntries(["title", "chapter", "video", "videoMinutes", "body", "quiz", "published"].map((k) => [k, text(form, k)]));
   const body = JSON.stringify({ ...values, published: values.published === "1" });
   let created: string | null = null;
   try {

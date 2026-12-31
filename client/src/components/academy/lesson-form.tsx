@@ -53,7 +53,7 @@ export function LessonForm({ action: save, lesson, readers, videoHint, link, ext
   /** An example link for the formatting help */
   link: string;
   /** More options, above the save button */
-  extra?: (values: Record<string, string> | undefined) => ReactNode;
+  extra?: (values: Record<string, string> | undefined, errors: Record<string, string[]> | undefined) => ReactNode;
   /** A new lesson starts with "Published" ticked */
   startPublished?: boolean;
 }) {
@@ -96,7 +96,7 @@ export function LessonForm({ action: save, lesson, readers, videoHint, link, ext
           placeholder={"What should a service page always say?\n* What’s included and how long it takes\n- Your life story\n= People pay faster when it’s clear."} className={`${control} font-mono text-sm`} />
       </Label>
       <Published on={v ? v.published === "1" : lesson ? Boolean(lesson.publishedAt) : startPublished} noun="lesson" from={readers} />
-      {extra?.(v)}
+      {extra?.(v, e)}
       <button type="submit" disabled={pending} className={primary}>{pending ? "Saving…" : "Save lesson"}</button>
     </form>
   );

@@ -209,10 +209,12 @@ export type BuilderDetail = BuilderAccess & {
   };
   messages: BuilderMessage[];
 };
-export type AcademyCourse = {
-  slug: string; title: string; subject: string; summary: string;
-  lessons: { slug: string; title: string; chapter: string | null; hasVideo: boolean; done: boolean }[];
-};
+/** minutes: reading and video together. done: only for someone signed in. */
+export type LessonOutline = { slug: string; title: string; chapter: string | null; hasVideo: boolean; minutes: number; done?: boolean };
+/** A course in the Academy and the names of its lessons */
+export type CourseOutline = { slug: string; title: string; subject: string; summary: string; lessons: LessonOutline[] };
+/** lastDoneAt: when they last finished a lesson in it */
+export type AcademyCourse = CourseOutline & { lastDoneAt: string | null };
 export type QuizQuestion = { question: string; options: string[]; answer: number; why: string | null };
 export type AcademyLesson = { id: string; title: string; body: string; videoUrl: string | null; quiz: QuizQuestion[] };
 export type PayoutAccount = { bankCode: string; bankName: string; accountLast4: string; accountName: string; updatedAt: string };

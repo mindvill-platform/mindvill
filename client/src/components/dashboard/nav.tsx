@@ -70,7 +70,7 @@ export function ActiveSidebarNav() {
   return <SidebarNav path={usePathname()} />;
 }
 
-/** Below the other links, once the Academy has lessons and Pro is on sale (or they have it) */
+/** Below the other links, once the Academy has lessons */
 export function AcademyNav() {
   return <Links path={usePathname()} items={[ACADEMY]} />;
 }

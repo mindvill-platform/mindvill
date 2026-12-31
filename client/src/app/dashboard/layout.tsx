@@ -94,7 +94,7 @@ export default function DashboardLayout({ children }: LayoutProps<"/dashboard">)
 async function AcademyLink() {
   await getCurrentUser();
   const pro = await getProPlan();
-  return pro?.academy && (pro.active || pro.open) ? <div className="mt-0.5"><AcademyNav /></div> : null;
+  return pro?.academy ? <div className="mt-0.5"><AcademyNav /></div> : null;
 }
 
 async function ProOffer() {

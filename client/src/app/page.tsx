@@ -12,6 +12,7 @@ import { brand } from "@/lib/brand";
 import { describeFee } from "@/lib/fee-text";
 import { feeBreakdown } from "@/lib/fees";
 import { formatNaira } from "@/lib/money";
+import { getPublicCourses } from "@/lib/academy";
 import { getPublicFees, type PublicFees } from "@/lib/public-fees";
 import { siteUrl } from "@/lib/site";
 
@@ -39,11 +40,11 @@ const TOOLS: { icon: Icon; title: string; body: string; soon?: boolean }[] = [
   { icon: LayersIcon, title: "Bring your products", body: "Already selling on Selar? Upload your products file and we’ll add them as drafts." },
   { icon: ChatIcon, title: "Support from people", body: "Open a ticket in your dashboard and follow it until it’s sorted. A person replies." },
   { icon: SparkIcon, title: brand.ai, body: "Talk through an idea and get a first draft of a digital product, ready to edit.", soon: true },
-  { icon: PlayIcon, title: "Creator Academy", body: "Short lessons on pricing, selling and finding customers.", soon: true },
 ];
 
 export default async function HomePage() {
-  const fees = await getPublicFees();
+  const [fees, courses] = await Promise.all([getPublicFees(), getPublicCourses()]);
+  const academy = Boolean(courses?.length);
   const host = new URL(siteUrl()).host.replace(/^www\./, "");
   const fee = describeFee({ config: fees.config });
 
@@ -61,7 +62,7 @@ export default async function HomePage() {
 
   return (
     <div className="bg-white">
-      <MarketingNav />
+      <MarketingNav academy={academy} />
       <main className="overflow-x-clip [&_h1]:text-balance [&_h2]:text-balance [&_p]:text-pretty [&_section]:scroll-mt-16">
         {/* Hero */}
         <div className="bg-frost">
@@ -154,6 +155,12 @@ export default async function HomePage() {
                   <p className="mt-1.5 leading-relaxed text-slate-ink">{body}</p>
                 </li>
               ))}
+              <li className="reveal border-t border-ice py-8">
+                <PlayIcon width={26} height={26} strokeWidth={1.6} className="text-brand" />
+                <h3 className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 text-lg font-semibold text-night">{brand.name} Academy<span className="rounded-full bg-mist px-2.5 py-0.5 text-sm font-medium text-slate-ink">{academy ? "Free" : "Coming soon, free"}</span></h3>
+                <p className="mt-1.5 leading-relaxed text-slate-ink">Short lessons on skills people pay for, and on how to sell them.</p>
+                {academy && <Link href="/academy" className="mt-3 inline-block font-semibold text-brand hover:underline">See the courses</Link>}
+              </li>
             </ul>
           </div>
         </section>
