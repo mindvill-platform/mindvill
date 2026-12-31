@@ -12,6 +12,7 @@ import { supportMetrics } from "./support.js";
 import { acceptanceHistory } from "./legal.js";
 import { openReportCount } from "./reports.js";
 import { builderCost } from "./builder.js";
+import { contentCounts } from "./contents.js";
 import { planFor, proOverview } from "./pro.js";
 import { feeTerms } from "./fees.js";
 import { storeTotals, trialBalance } from "./ledger.js";
@@ -115,7 +116,7 @@ export async function getStoreDetail(storeId: string) {
       blockedAt: products.blockedAt,
       blockReason: products.blockReason,
       createdAt: products.createdAt,
-      fileCount: sql<number>`(select count(*) from product_files pf where pf.product_id = "products"."id" and pf.is_active)`.mapWith(Number),
+      ...contentCounts,
     })
     .from(products)
     .where(eq(products.storeId, storeId))

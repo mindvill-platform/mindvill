@@ -8,7 +8,7 @@ import { proPayments, profiles, stores, type ProPayment } from "../db/schema.js"
 import { env } from "../env.js";
 import { alertTeam } from "../lib/alerts.js";
 import { addMonths } from "../lib/dates.js";
-import { escapeHtml, formatNaira, sendEmail } from "../lib/email.js";
+import { formatNaira, plainHtml, sendEmail } from "../lib/email.js";
 import { HttpError } from "../lib/errors.js";
 import { takeTurns } from "../lib/limit.js";
 import { paystackProvider, paystackReady, refundedAmount, startPayment, verifyPayment } from "../lib/paystack.js";
@@ -16,11 +16,12 @@ import { academyIsOpen } from "./academy.js";
 import { recordAudit, type Actor } from "./audit.js";
 import { builderOpen } from "./builder.js";
 import { getSetting } from "./settings.js";
+import { courseCount, teachingFor } from "./teaching.js";
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 export type ProPeriod = "month" | "year";
 const MAX_STARTS_PER_HOUR = 20;
-const day = new Intl.DateTimeFormat("en-NG", { day: "numeric", month: "long", year: "numeric", timeZone: "Africa/Lagos" });
+export const longDay = new Intl.DateTimeFormat("en-NG", { day: "numeric", month: "long", year: "numeric", timeZone: "Africa/Lagos" });
 
 async function prices() {
   return { month: await getSetting("pro.ngn.monthly"), year: await getSetting("pro.ngn.yearly") };
@@ -40,11 +41,18 @@ async function history(userId: string) {
     .limit(50);
 }
 
+/** Whether creators can buy Pro right now */
+export async function proOnSale() {
+  const { month, year } = await prices();
+  return paystackReady && Boolean(month || year);
+}
+
 /** The creator's plan. Periods with a price are the ones on sale. */
 export async function planFor(userId: string) {
   const [profile] = await db.select({ proUntil: profiles.proUntil }).from(profiles).where(eq(profiles.id, userId));
   const until = profile?.proUntil ?? null;
   const { month, year } = await prices();
+  const teaching = await teachingFor(userId);
   return {
     active: isActive(until),
     until,
@@ -53,6 +61,8 @@ export async function planFor(userId: string) {
     builder: await builderOpen(), // the AI product builder is switched on
     payments: await history(userId),
     academy: await academyIsOpen(),
+    // Their own courses: how many, and when they close to new lessons and students (after the grace)
+    courses: { count: await courseCount(userId), allowed: teaching.allowed, closeAt: teaching.until },
   };
 }
 
@@ -128,12 +138,12 @@ async function lockProfile(tx: Tx, userId: string) {
 
 async function sendReceipt(payment: ProPayment, until: Date) {
   const [profile] = await db.select({ email: profiles.email }).from(profiles).where(eq(profiles.id, payment.userId));
-  const text = `Thank you. You paid ${formatNaira(payment.amount)} for one ${payment.period} of ${env.brandName} Pro.\n\nYour Pro plan runs until ${day.format(until)}. It doesn't renew by itself: you choose when to pay again. Pro payments aren't refundable.\n\nReference: ${payment.paymentReference}\nQuestions? Email ${env.supportEmail}.`;
+  const text = `Thank you. You paid ${formatNaira(payment.amount)} for one ${payment.period} of ${env.brandName} Pro.\n\nYour Pro plan runs until ${longDay.format(until)}. It doesn't renew by itself: you choose when to pay again. Pro payments aren't refundable.\n\nReference: ${payment.paymentReference}\nQuestions? Email ${env.supportEmail}.`;
   await sendEmail({
     to: profile!.email,
     subject: `You're on ${env.brandName} Pro`,
     text,
-    html: `<div style="font-family:Arial,sans-serif;font-size:16px;line-height:1.5">${escapeHtml(text).replace(/\n\n/g, "<br><br>").replace(/\n/g, "<br>")}</div>`,
+    html: plainHtml(text),
   });
 }
 

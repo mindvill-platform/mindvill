@@ -19,11 +19,18 @@ type Props = {
   fees?: FeeTerms | null | undefined;
 };
 
+const WORDS: Record<ProductKind, { title: string; example: string; price: string; about: string }> = {
+  digital: { title: "Title", example: "e.g. Social media template pack", price: "5,000", about: "What’s in it? Who is it for? What can they do with it?" },
+  service: { title: "Name of the service", example: "e.g. Logo and brand kit", price: "50,000", about: "What’s included? How long does it take? What do you need from the client?" },
+  course: { title: "Name of the course", example: "e.g. Bread baking for beginners", price: "15,000", about: "What will they be able to do at the end? Who is it for? What do they need to start?" },
+};
+
 export function ProductForm({ kind, isNew = false, action, initial, submitLabel, pendingLabel, fees }: Props) {
   const [state, formAction] = useActionState<ProductFormState, FormData>(action, {});
   const values = state.values ?? initial;
   const priceError = state.fieldErrors?.price?.[0];
   const service = kind === "service";
+  const words = WORDS[kind];
   const nextError = state.fieldErrors?.nextSteps?.[0];
   const [price, setPrice] = useState(values?.price ?? "");
 
@@ -34,12 +41,12 @@ export function ProductForm({ kind, isNew = false, action, initial, submitLabel,
       {state.saved && <Alert tone="success">Saved.</Alert>}
 
       <Field
-        label={service ? "Name of the service" : "Title"}
+        label={words.title}
         name="title"
         defaultValue={values?.title}
         maxLength={120}
         required
-        placeholder={service ? "e.g. Logo and brand kit" : "e.g. Social media template pack"}
+        placeholder={words.example}
         errors={state.fieldErrors?.title}
       />
 
@@ -56,7 +63,7 @@ export function ProductForm({ kind, isNew = false, action, initial, submitLabel,
             autoComplete="off"
             defaultValue={values?.price}
             onChange={(e) => setPrice(e.target.value)}
-            placeholder={service ? "50,000" : "5,000"}
+            placeholder={words.price}
             aria-invalid={Boolean(priceError) || undefined}
             aria-describedby="price-help"
             className={`block h-11 w-full rounded-lg border bg-white pl-8 pr-3 text-base text-neutral-900 placeholder:text-neutral-400 focus:outline-2 sm:text-sm ${
@@ -80,7 +87,7 @@ export function ProductForm({ kind, isNew = false, action, initial, submitLabel,
           rows={6}
           maxLength={5000}
           defaultValue={values?.description}
-          placeholder={service ? "What’s included? How long does it take? What do you need from the client?" : "What’s in it? Who is it for? What can they do with it?"}
+          placeholder={words.about}
           className="block w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-base text-neutral-900 placeholder:text-neutral-400 focus:outline-2 focus:outline-brand sm:text-sm"
         />
         {state.fieldErrors?.description && <p className="text-xs text-red-600">{state.fieldErrors.description[0]}</p>}

@@ -13,7 +13,8 @@ import type { ProductDoc } from "../lib/document.js";
 export const kycStatus = pgEnum("kyc_status", ["unverified", "pending", "verified", "rejected"]);
 export const productStatus = pgEnum("product_status", ["draft", "published", "archived"]);
 // digital: files the buyer downloads. service: work the seller does for the buyer after they pay.
-export const productKind = pgEnum("product_kind", ["digital", "service"]);
+// course: lessons the buyer reads and watches here. Making and selling one is part of Pro.
+export const productKind = pgEnum("product_kind", ["digital", "service", "course"]);
 // paid: the buyer has access. refunded / revoked: access removed. pending: waiting for payment.
 export const orderStatus = pgEnum("order_status", ["pending", "paid", "refunded", "revoked"]);
 // checkout: paid through Mindvill. manual: the seller gave access (paid by transfer, a gift, a reviewer…)
@@ -382,6 +383,38 @@ export const proPayments = pgTable("pro_payments", {
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
 }, (t) => [index("pro_payments_user_idx").on(t.userId, t.createdAt)]).enableRLS();
 
+// The emails a creator has had about their Pro plan ending. A row for each end date and stage, so
+// the daily job never sends the same one twice, and paying for more time starts afresh.
+export const proReminders = pgTable("pro_reminders", {
+  userId: uuid("user_id").notNull().references(() => profiles.id, { onDelete: "cascade" }),
+  proUntil: timestamp("pro_until", { withTimezone: true }).notNull(),
+  stage: text("stage").notNull(), // see services/reminders.ts
+  sentAt: timestamp("sent_at", { withTimezone: true }).defaultNow().notNull(),
+}, (t) => [primaryKey({ columns: [t.userId, t.proUntil, t.stage] })]).enableRLS();
+
+// ---------- Creators' courses ----------
+// The lessons of a product whose kind is "course". Same format as the Academy's.
+export const courseLessons = pgTable("course_lessons", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  productId: uuid("product_id").notNull().references(() => products.id, { onDelete: "cascade" }),
+  chapter: text("chapter"),
+  title: text("title").notNull(),
+  body: text("body").notNull(),
+  videoUrl: text("video_url"),
+  quiz: text("quiz").default("").notNull(),
+  position: integer("position").notNull(),
+  freePreview: boolean("free_preview").default(false).notNull(), // anyone can open it, to try the course
+  publishedAt: timestamp("published_at", { withTimezone: true }), // null: only the creator sees it
+  ...timestamps,
+}, (t) => [index("course_lessons_product_idx").on(t.productId, t.position)]).enableRLS();
+
+// A row for each lesson a student has finished. Kept per order, because students need no account.
+export const courseProgress = pgTable("course_progress", {
+  orderId: uuid("order_id").notNull().references(() => orders.id, { onDelete: "cascade" }),
+  lessonId: uuid("lesson_id").notNull().references(() => courseLessons.id, { onDelete: "cascade" }),
+  doneAt: timestamp("done_at", { withTimezone: true }).defaultNow().notNull(),
+}, (t) => [primaryKey({ columns: [t.orderId, t.lessonId] }), index("course_progress_lesson_idx").on(t.lessonId)]).enableRLS();
+
 // ---------- AI product builder ----------
 // A chat in which a Pro creator describes a product and the AI writes it. doc is the product as it
 // stands (outline, sections, store listing). It becomes a draft in their store when they ask for it.
@@ -503,6 +536,7 @@ export type LegalAcceptance = typeof legalAcceptances.$inferSelect;
 export type ProductReport = typeof productReports.$inferSelect;
 export type Import = typeof imports.$inferSelect;
 export type AcademyLesson = typeof academyLessons.$inferSelect;
+export type CourseLesson = typeof courseLessons.$inferSelect;
 export type ProPayment = typeof proPayments.$inferSelect;
 export type LedgerTransaction = typeof ledgerTransactions.$inferSelect;
 export type LedgerEntry = typeof ledgerEntries.$inferSelect;

@@ -1,8 +1,10 @@
-// Turning what the team types in a lesson into something safe to store and show
+// Turning what someone types in a lesson into something safe to store and show. Used by the Academy
+// (written by the team) and by creators' own courses.
+import { z } from "zod";
 
 /**
- * The player address for a video link, or null if it isn't from a host we know. Lessons can use a video
- * the team hosts (Cloudflare Stream, Bunny Stream or Vimeo, which can be locked to our site) or YouTube.
+ * The player address for a video link, or null if it isn't from a host we know. Lessons can use a hosted
+ * video (Cloudflare Stream, Bunny Stream or Vimeo, which can be locked to our site) or YouTube.
  * Accepts the page, share or embed address, and its own output.
  */
 export function videoEmbed(link: string): string | null {
@@ -41,7 +43,7 @@ export function videoEmbed(link: string): string | null {
 export type QuizQuestion = { question: string; options: string[]; answer: number; why: string | null };
 
 /**
- * A quiz as the team writes it, with an empty line between questions:
+ * A quiz as it's typed, with an empty line between questions:
  *   What sells best before JAMB?
  *   * Past questions
  *   - A fitness plan
@@ -66,3 +68,24 @@ export function parseQuiz(text: string): { questions: QuizQuestion[]; problem: s
   }
   return questions.length > 20 ? { questions: [], problem: "Use 20 quiz questions or fewer" } : { questions, problem: null };
 }
+
+export const lessonTitle = z.string().trim().min(3, "Use at least 3 characters").max(120, "Use 120 characters or fewer");
+
+/** A lesson as it's typed in the editor. Comes out with the video's player address. */
+export const lessonInput = z
+  .object({
+    title: lessonTitle,
+    chapter: z.string().trim().max(80, "Use 80 characters or fewer").nullish().transform((v) => v || null),
+    body: z.string().trim().max(50_000, "That's too long for one lesson: split it"),
+    video: z.string().trim().max(300).nullish().transform((v) => v || null),
+    quiz: z.string().trim().max(10_000, "That quiz is too long"),
+    published: z.boolean(),
+  })
+  .superRefine((v, ctx) => {
+    if (v.video && !videoEmbed(v.video)) ctx.addIssue({ code: "custom", path: ["video"], message: "Paste a link from Cloudflare Stream, Bunny Stream, Vimeo or YouTube" });
+    const { problem } = parseQuiz(v.quiz);
+    if (problem) ctx.addIssue({ code: "custom", path: ["quiz"], message: problem });
+    if (v.published && !v.body && !v.video) ctx.addIssue({ code: "custom", path: ["body"], message: "Write something or add a video before publishing" });
+  })
+  .transform(({ video, ...rest }) => ({ ...rest, videoUrl: video && videoEmbed(video) }));
+export type LessonInput = z.output<typeof lessonInput>;

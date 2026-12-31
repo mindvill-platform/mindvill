@@ -96,7 +96,7 @@ export function ProductCard({ storeSlug, product }: { storeSlug: string; product
       <div className="flex items-start justify-between gap-3 p-4 sm:p-5">
         <div className="min-w-0">
           <h3 className="line-clamp-2 font-semibold leading-snug">{product.title}</h3>
-          {product.kind === "service" && <p className="mt-1 text-sm text-slate-ink">Service</p>}
+          {product.kind !== "digital" && <p className="mt-1 text-sm text-slate-ink">{product.kind === "service" ? "Service" : "Online course"}</p>}
         </div>
         <p className="font-display tabular shrink-0 text-lg font-medium">{formatNaira(product.price)}</p>
       </div>

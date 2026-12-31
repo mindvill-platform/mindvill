@@ -1,10 +1,12 @@
 import { randomBytes } from "node:crypto";
 import { and, count, desc, eq, gte, inArray, ne, sql } from "drizzle-orm";
 import { db } from "../db/index.js";
-import { downloads, orders, productFiles, products, profiles, stores, type Order, type Product } from "../db/schema.js";
+import { downloads, orders, products, profiles, stores, type Order, type Product } from "../db/schema.js";
 import { env } from "../env.js";
 import { HttpError } from "../lib/errors.js";
 import { escapeHtml, formatNaira, sendEmail, type Email } from "../lib/email.js";
+import { contentsOf, isDeliverable } from "./contents.js";
+import { requireTeaching } from "./teaching.js";
 
 /** 32 random bytes: the secret in <site>/download/<token>. */
 export function newAccessToken() {
@@ -68,8 +70,14 @@ export async function sendDeliveryEmail(orderId: string) {
   return sendEmail(deliveryEmail(row));
 }
 
+const WORDS = {
+  digital: { heading: "Your purchase is ready", lead: "Your copy of", ready: "is ready", button: "Get your files", link: "Get it here", subject: "Your purchase", moved: "your copy is now", problem: "Problem with your files?" },
+  service: { heading: "Your order is confirmed", lead: "Your order for", ready: "is confirmed", button: "See what happens next", link: "See what happens next", subject: "Order confirmed", moved: "your order is now", problem: "Problem with your order?" },
+  course: { heading: "You're in. Start learning", lead: "Your place on", ready: "is ready", button: "Open the course", link: "Open the course", subject: "Your course", moved: "your course is now", problem: "Problem with the course?" },
+} as const;
+
 /**
- * The email a buyer gets after paying: their files, or for a service, what to do next. With `moved`,
+ * The email a buyer gets after paying: their files, their course, or for a service, what to do next. With `moved`,
  * it says the store has moved to the platform, for customers brought over by a CSV import.
  */
 export function deliveryEmail(row: { order: Order; product: Pick<Product, "title" | "kind">; store: { name: string }; sellerEmail: string }, moved = false): Email {
@@ -82,10 +90,8 @@ export function deliveryEmail(row: { order: Order; product: Pick<Product, "title
     : order.amount > 0
       ? `You paid ${formatNaira(order.amount)}.`
       : "";
-  const service = product.kind === "service";
-  const words = service
-    ? { heading: "Your order is confirmed", lead: "Your order for", ready: "is confirmed", button: "See what happens next", link: "See what happens next", subject: `Order confirmed: ${product.title}`, moved: `${product.title}: your order is now on ${env.brandName}`, thing: "service", problem: "Problem with your order?" }
-    : { heading: "Your purchase is ready", lead: "Your copy of", ready: "is ready", button: "Get your files", link: "Get it here", subject: `Your purchase: ${product.title}`, moved: `${product.title}: your copy is now on ${env.brandName}`, thing: "product", problem: "Problem with your files?" };
+  const words = WORDS[product.kind];
+  const thing = product.kind === "digital" ? "product" : product.kind;
   const text = [
     hello,
     "",
@@ -96,7 +102,7 @@ export function deliveryEmail(row: { order: Order; product: Pick<Product, "title
     "Keep this email: the link is yours, and works on any phone or laptop.",
     `Sign up or log in at ${env.siteUrl}/library with ${order.buyerEmail} to see all your purchases in one place.`,
     "",
-    `Questions about the ${words.thing}? Reply to this email to reach ${store.name}.`,
+    `Questions about the ${thing}? Reply to this email to reach ${store.name}.`,
     `${words.problem} Email ${env.supportEmail}.`,
     "",
     `Sold through ${env.brandName}.`,
@@ -110,14 +116,14 @@ export function deliveryEmail(row: { order: Order; product: Pick<Product, "title
   <a href="${link}" style="display:inline-block;background:#315cff;color:#fff;text-decoration:none;font-weight:bold;padding:14px 24px;border-radius:999px">${words.button}</a>
   <p style="font-size:14px;line-height:1.5;color:#4a5578;margin:24px 0 0">Keep this email: the link is yours and works on any phone or laptop.
   Log in at <a href="${env.siteUrl}/library" style="color:#315cff">${escapeHtml(env.siteUrl.replace(/^https?:\/\//, ""))}/library</a> with ${escapeHtml(order.buyerEmail)} to see all your purchases.</p>
-  <p style="font-size:14px;line-height:1.5;color:#4a5578;margin:16px 0 0">Questions about the ${words.thing}? Reply to this email to reach ${escapeHtml(store.name)}.
+  <p style="font-size:14px;line-height:1.5;color:#4a5578;margin:16px 0 0">Questions about the ${thing}? Reply to this email to reach ${escapeHtml(store.name)}.
   ${words.problem} Email <a href="mailto:${escapeHtml(env.supportEmail)}" style="color:#315cff">${escapeHtml(env.supportEmail)}</a>.</p>
   <p style="font-size:12px;color:#4a5578;margin:24px 0 0">Sold through ${escapeHtml(env.brandName)}</p>
 </div></body></html>`;
 
   return {
     to: order.buyerEmail,
-    subject: moved ? words.moved : words.subject,
+    subject: moved ? `${product.title}: ${words.moved} on ${env.brandName}` : `${words.subject}: ${product.title}`,
     text,
     html,
     replyTo: row.sellerEmail,
@@ -125,6 +131,12 @@ export function deliveryEmail(row: { order: Order; product: Pick<Product, "title
 }
 
 // ---------- Seller: manual orders ----------
+
+const NOTHING_TO_GIVE: Record<Product["kind"], [message: string, code: string]> = {
+  service: ["Say what happens after someone pays for this service first", "no_next_steps"],
+  digital: ["Upload a file to this product first, so there's something to download", "no_files"],
+  course: ["Publish a lesson in this course first, so there's something to learn", "no_lessons"],
+};
 
 type ManualOrderInput = {
   productId: string;
@@ -146,13 +158,8 @@ export async function createManualOrder(ownerId: string, input: ManualOrderInput
   if (!product) throw new HttpError(404, "Product not found", "not_found");
   if (product.blockedAt) throw new HttpError(403, "This product was taken down, so it can't be sold. See the reason on the product.", "product_blocked");
   if (product.status === "archived") throw new HttpError(409, "This product is archived", "product_archived");
-  const [files] = await db
-    .select({ n: count() })
-    .from(productFiles)
-    .where(and(eq(productFiles.productId, product.id), eq(productFiles.isActive, true)));
-  // The same rule as isDeliverable in products.ts, which imports this file
-  if (product.kind === "service" && !product.nextSteps) throw new HttpError(409, "Say what happens after someone pays for this service first", "no_next_steps");
-  if (product.kind === "digital" && !files?.n) throw new HttpError(409, "Upload a file to this product first, so there's something to download", "no_files");
+  if (product.kind === "course") await requireTeaching(ownerId);
+  if (!isDeliverable(product, await contentsOf(product.id))) throw new HttpError(409, ...NOTHING_TO_GIVE[product.kind]);
 
   const [order] = await db
     .insert(orders)

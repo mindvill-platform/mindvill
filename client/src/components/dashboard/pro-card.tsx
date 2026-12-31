@@ -33,7 +33,7 @@ export function ProCard({ open }: { open: boolean }) {
       </button>
       <span className="relative grid h-10 w-10 place-items-center rounded-lg border border-sand bg-paper text-accent"><SparkIcon /></span>
       <p className="relative mt-3 font-semibold">{brand.name} Pro{open ? "" : " is coming"}</p>
-      <p className="relative mt-1 text-sm leading-snug text-dust">An AI builder that drafts products with you, and an Academy.</p>
+      <p className="relative mt-1 text-sm leading-snug text-dust">Sell online courses, draft products with AI, and learn in the Academy.</p>
       <Link href="/dashboard/pro" className="relative mt-3 flex h-9 items-center justify-center rounded-lg border border-sand bg-sand/40 text-sm font-semibold hover:bg-sand/80">{open ? "See Pro" : "See what’s in it"}</Link>
     </section>
   );

@@ -6,6 +6,7 @@ import { db } from "../db/index.js";
 import { productFiles, products, stores } from "../db/schema.js";
 import { HttpError } from "../lib/errors.js";
 import { checkoutInfo } from "./checkout.js";
+import { publicOutline } from "./courses.js";
 
 const storeFields = { name: stores.name, slug: stores.slug, bio: stores.bio, logoUrl: stores.logoUrl };
 const productFields = {
@@ -66,7 +67,7 @@ export async function getStorefrontProduct(storeSlug: string, productSlug: strin
 
   return {
     store,
-    checkout: await checkoutInfo(id, product.price),
+    checkout: await checkoutInfo(id, product),
     product: {
       ...product,
       // What's included, without revealing file names before purchase
@@ -74,6 +75,7 @@ export async function getStorefrontProduct(storeSlug: string, productSlug: strin
         fileCount: files.length,
         totalBytes: files.reduce((sum, f) => sum + f.sizeBytes, 0),
         kinds: [...new Set(files.map((f) => kindOf(f.fileName, f.mimeType)))],
+        lessons: product.kind === "course" ? await publicOutline(product.id) : [],
       },
     },
     moreFromStore: more.filter((p) => p.id !== product.id).slice(0, 4),

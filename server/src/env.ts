@@ -52,6 +52,8 @@ export const env = {
   // and sellers share the download link themselves (WhatsApp, copy link).
   resendApiKey: process.env.RESEND_API_KEY || undefined,
   emailFrom: process.env.EMAIL_FROM || `${process.env.BRAND_NAME || "Mindvill"} <receipts@mindvill.com>`,
+  // Proves that a call to /cron comes from Vercel's daily schedule, which sends it by itself
+  cronSecret: process.env.CRON_SECRET?.trim() || undefined,
   // Downloads allowed per order in 24 hours, so a leaked link can't be shared widely.
   maxDownloadsPerDay: Number(process.env.MAX_DOWNLOADS_PER_DAY ?? 30),
   // Largest product file in MB. Supabase's Free plan caps uploads at 50 MB.

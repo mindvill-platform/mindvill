@@ -2,9 +2,9 @@ import { PageWorking } from "@/components/ui/working";
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { apiFetch, ApiError, type OrdersResponse, type Order } from "@/lib/api";
+import { apiFetch, ApiError, hasContents, type OrdersResponse, type Order } from "@/lib/api";
 import { getCurrentUser } from "@/lib/auth";
-import { getMyProducts } from "@/lib/data";
+import { getMyProducts, getTeaching } from "@/lib/data";
 import { Amount, HideAmountsToggle } from "@/components/dashboard/amounts";
 import { GiveAccessForm, type GiveableProduct } from "./give-access-form";
 import { OrderActions } from "./order-actions";
@@ -52,9 +52,9 @@ async function Sales() {
     throw error;
   }
 
-  const products = await getMyProducts();
+  const [products, teaching] = await Promise.all([getMyProducts(), getTeaching()]);
   const giveable: GiveableProduct[] = products
-    .filter((p) => p.status !== "archived" && (p.kind === "service" ? !!p.nextSteps : p.fileCount > 0))
+    .filter((p) => p.status !== "archived" && hasContents(p) && (p.kind !== "course" || teaching.allowed))
     .map((p) => ({ id: p.id, title: p.title, kind: p.kind, price: p.price }));
 
   return (
@@ -140,7 +140,7 @@ function OrderRow({ order }: { order: Order }) {
         {order.status === "revoked" && <Chip tone="bad">Access removed</Chip>}
         {order.status === "refunded" && <Chip tone="idle">Refunded</Chip>}
         <span className="text-dust">
-          {order.productKind === "service" && order.downloadCount === 0 ? "Service" : order.downloadCount === 0 ? "Not downloaded yet" : `Downloaded ${order.downloadCount} ${order.downloadCount === 1 ? "time" : "times"}`}
+          {order.productKind !== "digital" && order.downloadCount === 0 ? (order.productKind === "service" ? "Service" : "Course") : order.downloadCount === 0 ? "Not downloaded yet" : `Downloaded ${order.downloadCount} ${order.downloadCount === 1 ? "time" : "times"}`}
         </span>
         {order.note && <span className="text-dust">· {order.note}</span>}
       </div>

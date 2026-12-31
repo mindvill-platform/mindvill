@@ -174,6 +174,8 @@ export type ProPlan = {
   builder: boolean;
   /** The Academy has at least one lesson to open */
   academy: boolean;
+  /** Their own courses, and when those close to new lessons and students */
+  courses: { count: number; allowed: boolean; closeAt: string | null };
 };
 
 // ---------- AI product builder ----------
@@ -228,8 +230,11 @@ export type ProductFile = {
   createdAt: string;
 };
 
-/** digital: buyers get files. service: work the seller does, so buyers get a message about what happens next. */
-export type ProductKind = "digital" | "service";
+/**
+ * digital: buyers get files. service: work the seller does, so buyers get a message about what happens
+ * next. course: lessons they open here (part of Pro for the seller).
+ */
+export type ProductKind = "digital" | "service" | "course";
 export type Product = {
   id: string;
   storeId: string;
@@ -258,7 +263,20 @@ export type ProductDetail = Product & {
   publishProblems: string[];
   limits: { maxFileMb: number; maxFiles: number };
 };
-export type ProductSummary = Product & { fileCount: number };
+export type ProductSummary = Product & { fileCount: number; lessonCount: number };
+
+/** Something a buyer can be given: see isDeliverable in server/src/services/contents.ts */
+export const hasContents = (p: ProductSummary) => (p.kind === "service" ? !!p.nextSteps : p.kind === "course" ? p.lessonCount > 0 : p.fileCount > 0);
+
+/** Whether a creator can change lessons and take students. until: when that ends (null: never on Pro). */
+export type Teaching = { allowed: boolean; until: string | null };
+/** A lesson in a list */
+export type LessonTitle = { id: string; title: string; chapter: string | null; hasVideo: boolean; hasQuiz: boolean };
+export type OwnLessonTitle = LessonTitle & { freePreview: boolean; publishedAt: string | null; finished: number };
+export type OwnLesson = {
+  id: string; title: string; chapter: string | null; body: string; videoUrl: string | null; quiz: string; questions: QuizQuestion[];
+  freePreview: boolean; publishedAt: string | null;
+};
 
 export type OrderStatus = "pending" | "paid" | "refunded" | "revoked";
 export type Order = {

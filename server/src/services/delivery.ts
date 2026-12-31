@@ -4,6 +4,7 @@ import { downloads, orders, productFiles, products, stores } from "../db/schema.
 import { HttpError } from "../lib/errors.js";
 import { takeTurns } from "../lib/limit.js";
 import { BUCKETS, storage } from "../lib/storage.js";
+import { markLesson, readLesson, studentOutline } from "./courses.js";
 import { downloadsInLastDay } from "./orders.js";
 import { getSetting } from "./settings.js";
 
@@ -12,7 +13,7 @@ import { getSetting } from "./settings.js";
 
 const TOKEN_SHAPE = /^[A-Za-z0-9_-]{32,64}$/;
 
-/** A paid order by its token. The same 404 for unknown, refunded and revoked, so tokens can't be probed. */
+/** A paid order by its token, whatever has happened to the store or the creator's plan since. The same 404 for unknown, refunded and revoked, so tokens can't be probed. */
 async function paidOrderByToken(token: string) {
   if (!TOKEN_SHAPE.test(token)) throw new HttpError(404, "This download link isn't valid", "not_found");
   const [row] = await db
@@ -43,6 +44,7 @@ export async function getDelivery(token: string) {
     product: { kind: product.kind, title: product.title, slug: product.slug, coverImageUrl: product.coverImageUrl, description: product.description, isListed: product.status === "published" && !product.blockedAt && !store.heldAt },
     nextSteps: product.kind === "service" ? product.nextSteps : null,
     files: files.map(({ storagePath: _, ...f }) => f),
+    lessons: product.kind === "course" ? await studentOutline(product.id, order.id) : [],
     downloadsLeftToday: Math.max(0, (await getSetting("downloads.maxPerDay")) - (await downloadsInLastDay(order.id))),
   };
 }
@@ -67,6 +69,18 @@ export async function createDownload(token: string, fileId: string) {
     await tx.insert(downloads).values({ orderId: order.id, fileId: file.id });
   });
   return { url: data.signedUrl };
+}
+
+/** One lesson of a course they bought, with the list of the others */
+export async function getDeliveredLesson(token: string, lessonId: string) {
+  const { order, product, store } = await paidOrderByToken(token);
+  const [lesson, lessons] = await Promise.all([readLesson(product.id, lessonId), studentOutline(product.id, order.id)]);
+  return { store: { name: store.name, slug: store.slug }, product: { title: product.title }, lesson, lessons };
+}
+
+export async function markDeliveredLesson(token: string, lessonId: string, done: boolean) {
+  const { order, product } = await paidOrderByToken(token);
+  await markLesson(product.id, order.id, lessonId, done);
 }
 
 /** Every paid purchase made with this email, newest first. */

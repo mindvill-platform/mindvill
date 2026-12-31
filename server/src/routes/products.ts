@@ -2,6 +2,9 @@ import { Router } from "express";
 import { z } from "zod";
 import { requireAuth, getAuth } from "../middleware/auth.js";
 import { HttpError } from "../lib/errors.js";
+import { lessonInput } from "../lib/lesson.js";
+import { createLesson, deleteLesson, getOwnLesson, lessonsForOwner, moveLesson, updateLesson } from "../services/courses.js";
+import { teachingFor } from "../services/teaching.js";
 import {
   MIN_PRICE_KOBO, confirmFile, createProduct, createUpload, deleteFile, deleteProduct, fileDownloadUrl,
   getOwnedProduct, listProducts, productDetail, removeCover, setCover, updateProduct,
@@ -34,7 +37,9 @@ function params(req: { params: Record<string, string | undefined> }) {
   if (!productId.success) throw new HttpError(404, "Product not found", "not_found");
   const fileId = req.params.fileId === undefined ? undefined : id.safeParse(req.params.fileId);
   if (fileId && !fileId.success) throw new HttpError(404, "File not found", "not_found");
-  return { productId: productId.data, fileId: fileId?.data };
+  const lessonId = req.params.lessonId === undefined ? undefined : id.safeParse(req.params.lessonId);
+  if (lessonId && !lessonId.success) throw new HttpError(404, "Lesson not found", "not_found");
+  return { productId: productId.data, fileId: fileId?.data, lessonId: lessonId?.data };
 }
 
 // GET /products: the seller's products
@@ -44,7 +49,7 @@ productsRouter.get("/", async (req, res) => {
 
 // POST /products: create a draft
 productsRouter.post("/", async (req, res) => {
-  const input = productInput.extend({ kind: z.enum(["digital", "service"]).default("digital") }).parse(req.body ?? {});
+  const input = productInput.extend({ kind: z.enum(["digital", "service", "course"]).default("digital") }).parse(req.body ?? {});
   const product = await createProduct(getAuth(req).id, input);
   res.status(201).json({ product: await productDetail(product) });
 });
@@ -118,4 +123,46 @@ productsRouter.put("/:productId/cover", async (req, res) => {
 productsRouter.delete("/:productId/cover", async (req, res) => {
   const product = await removeCover(getAuth(req).id, params(req).productId);
   res.json({ product: await productDetail(product) });
+});
+
+// ---------- A course's lessons ----------
+const courseLesson = z.object({ freePreview: z.boolean().default(false) });
+const readLessonBody = (body: unknown) => ({ ...lessonInput.parse(body ?? {}), ...courseLesson.parse(body ?? {}) });
+
+// GET /products/:productId/lessons → { lessons, teaching: { allowed, until } }
+productsRouter.get("/:productId/lessons", async (req, res) => {
+  const ownerId = getAuth(req).id;
+  const product = await getOwnedProduct(ownerId, params(req).productId);
+  const [lessons, teaching] = await Promise.all([lessonsForOwner(product.id), teachingFor(ownerId)]);
+  res.json({ lessons, teaching });
+});
+
+productsRouter.post("/:productId/lessons", async (req, res) => {
+  res.status(201).json({ lesson: await createLesson(getAuth(req).id, params(req).productId, readLessonBody(req.body)) });
+});
+
+// GET /products/:productId/lessons/:lessonId: to edit, or only to look once Pro has ended
+productsRouter.get("/:productId/lessons/:lessonId", async (req, res) => {
+  const { productId, lessonId } = params(req);
+  const ownerId = getAuth(req).id;
+  const [lesson, teaching] = await Promise.all([getOwnLesson(ownerId, productId, lessonId!), teachingFor(ownerId)]);
+  res.json({ lesson, teaching });
+});
+
+productsRouter.put("/:productId/lessons/:lessonId", async (req, res) => {
+  const { productId, lessonId } = params(req);
+  res.json({ lesson: await updateLesson(getAuth(req).id, productId, lessonId!, readLessonBody(req.body)) });
+});
+
+productsRouter.delete("/:productId/lessons/:lessonId", async (req, res) => {
+  const { productId, lessonId } = params(req);
+  await deleteLesson(getAuth(req).id, productId, lessonId!);
+  res.status(204).end();
+});
+
+productsRouter.post("/:productId/lessons/:lessonId/move", async (req, res) => {
+  const { productId, lessonId } = params(req);
+  const { direction } = z.object({ direction: z.enum(["up", "down"]) }).parse(req.body ?? {});
+  await moveLesson(getAuth(req).id, productId, lessonId!, direction);
+  res.json({ ok: true });
 });

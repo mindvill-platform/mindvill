@@ -5,7 +5,7 @@ export const refunds: LegalDoc = {
   title: "Refund policy",
   short: "Refunds",
   summary:
-    "Refunds are for real problems: a file that doesn't work, a service that wasn't delivered, something that isn't as described, or a payment taken twice. For digital products, ask within 7 days.",
+    "Refunds are for real problems: a file that doesn't work, a service that wasn't delivered, something that isn't as described, or a payment taken twice. For digital products and courses, ask within 7 days.",
   draft: true,
   sections: [
     {
@@ -13,10 +13,10 @@ export const refunds: LegalDoc = {
       heading: "1. When you can get a refund",
       blocks: [
         "This is {brand}'s standard policy. A creator may offer a more generous one, shown on their product page, but never a stricter one.",
-        "**Digital products.** You can ask for a refund within **7 days** of buying if:",
+        "**Digital products and online courses.** You can ask for a refund within **7 days** of buying if:",
         {
           list: [
-            "the file doesn't open or download, and the creator can't fix it within 3 working days of you telling them;",
+            "a file or lesson doesn't open, and the creator can't fix it within 3 working days of you telling them;",
             "the product is clearly different from its description, for example the wrong book, missing chapters, or a different exam year from the one advertised;",
             "you were charged twice, or charged but never got access;",
             "the product was taken down by {brand} for breaking our rules.",
@@ -40,7 +40,7 @@ export const refunds: LegalDoc = {
       blocks: [
         {
           list: [
-            "You changed your mind after downloading the product.",
+            "You changed your mind after downloading the product or taking a good part of the course.",
             "The product worked as described but didn't meet your expectations, for example a study guide when you didn't pass an exam.",
             "You bought it by mistake and have already downloaded it.",
             "The service was delivered as described, or you missed a time you had booked without telling the creator.",

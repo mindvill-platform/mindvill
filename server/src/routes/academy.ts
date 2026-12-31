@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { z } from "zod";
 import { HttpError } from "../lib/errors.js";
-import { parseQuiz, videoEmbed } from "../lib/lesson.js";
+import { lessonInput as lesson, lessonTitle as title } from "../lib/lesson.js";
 import { getAdmin } from "../middleware/admin.js";
 import { getAuth, requireAuth } from "../middleware/auth.js";
 import {
@@ -37,29 +37,12 @@ academyRouter.put("/lessons/:id/done", async (req, res) => {
 // ---------- The team (mounted under /admin, which checks the admin role) ----------
 export const adminAcademyRouter = Router();
 
-const title = z.string().trim().min(3, "Use at least 3 characters").max(120, "Use 120 characters or fewer");
 const course = z.object({
   title,
   subject: z.string().trim().min(2, "Give it a subject, like Marketing or Crafts").max(40, "Use 40 characters or fewer"),
   summary: z.string().trim().min(10, "Say what it teaches, in a sentence").max(300, "Use 300 characters or fewer"),
   published: z.boolean(),
 });
-const lesson = z
-  .object({
-    title,
-    chapter: z.string().trim().max(80, "Use 80 characters or fewer").nullish().transform((v) => v || null),
-    body: z.string().trim().max(50_000, "That's too long for one lesson: split it"),
-    video: z.string().trim().max(300).nullish().transform((v) => v || null),
-    quiz: z.string().trim().max(10_000, "That quiz is too long"),
-    published: z.boolean(),
-  })
-  .superRefine((v, ctx) => {
-    if (v.video && !videoEmbed(v.video)) ctx.addIssue({ code: "custom", path: ["video"], message: "Paste a link from Cloudflare Stream, Bunny Stream, Vimeo or YouTube" });
-    const { problem } = parseQuiz(v.quiz);
-    if (problem) ctx.addIssue({ code: "custom", path: ["quiz"], message: problem });
-    if (v.published && !v.body && !v.video) ctx.addIssue({ code: "custom", path: ["body"], message: "Write something or add a video before publishing" });
-  })
-  .transform(({ video, ...rest }) => ({ ...rest, videoUrl: video && videoEmbed(video) }));
 const direction = z.object({ direction: z.enum(["up", "down"]) });
 
 adminAcademyRouter.get("/", async (_req, res) => {
