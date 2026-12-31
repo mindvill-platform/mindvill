@@ -18,6 +18,7 @@ import { recordPayment, recordRefund } from "./ledger.js";
 import { newAccessToken, sendDeliveryEmail } from "./orders.js";
 import { payoutAccount } from "./payouts.js";
 import { confirmProPayment, syncProRefund } from "./pro.js";
+import { assertNotBanned, syncOrder } from "./membership.js";
 import { teachingFor } from "./teaching.js";
 
 const MAX_CHECKOUTS_PER_HOUR = 30;
@@ -46,6 +47,7 @@ async function buyable(productId: string): Promise<{ product: Product; store: St
     .innerJoin(stores, eq(products.storeId, stores.id))
     .where(and(eq(products.id, productId), eq(products.status, "published"), isNull(products.blockedAt), isNull(stores.heldAt)));
   if (!row) throw new HttpError(404, "This product is no longer on sale", "not_found");
+  if (row.product.kind === "course" && row.product.courseAccess !== "purchase") throw new HttpError(409, "This course isn't sold on its own. Reload the page to see how to get in.", "not_for_sale");
   if (row.product.kind === "course" && !(await teachingFor(row.store.ownerId)).allowed) {
     throw new HttpError(409, "This course isn't taking new students right now. Please check back later.", "course_closed");
   }
@@ -62,6 +64,7 @@ type CheckoutInput = {
 /** Starts a purchase. Paid: where to send the customer to pay. Free: their download token. */
 export async function startCheckout(input: CheckoutInput): Promise<{ payUrl: string } | { token: string }> {
   const { product, store } = await buyable(input.productId);
+  await assertNotBanned(product.id, input.email);
 
   const free = product.price === 0;
   const { fees, quote } = await priceNow(store, product.price);
@@ -111,6 +114,7 @@ export async function startCheckout(input: CheckoutInput): Promise<{ payUrl: str
   });
 
   if (free) {
+    await letIn(order.id);
     await sendDeliveryEmail(order.id);
     return { token: order.accessToken };
   }
@@ -119,6 +123,11 @@ export async function startCheckout(input: CheckoutInput): Promise<{ payUrl: str
     split: { subaccount: account!.subaccountCode, platformFee: fees.platformFee },
   });
   return { payUrl };
+}
+
+/** Opens the community that comes with a product. If it fails, the buyer still gets in when they open it: membership.ts looks for purchases it missed. */
+async function letIn(orderId: string) {
+  await syncOrder(orderId).catch((error) => console.error(`[community] Order ${orderId} wasn't matched to its community yet:`, error));
 }
 
 /** Paystack pays out the next working day. Public holidays aren't counted, so it's shown as "expected". */
@@ -169,6 +178,7 @@ export async function confirmPayment(reference: string): Promise<PaymentState> {
       // The customer paid and gets the product, but the money wasn't shared as the ledger says
       await alertTeam(`Split mismatch on ${reference}`, `Order ${order.id}. Ledger: Mindvill ${platformFee}, creator ${creatorNet} kobo. Paystack: ${JSON.stringify(split)}.`);
     }
+    await letIn(order.id);
     await sendDeliveryEmail(order.id);
   }
   return { state: "paid", token: order.accessToken };
@@ -177,7 +187,8 @@ export async function confirmPayment(reference: string): Promise<PaymentState> {
 /** A refund made in Paystack's dashboard: once the whole payment has gone back, close the sale. */
 async function syncRefund(reference: string) {
   const [order] = await db.select().from(orders).where(eq(orders.paymentReference, reference));
-  if (!order || order.status === "refunded") return;
+  if (!order) return;
+  if (order.status === "refunded") return syncOrder(order.id); // in case the first try stopped halfway
   const tx = await verifyPayment(reference);
   if (!tx) return;
   if (order.status === "pending") await confirmPayment(reference); // the sale's own webhook never arrived
@@ -187,6 +198,7 @@ async function syncRefund(reference: string) {
     return;
   }
   await recordRefund({ orderId: order.id, reference, refundedAt: new Date(), kind: "refund", reason: "Refunded in Paystack" });
+  await syncOrder(order.id);
 }
 
 type WebhookEvent = { event?: unknown; data?: Record<string, unknown> | null };

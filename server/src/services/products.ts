@@ -1,8 +1,8 @@
 import { randomUUID } from "node:crypto";
-import { and, asc, desc, eq, like } from "drizzle-orm";
+import { and, asc, desc, eq, isNotNull, like } from "drizzle-orm";
 import { db } from "../db/index.js";
 import { env } from "../env.js";
-import { productFiles, products, stores, type Product, type ProductFile } from "../db/schema.js";
+import { communities, courseLessons, productFiles, products, stores, type Product, type ProductFile } from "../db/schema.js";
 import { HttpError } from "../lib/errors.js";
 import { slugify } from "../lib/slug.js";
 import { contentCounts, contentsOf, isDeliverable, type Contents } from "./contents.js";
@@ -15,6 +15,8 @@ import {
 
 export const MIN_PRICE_KOBO = 10_000; // ₦100. Free products use 0.
 export const MAX_FILES_PER_PRODUCT = 20;
+export const MAX_FILES_PER_COURSE = 100; // on its pages, and with the course as a whole
+const maxFiles = (product: Product) => (product.kind === "course" ? MAX_FILES_PER_COURSE : MAX_FILES_PER_PRODUCT);
 
 // ---------- Helpers ----------
 function isUniqueViolation(error: unknown) {
@@ -49,7 +51,7 @@ async function activeFiles(productId: string) {
 
 /** A product with its files, as the API returns it. A course's lessons are at /products/:id/lessons. */
 export async function productDetail(product: Product) {
-  const [files, contents] = await Promise.all([activeFiles(product.id), contentsOf(product.id)]);
+  const [files, contents, access] = await Promise.all([activeFiles(product.id), contentsOf(product.id), accessProblems(product)]);
   return {
     ...product,
     files,
@@ -57,8 +59,9 @@ export async function productDetail(product: Product) {
     publishProblems: [
       ...(product.blockedAt ? [`Taken down by the ${env.brandName} team: ${product.blockReason}`] : []),
       ...publishProblems(product, contents),
+      ...access,
     ],
-    limits: { maxFileMb: Math.round(productFileMaxBytes() / 1024 / 1024), maxFiles: MAX_FILES_PER_PRODUCT },
+    limits: { maxFileMb: Math.round(productFileMaxBytes() / 1024 / 1024), maxFiles: maxFiles(product) },
   };
 }
 
@@ -87,9 +90,45 @@ const MISSING: Record<Product["kind"], string> = {
 /** Why a product can't be published yet, or an empty list if it can. */
 export function publishProblems(product: Product, contents: Contents) {
   const problems: string[] = [];
-  if (product.price !== 0 && product.price < MIN_PRICE_KOBO) problems.push("Set a price of at least ₦100, or ₦0 for a free product");
+  if (product.courseAccess === "purchase" && product.price < MIN_PRICE_KOBO) problems.push("Set a price of at least ₦100, or choose another way to get in");
+  else if (product.price !== 0 && product.price < MIN_PRICE_KOBO) problems.push("Set a price of at least ₦100, or ₦0 for a free product");
   if (!isDeliverable(product, contents)) problems.push(MISSING[product.kind]);
   return problems;
+}
+
+// ---------- Who can open a course ----------
+export type CourseRules = Pick<Product, "courseAccess" | "courseLevel" | "courseDays" | "courseProductId">;
+type RulesInput = { [K in keyof CourseRules]?: CourseRules[K] | undefined };
+const NO_RULES: CourseRules = { courseAccess: null, courseLevel: null, courseDays: null, courseProductId: null };
+
+/** Checks the choice and drops what doesn't belong to it, so a course can't keep an old level or price. */
+async function courseRules(kind: Product["kind"], input: RulesInput & { price: number }, storeId: string, productId?: string): Promise<CourseRules & { price: number }> {
+  if (kind !== "course") return { ...NO_RULES, price: input.price };
+  const courseAccess = input.courseAccess ?? (input.price ? "purchase" : "open");
+  const rules = { ...NO_RULES, courseAccess, price: courseAccess === "purchase" ? input.price : 0 };
+  if (courseAccess === "level") {
+    if (!input.courseLevel) throw new HttpError(400, "Choose the level members need", "level_needed");
+    rules.courseLevel = input.courseLevel;
+  }
+  if (courseAccess === "time") {
+    if (!input.courseDays) throw new HttpError(400, "Say how many days after joining it opens", "days_needed");
+    rules.courseDays = input.courseDays;
+  }
+  if (courseAccess === "product") {
+    const id = input.courseProductId;
+    const [chosen] = id && id !== productId ? await db.select({ id: products.id }).from(products).where(and(eq(products.id, id), eq(products.storeId, storeId))) : [];
+    if (!chosen) throw new HttpError(400, "Choose the product people need to buy", "product_needed");
+    rules.courseProductId = chosen.id;
+  }
+  return rules;
+}
+
+/** What else has to exist first for the way in they chose */
+async function accessProblems(product: Product) {
+  if (product.courseAccess === "product" && !product.courseProductId) return ["Choose the product that opens this course"];
+  if (!["members", "level", "time"].includes(product.courseAccess ?? "")) return [];
+  const [community] = await db.select({ id: communities.id }).from(communities).where(and(eq(communities.storeId, product.storeId), isNotNull(communities.publishedAt)));
+  return community ? [] : ["Open your community first, so there are members to let in"];
 }
 
 // ---------- Products ----------
@@ -105,16 +144,17 @@ export async function listProducts(ownerId: string) {
 
 export async function createProduct(
   ownerId: string,
-  input: { kind: Product["kind"]; title: string; price: number; description: string | null; nextSteps: string | null },
+  input: { kind: Product["kind"]; title: string; price: number; description: string | null; nextSteps: string | null } & RulesInput,
 ) {
   const store = await requireStore(ownerId);
   if (input.kind === "course") await requireTeaching(ownerId);
+  const rules = await courseRules(input.kind, input, store.id);
   // Retry if two products with the same title are created at the same moment
   for (let attempt = 0; attempt < 5; attempt++) {
     try {
       const [product] = await db
         .insert(products)
-        .values({ storeId: store.id, ...input, slug: await uniqueSlug(store.id, input.title), currency: store.currency })
+        .values({ storeId: store.id, ...input, ...rules, slug: await uniqueSlug(store.id, input.title), currency: store.currency })
         .returning();
       return product!;
     } catch (error) {
@@ -127,17 +167,19 @@ export async function createProduct(
 export async function updateProduct(
   ownerId: string,
   productId: string,
-  changes: { title?: string | undefined; price?: number | undefined; description?: string | null | undefined; nextSteps?: string | null | undefined; status?: Product["status"] | undefined },
+  changes: { title?: string | undefined; price?: number | undefined; description?: string | null | undefined; nextSteps?: string | null | undefined; status?: Product["status"] | undefined } & RulesInput,
 ) {
   const product = await getOwnedProduct(ownerId, productId);
   const next = { ...product, ...Object.fromEntries(Object.entries(changes).filter(([, v]) => v !== undefined)) } as Product;
+  const accessChanged = product.kind === "course" && (changes.courseAccess !== undefined || changes.price !== undefined);
+  if (accessChanged) Object.assign(next, await courseRules("course", next, product.storeId, productId));
 
   if (changes.status === "published" && product.blockedAt) {
     throw new HttpError(403, "This product was taken down, so it can't be published. See the reason above.", "product_blocked");
   }
   if (changes.status === "published" && product.kind === "course") await requireTeaching(ownerId);
   if (changes.status === "published" || (product.status === "published" && changes.status === undefined)) {
-    const problems = publishProblems(next, await contentsOf(productId));
+    const problems = [...publishProblems(next, await contentsOf(productId)), ...(accessChanged || changes.status ? await accessProblems(next) : [])];
     if (problems.length) throw new HttpError(400, problems.join(". "), "cannot_publish");
   }
 
@@ -154,6 +196,10 @@ export async function updateProduct(
     if (product.status === "draft") set.slug = await uniqueSlug(product.storeId, changes.title, product.id);
   }
   if (changes.price !== undefined) set.price = changes.price;
+  if (accessChanged) {
+    const { price, courseAccess, courseLevel, courseDays, courseProductId } = next;
+    Object.assign(set, { price, courseAccess, courseLevel, courseDays, courseProductId });
+  }
   if (changes.description !== undefined) set.description = changes.description;
   if (changes.nextSteps !== undefined) set.nextSteps = changes.nextSteps;
   if (changes.status !== undefined) set.status = changes.status;
@@ -193,7 +239,7 @@ export async function createUpload(ownerId: string, productId: string, req: Uplo
     if (product.kind === "course") await requireTeaching(ownerId);
     refuseProgram(req.fileName);
     if (req.sizeBytes > productFileMaxBytes()) throw new HttpError(400, `Files can be up to ${Math.round(productFileMaxBytes() / 1024 / 1024)} MB`, "file_too_large");
-    if ((await activeFiles(productId)).length >= MAX_FILES_PER_PRODUCT) throw new HttpError(400, `A product can have up to ${MAX_FILES_PER_PRODUCT} files. Zip some together.`, "too_many_files");
+    if ((await activeFiles(productId)).length >= maxFiles(product)) throw new HttpError(400, `This can have up to ${maxFiles(product)} files. Zip some together.`, "too_many_files");
   } else {
     if (!COVER_TYPES.includes(req.mimeType)) throw new HttpError(400, "Use a JPG, PNG or WebP image", "cover_type");
     if (req.sizeBytes > COVER_MAX_BYTES) throw new HttpError(400, "Cover images can be up to 5 MB", "cover_too_large");
@@ -210,10 +256,15 @@ function assertOwnPath(product: Product, path: string) {
   }
 }
 
-export async function confirmFile(ownerId: string, productId: string, input: { path: string; fileName: string; mimeType: string | null }) {
+export async function confirmFile(ownerId: string, productId: string, input: { path: string; fileName: string; mimeType: string | null; lessonId?: string | null | undefined }) {
   const product = await getOwnedProduct(ownerId, productId);
   assertOwnPath(product, input.path);
   refuseProgram(input.fileName); // it can differ from the name the upload was started with
+
+  if (input.lessonId) {
+    const [page] = await db.select({ id: courseLessons.id }).from(courseLessons).where(and(eq(courseLessons.id, input.lessonId), eq(courseLessons.productId, productId)));
+    if (!page) throw new HttpError(404, "Lesson not found", "not_found");
+  }
 
   const [existing] = await db.select().from(productFiles).where(eq(productFiles.storagePath, input.path));
   if (existing) return existing; // confirming twice is harmless
@@ -228,7 +279,7 @@ export async function confirmFile(ownerId: string, productId: string, input: { p
 
   const [file] = await db
     .insert(productFiles)
-    .values({ productId, fileName: cleanFileName(input.fileName).slice(0, 200) || "file", storagePath: input.path, sizeBytes: size, mimeType: input.mimeType })
+    .values({ productId, lessonId: input.lessonId ?? null, fileName: cleanFileName(input.fileName).slice(0, 200) || "file", storagePath: input.path, sizeBytes: size, mimeType: input.mimeType })
     .returning();
   return file!;
 }

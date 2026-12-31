@@ -4,6 +4,7 @@ import { HttpError } from "../lib/errors.js";
 import { lessonInput as lesson, lessonTitle as title } from "../lib/lesson.js";
 import { getAdmin } from "../middleware/admin.js";
 import { getAuth, requireAuth } from "../middleware/auth.js";
+import { getOrCreateProfile } from "../services/profiles.js";
 import {
   academyFor, createCourse, createLesson, deleteCourse, deleteLesson, getLessonForTeam, listForTeam, markLesson, markWelcomed, move, readLesson,
   updateCourse, updateLesson,
@@ -23,7 +24,7 @@ academyRouter.use((_req, res, next) => {
 }, requireAuth);
 
 academyRouter.get("/", async (req, res) => {
-  res.json(await academyFor(getAuth(req).id));
+  res.json(await academyFor(await getOrCreateProfile(getAuth(req))));
 });
 academyRouter.get("/:course/:lesson", async (req, res) => {
   res.json({ lesson: await readLesson(req.params.course, req.params.lesson, { firstOnly: false }) });

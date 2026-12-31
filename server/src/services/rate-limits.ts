@@ -10,7 +10,7 @@ import { rateLimits } from "../db/schema.js";
 import { env } from "../env.js";
 import { HttpError } from "../lib/errors.js";
 
-type Limit = { name: string; max: number; seconds: number };
+export type Limit = { name: string; max: number; seconds: number };
 const MINUTE = 60;
 const HOUR = 3600;
 

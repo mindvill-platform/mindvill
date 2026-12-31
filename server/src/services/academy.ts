@@ -7,17 +7,19 @@ import { HttpError } from "../lib/errors.js";
 import { parseQuiz, type LessonInput } from "../lib/lesson.js";
 import { slugify } from "../lib/slug.js";
 import { recordAudit, type Actor } from "./audit.js";
+import { creatorCourses, startedCourses } from "./learning.js";
+import type { Viewer } from "./membership.js";
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
-/** Whether there's anything to open yet. */
+/** Whether there's anything to open yet: our own lessons, or a creator's course. */
 export async function academyIsOpen() {
   const [row] = await db
     .select({ n: count() })
     .from(academyLessons)
     .innerJoin(academyCourses, eq(academyLessons.courseId, academyCourses.id))
     .where(and(isNotNull(academyLessons.publishedAt), isNotNull(academyCourses.publishedAt)));
-  return (row?.n ?? 0) > 0;
+  return (row?.n ?? 0) > 0 || (await creatorCourses()).length > 0;
 }
 
 const lessonOrder = [asc(academyLessons.position), asc(academyLessons.createdAt)] as const;
@@ -55,16 +57,20 @@ async function catalogue(userId: string | null) {
 
 /** For people without an account. */
 export async function publicAcademy() {
-  return { courses: (await catalogue(null)).map(({ lastDoneAt: _, lessons, ...course }) => ({ ...course, lessons: lessons.map(({ done: _, ...lesson }) => lesson) })) };
+  const [courses, creators] = await Promise.all([catalogue(null), creatorCourses()]);
+  return { courses: courses.map(({ lastDoneAt: _, lessons, ...course }) => ({ ...course, lessons: lessons.map(({ done: _, ...lesson }) => lesson) })), creators };
 }
 
 /** welcome: they haven't been greeted yet, so the Academy opens with that. */
-export async function academyFor(userId: string) {
-  const [[profile], courses] = await Promise.all([
+export async function academyFor(viewer: Viewer) {
+  const userId = viewer.id;
+  const [[profile], courses, creators, started] = await Promise.all([
     db.select({ welcomedAt: profiles.academyWelcomedAt }).from(profiles).where(eq(profiles.id, userId)),
     catalogue(userId),
+    creatorCourses(),
+    startedCourses(viewer),
   ]);
-  return { welcome: !profile?.welcomedAt && courses.every((c) => !c.lastDoneAt), courses };
+  return { welcome: !profile?.welcomedAt && courses.every((c) => !c.lastDoneAt), courses, creators, started };
 }
 
 export async function markWelcomed(userId: string) {

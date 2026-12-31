@@ -13,6 +13,7 @@ import { BUCKETS, storage } from "../lib/storage.js";
 import { MIN_PRICE_KOBO } from "./products.js";
 import { slugify } from "../lib/slug.js";
 import { contentCounts } from "./contents.js";
+import { syncOrder } from "./membership.js";
 import { deliveryEmail, newAccessToken } from "./orders.js";
 import { teachingFor } from "./teaching.js";
 
@@ -264,6 +265,9 @@ export async function importCustomers(
     }
     return { record: record!, made };
   });
+
+  // Communities find anyone this misses when they open it, so don't fail the import over it
+  await inBatches(made, 10, (order) => syncOrder(order.id)).catch((error) => console.error("[community] Imported buyers weren't all matched yet:", error));
 
   let emailsSent = 0;
   if (input.sendEmail && made.length) {

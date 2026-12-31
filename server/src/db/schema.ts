@@ -1,7 +1,7 @@
 import {
-  pgTable, uuid, text, integer, bigint, boolean, timestamp, pgEnum, index, uniqueIndex, json, jsonb, primaryKey,
+  pgTable, uuid, text, integer, bigint, boolean, timestamp, pgEnum, index, uniqueIndex, json, jsonb, primaryKey, check,
 } from "drizzle-orm/pg-core";
-import { relations } from "drizzle-orm";
+import { relations, sql } from "drizzle-orm";
 import type { AnyPgColumn } from "drizzle-orm/pg-core";
 import type { ProductDoc } from "../lib/document.js";
 
@@ -15,6 +15,13 @@ export const productStatus = pgEnum("product_status", ["draft", "published", "ar
 // digital: files the buyer downloads. service: work the seller does for the buyer after they pay.
 // course: lessons the buyer reads and watches here. Making and selling one is part of Pro.
 export const productKind = pgEnum("product_kind", ["digital", "service", "course"]);
+// Who can open a course.
+//   open: anyone with a free account        purchase: people who paid its price once
+//   members: the store's community          level: members who have reached courseLevel
+//   time: members who joined courseDays ago product: people who bought courseProductId
+//   private: only people the creator gives access to
+// Whatever it's set to, someone with a paid order for the course itself always gets in.
+export const courseAccess = pgEnum("course_access", ["open", "purchase", "members", "level", "time", "product", "private"]);
 // paid: the buyer has access. refunded / revoked: access removed. pending: waiting for payment.
 export const orderStatus = pgEnum("order_status", ["pending", "paid", "refunded", "revoked"]);
 // checkout: paid through Mindvill. manual: the seller gave access (paid by transfer, a gift, a reviewer…)
@@ -120,6 +127,11 @@ export const products = pgTable("products", {
   coverImageUrl: text("cover_image_url"),   // public URL shown to buyers
   coverImagePath: text("cover_image_path"), // where it lives in the product-covers bucket
   status: productStatus("status").default("draft").notNull(),
+  // Courses only: who can open it (null for anything else). Only "purchase" has a price.
+  courseAccess: courseAccess("course_access"),
+  courseLevel: integer("course_level"), // for "level"
+  courseDays: integer("course_days"), // for "time"
+  courseProductId: uuid("course_product_id").references((): AnyPgColumn => products.id, { onDelete: "set null" }), // for "product"
   // Admin takedown (Addendum A §12): hidden from buyers and can't be republished until an admin
   // restores it. The seller sees the reason. Buyers who already paid keep their downloads.
   blockedAt: timestamp("blocked_at", { withTimezone: true }),
@@ -156,6 +168,8 @@ export const productFiles = pgTable("product_files", {
   storagePath: text("storage_path").notNull(), // path in a PRIVATE Supabase Storage bucket
   sizeBytes: bigint("size_bytes", { mode: "number" }).notNull(),
   mimeType: text("mime_type"),
+  // On one page of a course. Null: it comes with the product as a whole.
+  lessonId: uuid("lesson_id").references((): AnyPgColumn => courseLessons.id, { onDelete: "cascade" }),
   isActive: boolean("is_active").default(true).notNull(),
   ...timestamps,
 }, (t) => [index("product_files_product_idx").on(t.productId)]).enableRLS();
@@ -395,10 +409,21 @@ export const proReminders = pgTable("pro_reminders", {
 }, (t) => [primaryKey({ columns: [t.userId, t.proUntil, t.stage] })]).enableRLS();
 
 // ---------- Creators' courses ----------
-// The lessons of a product whose kind is "course". Same format as the Academy's.
+// A course is modules, each holding pages (lessons). A page can also have a chapter heading above it, and
+// pages outside any module come first.
+export const courseModules = pgTable("course_modules", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  productId: uuid("product_id").notNull().references(() => products.id, { onDelete: "cascade" }),
+  title: text("title").notNull(),
+  position: integer("position").notNull(), // from 1
+  ...timestamps,
+}, (t) => [index("course_modules_product_idx").on(t.productId, t.position)]).enableRLS();
+
+// The pages of a product whose kind is "course". Same format as the Academy's lessons.
 export const courseLessons = pgTable("course_lessons", {
   id: uuid("id").primaryKey().defaultRandom(),
   productId: uuid("product_id").notNull().references(() => products.id, { onDelete: "cascade" }),
+  moduleId: uuid("module_id").references(() => courseModules.id, { onDelete: "set null" }),
   chapter: text("chapter"),
   title: text("title").notNull(),
   body: text("body").notNull(),
@@ -416,6 +441,214 @@ export const courseProgress = pgTable("course_progress", {
   lessonId: uuid("lesson_id").notNull().references(() => courseLessons.id, { onDelete: "cascade" }),
   doneAt: timestamp("done_at", { withTimezone: true }).defaultNow().notNull(),
 }, (t) => [primaryKey({ columns: [t.orderId, t.lessonId] }), index("course_progress_lesson_idx").on(t.lessonId)]).enableRLS();
+
+// Someone who opened a course with their account instead of buying it (it's free, or comes with a
+// community or another product). They keep their place when the course closes to new students.
+export const courseEnrolments = pgTable("course_enrolments", {
+  productId: uuid("product_id").notNull().references(() => products.id, { onDelete: "cascade" }),
+  userId: uuid("user_id").notNull().references(() => profiles.id, { onDelete: "cascade" }),
+  startedAs: courseAccess("started_as").notNull(), // who could open it when they started
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+}, (t) => [primaryKey({ columns: [t.productId, t.userId] }), index("course_enrolments_user_idx").on(t.userId)]).enableRLS();
+
+// What they've finished. Buyers' progress is kept with their order, in course_progress.
+export const learnerProgress = pgTable("learner_progress", {
+  userId: uuid("user_id").notNull().references(() => profiles.id, { onDelete: "cascade" }),
+  lessonId: uuid("lesson_id").notNull().references(() => courseLessons.id, { onDelete: "cascade" }),
+  doneAt: timestamp("done_at", { withTimezone: true }).defaultNow().notNull(),
+}, (t) => [primaryKey({ columns: [t.userId, t.lessonId] }), index("learner_progress_lesson_idx").on(t.lessonId)]).enableRLS();
+
+// ---------- Communities ----------
+// A private group run by a Pro creator. free: anyone with an account can join. product: it comes with
+// products they choose. Who may do what is decided in one place: services/membership.ts.
+export const communityAccess = pgEnum("community_access", ["free", "product"]);
+export const memberRole = pgEnum("member_role", ["owner", "moderator", "member"]);
+// "Expired" isn't stored: it's an active member whose expires_at has passed.
+export const memberStatus = pgEnum("member_status", ["active", "removed", "banned"]);
+export const grantKind = pgEnum("grant_kind", ["free", "invite", "order"]);
+export const noticeKind = pgEnum("notice_kind", ["comment", "reply", "announcement", "level", "event"]);
+export const noticeEmail = pgEnum("notice_email", ["none", "pending", "sending", "sent", "failed"]);
+
+export const communities = pgTable("communities", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  // One community per store for now, at mindvill.com/community/<store>
+  storeId: uuid("store_id").notNull().unique().references(() => stores.id, { onDelete: "cascade" }),
+  name: text("name").notNull(),
+  tagline: text("tagline"),
+  about: text("about"),
+  coverUrl: text("cover_url"),
+  access: communityAccess("access").default("free").notNull(),
+  levelNames: jsonb("level_names").$type<string[]>(), // nine names, or null for the usual ones
+  leaderboard: boolean("leaderboard").default(true).notNull(),
+  publishedAt: timestamp("published_at", { withTimezone: true }), // null: only its owner sees it
+  announcedAt: timestamp("announced_at", { withTimezone: true }), // when an announcement was last emailed to everyone
+  ...timestamps,
+}).enableRLS();
+
+// Products that let their buyers in, and for how long (null: for good)
+export const communityProducts = pgTable("community_products", {
+  communityId: uuid("community_id").notNull().references(() => communities.id, { onDelete: "cascade" }),
+  productId: uuid("product_id").notNull().references(() => products.id, { onDelete: "cascade" }),
+  accessDays: integer("access_days"),
+  includePast: boolean("include_past").default(false).notNull(), // people who bought before it was added get in too
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+}, (t) => [primaryKey({ columns: [t.communityId, t.productId] }), index("community_products_product_idx").on(t.productId)]).enableRLS();
+
+// Every reason someone has to be let in, by email, so buyers without an account yet have theirs waiting.
+// order_id is unique: a repeated webhook can't let the same purchase in twice.
+export const communityGrants = pgTable("community_grants", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  communityId: uuid("community_id").notNull().references(() => communities.id, { onDelete: "cascade" }),
+  email: text("email").notNull(), // lowercased
+  kind: grantKind("kind").notNull(),
+  orderId: uuid("order_id").references(() => orders.id, { onDelete: "cascade" }).unique(),
+  days: integer("days"), // null: for good
+  startsAt: timestamp("starts_at", { withTimezone: true }).defaultNow().notNull(),
+  revokedAt: timestamp("revoked_at", { withTimezone: true }),
+  revokedFor: text("revoked_for"), // order: refunded or taken back. removed: by the owner or a moderator
+}, (t) => [index("community_grants_email_idx").on(t.communityId, t.email)]).enableRLS();
+
+export const communityMembers = pgTable("community_members", {
+  id: uuid("id").primaryKey().defaultRandom(), // what other members see, never the account id
+  communityId: uuid("community_id").notNull().references(() => communities.id, { onDelete: "cascade" }),
+  userId: uuid("user_id").notNull().references(() => profiles.id, { onDelete: "cascade" }),
+  name: text("name").notNull(), // chosen when they join
+  role: memberRole("role").default("member").notNull(),
+  status: memberStatus("status").default("active").notNull(),
+  joinedAt: timestamp("joined_at", { withTimezone: true }).defaultNow().notNull(),
+  expiresAt: timestamp("expires_at", { withTimezone: true }), // null: for good
+  sourceOrderId: uuid("source_order_id").references(() => orders.id, { onDelete: "set null" }),
+  points: integer("points").default(0).notNull(), // likes received from other people
+  emailReplies: boolean("email_replies").default(true).notNull(),
+  emailAnnouncements: boolean("email_announcements").default(true).notNull(),
+  emailEvents: boolean("email_events").default(true).notNull(),
+  unsubscribeToken: text("unsubscribe_token").notNull().unique(),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+}, (t) => [
+  uniqueIndex("community_members_user_idx").on(t.communityId, t.userId),
+  index("community_members_points_idx").on(t.communityId, t.points),
+  index("community_members_account_idx").on(t.userId),
+]).enableRLS();
+
+export const communityCategories = pgTable("community_categories", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  communityId: uuid("community_id").notNull().references(() => communities.id, { onDelete: "cascade" }),
+  name: text("name").notNull(),
+  staffOnly: boolean("staff_only").default(false).notNull(), // only the owner and moderators post here
+  position: integer("position").notNull(),
+}, (t) => [index("community_categories_idx").on(t.communityId, t.position)]).enableRLS();
+
+// Posts and comments are hidden when they're deleted, not erased, so the likes they earned still count
+export const communityPosts = pgTable("community_posts", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  communityId: uuid("community_id").notNull().references(() => communities.id, { onDelete: "cascade" }),
+  categoryId: uuid("category_id").references(() => communityCategories.id, { onDelete: "set null" }),
+  authorId: uuid("author_id").notNull().references(() => communityMembers.id, { onDelete: "cascade" }),
+  title: text("title").notNull(),
+  body: text("body").notNull(),
+  imagePath: text("image_path"), // in the private bucket
+  announcement: boolean("announcement").default(false).notNull(),
+  pinnedAt: timestamp("pinned_at", { withTimezone: true }),
+  editedAt: timestamp("edited_at", { withTimezone: true }),
+  deletedAt: timestamp("deleted_at", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+}, (t) => [index("community_posts_feed_idx").on(t.communityId, t.createdAt), index("community_posts_author_idx").on(t.authorId)]).enableRLS();
+
+export const communityComments = pgTable("community_comments", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  postId: uuid("post_id").notNull().references(() => communityPosts.id, { onDelete: "cascade" }),
+  parentId: uuid("parent_id").references((): AnyPgColumn => communityComments.id, { onDelete: "cascade" }), // one level of replies
+  authorId: uuid("author_id").notNull().references(() => communityMembers.id, { onDelete: "cascade" }),
+  body: text("body").notNull(),
+  editedAt: timestamp("edited_at", { withTimezone: true }),
+  deletedAt: timestamp("deleted_at", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+}, (t) => [index("community_comments_post_idx").on(t.postId, t.createdAt), index("community_comments_author_idx").on(t.authorId)]).enableRLS();
+
+export const communityLikes = pgTable("community_likes", {
+  id: bigint("id", { mode: "number" }).primaryKey().generatedAlwaysAsIdentity(),
+  communityId: uuid("community_id").notNull().references(() => communities.id, { onDelete: "cascade" }),
+  memberId: uuid("member_id").notNull().references(() => communityMembers.id, { onDelete: "cascade" }),
+  postId: uuid("post_id").references(() => communityPosts.id, { onDelete: "cascade" }),
+  commentId: uuid("comment_id").references(() => communityComments.id, { onDelete: "cascade" }),
+  authorId: uuid("author_id").notNull().references(() => communityMembers.id, { onDelete: "cascade" }), // who gets the point
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+}, (t) => [
+  uniqueIndex("community_likes_post_idx").on(t.postId, t.memberId),
+  uniqueIndex("community_likes_comment_idx").on(t.commentId, t.memberId),
+  index("community_likes_author_idx").on(t.communityId, t.createdAt, t.authorId),
+  check("community_likes_one_thing", sql`num_nonnulls(${t.postId}, ${t.commentId}) = 1`),
+]).enableRLS();
+
+export const communityReports = pgTable("community_reports", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  communityId: uuid("community_id").notNull().references(() => communities.id, { onDelete: "cascade" }),
+  postId: uuid("post_id").references(() => communityPosts.id, { onDelete: "cascade" }),
+  commentId: uuid("comment_id").references(() => communityComments.id, { onDelete: "cascade" }),
+  reporterId: uuid("reporter_id").notNull().references(() => communityMembers.id, { onDelete: "cascade" }),
+  reason: text("reason").notNull(),
+  status: reportStatus("status").default("open").notNull(),
+  resolvedBy: uuid("resolved_by").references(() => communityMembers.id, { onDelete: "set null" }),
+  resolvedAt: timestamp("resolved_at", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+}, (t) => [
+  index("community_reports_idx").on(t.communityId, t.status, t.createdAt),
+  uniqueIndex("community_reports_post_idx").on(t.postId, t.reporterId),
+  uniqueIndex("community_reports_comment_idx").on(t.commentId, t.reporterId),
+  check("community_reports_one_thing", sql`num_nonnulls(${t.postId}, ${t.commentId}) = 1`),
+]).enableRLS();
+
+// What the owner and moderators did. Only ever added to; names are copied so it still reads right later.
+export const communityLog = pgTable("community_log", {
+  id: bigint("id", { mode: "number" }).primaryKey().generatedAlwaysAsIdentity(),
+  communityId: uuid("community_id").notNull().references(() => communities.id, { onDelete: "cascade" }),
+  actorName: text("actor_name").notNull(),
+  action: text("action").notNull(), // ban, unban, remove, role, delete_post, delete_comment, dismiss_report
+  targetName: text("target_name"),
+  details: text("details"),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+}, (t) => [index("community_log_idx").on(t.communityId, t.id)]).enableRLS();
+
+export const communityEvents = pgTable("community_events", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  communityId: uuid("community_id").notNull().references(() => communities.id, { onDelete: "cascade" }),
+  title: text("title").notNull(),
+  description: text("description"),
+  link: text("link"), // Zoom, Google Meet…
+  startsAt: timestamp("starts_at", { withTimezone: true }).notNull(), // the first time, if it repeats
+  endsAt: timestamp("ends_at", { withTimezone: true }).notNull(),
+  weekly: boolean("weekly").default(false).notNull(),
+  cancelledAt: timestamp("cancelled_at", { withTimezone: true }),
+  ...timestamps,
+}, (t) => [index("community_events_idx").on(t.communityId, t.startsAt)]).enableRLS();
+
+export const communityRsvps = pgTable("community_rsvps", {
+  eventId: uuid("event_id").notNull().references(() => communityEvents.id, { onDelete: "cascade" }),
+  memberId: uuid("member_id").notNull().references(() => communityMembers.id, { onDelete: "cascade" }),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+}, (t) => [primaryKey({ columns: [t.eventId, t.memberId] })]).enableRLS();
+
+// What a member is told, in the app and (if they want) by email. The emails go out in the background from
+// here, see services/notices.ts. Another channel, such as WhatsApp, would be another column like email.
+export const communityNotices = pgTable("community_notices", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  communityId: uuid("community_id").notNull().references(() => communities.id, { onDelete: "cascade" }),
+  memberId: uuid("member_id").notNull().references(() => communityMembers.id, { onDelete: "cascade" }), // who it's for
+  kind: noticeKind("kind").notNull(),
+  text: text("text").notNull(), // "Tolu replied to you in “Pricing”"
+  postId: uuid("post_id").references(() => communityPosts.id, { onDelete: "cascade" }),
+  commentId: uuid("comment_id").references(() => communityComments.id, { onDelete: "cascade" }),
+  eventId: uuid("event_id").references(() => communityEvents.id, { onDelete: "cascade" }),
+  onceKey: text("once_key").unique(), // for things to say only once, such as an event's reminder
+  readAt: timestamp("read_at", { withTimezone: true }),
+  email: noticeEmail("email").default("none").notNull(),
+  emailTries: integer("email_tries").default(0).notNull(),
+  emailAt: timestamp("email_at", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+}, (t) => [
+  index("community_notices_member_idx").on(t.memberId, t.createdAt),
+  index("community_notices_email_idx").on(t.email, t.createdAt).where(sql`${t.email} in ('pending', 'sending')`),
+]).enableRLS();
 
 // ---------- AI product builder ----------
 // A chat in which a Pro creator describes a product and the AI writes it. doc is the product as it
@@ -540,6 +773,10 @@ export type ProductReport = typeof productReports.$inferSelect;
 export type Import = typeof imports.$inferSelect;
 export type AcademyLesson = typeof academyLessons.$inferSelect;
 export type CourseLesson = typeof courseLessons.$inferSelect;
+export type CourseModule = typeof courseModules.$inferSelect;
+export type Community = typeof communities.$inferSelect;
+export type CommunityMember = typeof communityMembers.$inferSelect;
+export type CommunityEvent = typeof communityEvents.$inferSelect;
 export type ProPayment = typeof proPayments.$inferSelect;
 export type LedgerTransaction = typeof ledgerTransactions.$inferSelect;
 export type LedgerEntry = typeof ledgerEntries.$inferSelect;
