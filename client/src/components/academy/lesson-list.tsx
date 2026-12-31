@@ -3,9 +3,9 @@ import Link from "next/link";
 import { CheckIcon, PlayIcon } from "@/components/dashboard/icons";
 
 /** href: null shows the title without a link */
-export type ListedLesson = { key: string; title: string; chapter: string | null; hasVideo: boolean; done?: boolean; href: string | null };
+export type ListedLesson = { key: string; title: string; module?: string | null; chapter: string | null; hasVideo: boolean; done?: boolean; href: string | null };
 
-/** The lessons of a course, grouped under their chapters. `current` is the one that's open. */
+/** The lessons of a course, grouped under their modules and chapters. `current` is the one that's open. */
 export function LessonList({ label, lessons, current }: { label: string; lessons: ListedLesson[]; current?: string }) {
   return (
     <nav aria-label={label}>
@@ -22,8 +22,9 @@ export function LessonList({ label, lessons, current }: { label: string; lessons
           const look = "flex min-h-10 items-center gap-2 rounded-xl px-3 py-2";
           return (
             <Fragment key={l.key}>
-              {l.chapter && l.chapter !== lessons[i - 1]?.chapter && (
-                <li className="px-3 pb-1 pt-4 text-xs font-semibold uppercase tracking-[0.12em] text-dust first:pt-0">{l.chapter}</li>
+              {l.module && l.module !== lessons[i - 1]?.module && <li className="px-3 pb-1 pt-5 font-semibold [overflow-wrap:anywhere] first:pt-0">{l.module}</li>}
+              {l.chapter && (l.chapter !== lessons[i - 1]?.chapter || l.module !== lessons[i - 1]?.module) && (
+                <li className={`px-3 pb-1 first:pt-0 ${l.module === undefined ? "pt-4 text-xs font-semibold uppercase tracking-[0.12em] text-dust" : "pt-2.5 text-sm font-semibold text-dust"}`}>{l.chapter}</li>
               )}
               <li>
                 {l.href ? (

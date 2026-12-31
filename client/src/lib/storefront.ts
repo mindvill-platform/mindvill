@@ -1,6 +1,7 @@
 import "server-only";
 import { cache } from "react";
 import type { AcademyLesson, LessonTitle, ProductKind } from "@/lib/api";
+import type { CourseAccess, Ways } from "@/lib/course-access";
 
 // Public storefront data. No session: anyone can read published products.
 
@@ -14,6 +15,8 @@ export type PublicProduct = {
   price: number; // kobo
   currency: string;
   coverImageUrl: string | null;
+  /** For a course: who can open it */
+  courseAccess: CourseAccess | null;
 };
 export type PublicProductDetail = PublicProduct & {
   contents: { fileCount: number; totalBytes: number; kinds: string[]; lessons: (LessonTitle & { freePreview: boolean })[] };
@@ -48,7 +51,7 @@ export const getStorefront = cache((slug: string) =>
 );
 
 export const getStorefrontProduct = cache((storeSlug: string, productSlug: string) =>
-  publicFetch<{ store: PublicStore; checkout: CheckoutInfo; product: PublicProductDetail; moreFromStore: PublicProduct[] }>(
+  publicFetch<{ store: PublicStore; checkout: CheckoutInfo; product: PublicProductDetail; waysIn: Ways | null; moreFromStore: PublicProduct[] }>(
     `/stores/${encodeURIComponent(storeSlug)}/products/${encodeURIComponent(productSlug)}`,
   ),
 );

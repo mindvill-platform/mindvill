@@ -84,7 +84,7 @@ async function uniqueSlug(storeId: string, title: string, excludeId?: string) {
 const MISSING: Record<Product["kind"], string> = {
   service: "Say what happens after someone pays",
   digital: "Upload at least one file for buyers to download",
-  course: "Publish at least one lesson",
+  course: "Publish at least one page",
 };
 
 /** Why a product can't be published yet, or an empty list if it can. */

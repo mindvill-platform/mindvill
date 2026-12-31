@@ -68,8 +68,15 @@ split over several requests, and every finished section is saved on the way. Wit
 without that variable the job refuses to run. It also needs `RESEND_API_KEY`: until emails can be sent, nothing is
 marked as sent, and creators still see the same dates in their dashboard. The emails go out only while Pro is on sale.
 
-A creator hears from us 3 days before Pro ends and on the day it ends. If they have courses, they also hear 3 days
-before the courses close and when they do, which is 7 days after Pro ends (`GRACE_DAYS` in `src/services/teaching.ts`).
+A creator hears from us 3 days before Pro ends and on the day it ends. If they have courses or a community, they also
+hear 3 days before those close and when they do, which is 7 days after Pro ends (`GRACE_DAYS` in `src/services/teaching.ts`).
+
+## Community emails and event reminders
+
+The same two variables cover these: replies, announcements, and reminders a day and an hour before an event. Visits to a
+community send whatever is due, and so does the daily job. For the one-hour reminder to be on time in a quiet
+community, call `GET /cron/community` with `Authorization: Bearer <CRON_SECRET>` every 5 to 10 minutes from any
+scheduler. Vercel's Hobby plan only allows daily jobs, so don't add it to `vercel.json` there: the deploy would fail.
 
 ## Good to know
 

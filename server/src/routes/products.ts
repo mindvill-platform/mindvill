@@ -3,7 +3,7 @@ import { z } from "zod";
 import { requireAuth, getAuth } from "../middleware/auth.js";
 import { HttpError } from "../lib/errors.js";
 import { lessonInput } from "../lib/lesson.js";
-import { createLesson, createModule, deleteLesson, deleteModule, getOwnLesson, lessonsForOwner, modulesOf, moveLesson, moveModule, renameModule, updateLesson } from "../services/courses.js";
+import { createLesson, createModule, deleteLesson, deleteModule, getOwnLesson, lessonsForOwner, modulesOf, moveChapter, moveLesson, moveModule, renameChapter, renameModule, updateLesson } from "../services/courses.js";
 import { studentsOf } from "../services/learning.js";
 import { teachingFor } from "../services/teaching.js";
 import {
@@ -203,5 +203,21 @@ productsRouter.post("/:productId/modules/:moduleId/move", async (req, res) => {
   const { productId, moduleId } = params(req);
   const { direction } = z.object({ direction: z.enum(["up", "down"]) }).parse(req.body ?? {});
   await moveModule(getAuth(req).id, productId, moduleId!, direction);
+  res.json({ ok: true });
+});
+
+// A chapter is a name shared by some pages of a module, so it's found by that name
+const chapterOf = z.object({ moduleId: z.uuid().nullable(), chapter: z.string().min(1).max(200) });
+
+// PUT …/chapters: rename one, or with a null title take it away and keep its pages
+productsRouter.put("/:productId/chapters", async (req, res) => {
+  const { title, ...chapter } = chapterOf.extend({ title: z.string().trim().min(2, "Use at least 2 characters").max(80, "Use 80 characters or fewer").nullable() }).parse(req.body ?? {});
+  await renameChapter(getAuth(req).id, params(req).productId, chapter, title);
+  res.json({ ok: true });
+});
+
+productsRouter.post("/:productId/chapters/move", async (req, res) => {
+  const { direction, ...chapter } = chapterOf.extend({ direction: z.enum(["up", "down"]) }).parse(req.body ?? {});
+  await moveChapter(getAuth(req).id, params(req).productId, chapter, direction);
   res.json({ ok: true });
 });

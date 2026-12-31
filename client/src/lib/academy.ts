@@ -1,6 +1,6 @@
 import "server-only";
 import { cacheLife } from "next/cache";
-import type { AcademyLesson, CourseOutline } from "./api";
+import type { AcademyLesson, CourseOutline, CreatorCourse } from "./api";
 
 // The Academy for people without an account: what's in it, and the first lesson of each course.
 
@@ -12,17 +12,20 @@ async function load<T>(path: string): Promise<T | null> {
   return (await res.json()) as T;
 }
 
-/** The published courses. Null if they can't be loaded. Kept for a minute, so a busy day doesn't reach the database. */
-export async function getPublicCourses(): Promise<CourseOutline[] | null> {
+/** The Academy's own courses and Pro creators' courses. Null if they can't be loaded. Kept for a minute, so a busy day doesn't reach the database. */
+export async function getPublicAcademy(): Promise<{ courses: CourseOutline[]; creators: CreatorCourse[] } | null> {
   "use cache";
   cacheLife({ stale: 30, revalidate: 60, expire: 3600 });
   try {
-    return (await load<{ courses: CourseOutline[] }>(""))?.courses ?? null;
+    return await load<{ courses: CourseOutline[]; creators: CreatorCourse[] }>("");
   } catch (error) {
     console.error("[academy] Couldn't load the courses:", error);
     return null;
   }
 }
+
+/** Just our own courses */
+export const getPublicCourses = async () => (await getPublicAcademy())?.courses ?? null;
 
 /** A course's first lesson. Null for any other lesson: those need an account. */
 export async function getFreeLesson(course: string, lesson: string): Promise<AcademyLesson | null> {

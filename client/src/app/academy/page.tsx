@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { CoverFan } from "@/components/academy/cover";
+import { CreatorCourses } from "@/components/academy/creator-courses";
 import { CourseShelf } from "@/components/academy/outline";
-import { getPublicCourses, publicCoursePath, thenOpen } from "@/lib/academy";
+import { getPublicAcademy, publicCoursePath, thenOpen } from "@/lib/academy";
 import { brand } from "@/lib/brand";
 
 const description = "Free short courses for people in Nigeria and across Africa who want to earn from what they know. Read the first lesson of any course without an account.";
@@ -11,7 +12,9 @@ export const metadata: Metadata = { title: "Academy: free courses", description,
 const cta = "inline-flex h-14 items-center rounded-full px-8 text-lg font-semibold transition-colors";
 
 export default async function PublicAcademy() {
-  const courses = await getPublicCourses();
+  const academy = await getPublicAcademy();
+  const courses = academy?.courses;
+  const creators = academy?.creators ?? [];
   return (
     <>
       <div className="bg-frost">
@@ -32,8 +35,15 @@ export default async function PublicAcademy() {
       <div className="mx-auto max-w-6xl px-5 py-16 lg:px-8 lg:py-20">
         {courses?.length ? (
           <CourseShelf courses={courses} href={(c) => publicCoursePath(c.slug)} />
-        ) : (
+        ) : creators.length > 0 ? null : (
           <p className="rounded-2xl border border-dashed border-ice p-10 text-center text-lg text-slate-ink">{courses ? "The first courses are on their way." : "We couldn’t load the courses. Refresh the page to try again."}</p>
+        )}
+        {creators.length > 0 && (
+          <section className={courses?.length ? "mt-16" : ""}>
+            <h2 className="font-headline text-4xl leading-tight text-night sm:text-5xl">Learn from creators</h2>
+            <p className="mb-7 mt-2 max-w-xl text-lg text-slate-ink">Courses by people who do the work. Some are free, some have a price, and some come with a community.</p>
+            <CreatorCourses courses={creators} inside={false} />
+          </section>
         )}
       </div>
     </>

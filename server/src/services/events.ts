@@ -59,7 +59,7 @@ export async function createEvent({ community, member }: Inside, input: EventInp
 const going = (eventId: string) =>
   db.select({ id: communityMembers.id, emailEvents: communityMembers.emailEvents }).from(communityRsvps).innerJoin(communityMembers, and(eq(communityMembers.id, communityRsvps.memberId), isActive)).where(eq(communityRsvps.eventId, eventId));
 
-const when = new Intl.DateTimeFormat("en-NG", { timeZone: "Africa/Lagos", weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
+const when = new Intl.DateTimeFormat("en-NG", { timeZone: "Africa/Lagos", weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit", hour12: true });
 
 async function tellThem(event: CommunityEvent, by: string, text: string) {
   const people = (await going(event.id)).filter((p) => p.id !== by);

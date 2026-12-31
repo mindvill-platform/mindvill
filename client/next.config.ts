@@ -10,6 +10,8 @@ const nextConfig: NextConfig = {
   async redirects() {
     return [
       ...["terms", "privacy", "refunds"].map((doc) => ({ source: `/${doc}`, destination: `/legal/${doc}`, permanent: true })),
+      // Courses moved out of Products into their own workspace
+      { source: "/dashboard/products/:course/lessons/:rest*", destination: "/dashboard/courses/:course", permanent: false },
       { source: "/register", destination: "/signup", permanent: false },
     ];
   },

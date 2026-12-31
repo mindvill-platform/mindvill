@@ -1,9 +1,9 @@
 import { PageWorking } from "@/components/ui/working";
 import { Suspense, type ReactNode } from "react";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import type { Metadata } from "next";
-import { apiFetch, ApiError, type OwnLessonTitle, type ProductDetail, type ProductKind, type Teaching } from "@/lib/api";
+import { apiFetch, ApiError, type ProductDetail, type ProductKind } from "@/lib/api";
 import { getCurrentUser } from "@/lib/auth";
 import { koboToInput } from "@/lib/money";
 import { getFeeTerms, getMyStore } from "@/lib/data";
@@ -12,8 +12,6 @@ import { Alert } from "@/components/ui/alert";
 import { ProductForm } from "../product-form";
 import { updateProductAction } from "../actions";
 import { StatusBadge } from "../status-badge";
-import { CourseNotice } from "../course-notice";
-import { LessonsPanel } from "./lessons-panel";
 import { CoverUploader } from "./cover-uploader";
 import { FilesUploader } from "./files-uploader";
 import { DeleteProductButton, PublishPanel } from "./publish-panel";
@@ -23,15 +21,14 @@ export const metadata: Metadata = { title: "Edit" };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-const FILES: Record<ProductKind, string> = {
+type Kind = Exclude<ProductKind, "course">;
+const FILES: Record<Kind, string> = {
   digital: "What buyers download after paying. Kept private until they buy.",
   service: "Anything clients should have once they’ve paid, such as a form to fill in or a price guide.",
-  course: "Things students download, such as a workbook or templates. Videos go in the lessons.",
 };
-const SAVED: Record<ProductKind, string> = {
+const SAVED: Record<Kind, string> = {
   digital: "Saved as a draft. Now upload what buyers get, then publish.",
   service: "Your service is saved as a draft. Add a cover if you have one, then publish.",
-  course: "Your course is saved as a draft. Now add the first lesson, then publish.",
 };
 
 export default function ProductPage({ params, searchParams }: PageProps<"/dashboard/products/[productId]">) {
@@ -65,9 +62,8 @@ async function ProductEditor({ params, searchParams }: PageProps<"/dashboard/pro
 
   const store = product.status === "published" ? await getMyStore().catch(() => null) : null;
   const { kind } = product;
+  if (kind === "course") redirect(`/dashboard/courses/${product.id}`); // courses have their own workspace
   const digital = kind === "digital";
-  const course = kind === "course" ? await apiFetch<{ lessons: OwnLessonTitle[]; teaching: Teaching }>(`/products/${product.id}/lessons`) : null;
-  const closed = course !== null && !course.teaching.allowed; // Pro has ended, and so has the grace
   const liveUrl = store ? productUrl(store.slug, product.slug) : null;
 
   const files = (
@@ -100,27 +96,21 @@ async function ProductEditor({ params, searchParams }: PageProps<"/dashboard/pro
           .
         </Alert>
       )}
-      {course && <CourseNotice />}
       {fromBuilder && product.status === "draft" && (
         <Alert tone="success">
           It&apos;s in your store as a draft, so buyers can&apos;t see it yet. Open the PDF and read it through, check the price, then publish.
         </Alert>
       )}
-      {isNew && product.status === "draft" && (!digital || product.files.length === 0) && !course?.lessons.length && (
+      {isNew && product.status === "draft" && (!digital || product.files.length === 0) && (
         <Alert tone="success">{SAVED[kind]}</Alert>
       )}
 
       <div className="grid gap-6 lg:grid-cols-[1fr_17rem]">
         <div className="min-w-0 space-y-6">
           {digital && files}
-          {course && (
-            <Card title="Lessons">
-              <LessonsPanel productId={product.id} lessons={course.lessons} canEdit={course.teaching.allowed} />
-            </Card>
-          )}
           <Card title="Details">
             <ProductForm
-              kind={product.kind}
+              kind={kind}
               action={updateProductAction.bind(null, product.id)}
               initial={{ title: product.title, price: koboToInput(product.price), description: product.description ?? "", nextSteps: product.nextSteps ?? "" }}
               submitLabel="Save changes"
@@ -128,15 +118,14 @@ async function ProductEditor({ params, searchParams }: PageProps<"/dashboard/pro
               fees={await getFeeTerms()}
             />
           </Card>
-          {!digital && !(closed && product.files.length === 0) && files}
+          {!digital && files}
         </div>
         <div className="min-w-0 space-y-6">
           <Card title={product.status === "published" ? "Live" : "Publish"}>
             <PublishPanel
               productId={product.id}
               status={product.status}
-              problems={closed ? [...product.publishProblems, "Go Pro again"] : product.publishProblems}
-              note={closed ? "People can see this, but can’t join until you go Pro again." : undefined}
+              problems={product.publishProblems}
             />
           </Card>
           <Card title="Cover image">

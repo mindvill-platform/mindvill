@@ -1,8 +1,9 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { LessonList } from "@/components/academy/lesson-list";
-import { getDelivery, type StudentLesson } from "@/lib/delivery";
+import { CourseHome } from "@/components/academy/course-home";
+import { PageFiles } from "@/components/academy/page-files";
+import { getDelivery } from "@/lib/delivery";
 import { formatBytes, formatNaira } from "@/lib/money";
 import { LinkedText } from "@/components/storefront/linked-text";
 import { Cover, StorefrontShell } from "@/components/storefront/parts";
@@ -22,7 +23,7 @@ const ERRORS: Record<string, string> = {
   failed: "The download didn't start. Please try again.",
 };
 
-const READY = { digital: "Your files are ready.", service: "Your order is confirmed.", course: "Your course is ready." };
+const READY = { digital: "Your files are ready.", service: "Your order is confirmed." };
 
 export default function DownloadPage({ params, searchParams }: PageProps<"/download/[token]">) {
   return (
@@ -42,8 +43,22 @@ async function Purchase({ params, searchParams }: PageProps<"/download/[token]">
   const { order, store, product, files, nextSteps, downloadsLeftToday, lessons } = data;
   const digital = product.kind === "digital";
   const service = product.kind === "service";
-  const course = product.kind === "course";
   const errorText = typeof error === "string" ? ERRORS[error] : undefined;
+  const problem = errorText && <p role="alert" className="rounded-2xl bg-amber-50 px-4 py-3 text-sm text-amber-900">{errorText}</p>;
+
+  if (product.kind === "course") {
+    return (
+      <div className="animate-rise mx-auto max-w-4xl space-y-6">
+        {problem}
+        {!lessons.some((l) => l.done) && <p className="font-headline text-3xl leading-tight">{order.buyerName ? `Thanks, ${order.buyerName.split(" ")[0]}!` : "Thank you!"} Your course is ready.</p>}
+        <CourseHome course={product} by={<>by <Link href={storePath(store.slug)} className="font-semibold underline-offset-2 hover:underline">{store.name}</Link></>} pages={lessons} href={(p) => lessonPath(token, p.id)} open>
+          <PageFiles files={files} title="Files for the whole course" href={(f) => `/download/${encodeURIComponent(token)}/files/${f.id}`} />
+        </CourseHome>
+        <Keep email={order.buyerEmail} files={files.length > 0 && downloadsLeftToday < 10 ? `${downloadsLeftToday} downloads left today.` : null} />
+        <p className="text-sm text-slate-ink">Questions about a page? Reply to your receipt email to reach {store.name}.</p>
+      </div>
+    );
+  }
 
   return (
     <div className="animate-rise mx-auto max-w-3xl pt-6 sm:pt-10">
@@ -68,11 +83,7 @@ async function Purchase({ params, searchParams }: PageProps<"/download/[token]">
           </div>
         </div>
 
-        {errorText && (
-          <p role="alert" className="mx-4 mt-4 rounded-2xl bg-amber-50 px-4 py-3 text-sm text-amber-900 sm:mx-6">
-            {errorText}
-          </p>
-        )}
+        {problem && <div className="mx-4 mt-4 sm:mx-6">{problem}</div>}
 
         {service && (
           <div className="p-5 sm:p-6">
@@ -81,7 +92,6 @@ async function Purchase({ params, searchParams }: PageProps<"/download/[token]">
             <p className="mt-4 text-sm text-slate-ink">Questions? Reply to your receipt email to reach {store.name}.</p>
           </div>
         )}
-        {course && <CourseHome token={token} lessons={lessons} storeName={store.name} />}
         {(digital || files.length > 0) && (
         <ul className={`divide-y divide-ice ${digital ? "" : "border-t border-ice"}`}>
           {files.map((file) => (
@@ -112,55 +122,36 @@ async function Purchase({ params, searchParams }: PageProps<"/download/[token]">
         )}
       </section>
 
-      <div className="mt-6 grid gap-4 sm:grid-cols-2">
-        <div className="rounded-3xl bg-frost/70 p-5 text-sm leading-relaxed text-slate-ink">
-          <p className="font-semibold text-navy">Keep this link</p>
-          <p className="mt-1">
-            It&apos;s yours and works on any phone or laptop. Bookmark it, or find it again in your email.{" "}
-            {files.length > 0 && downloadsLeftToday < 10 && `${downloadsLeftToday} downloads left today.`}
-          </p>
-        </div>
-        <div className="rounded-3xl bg-frost/70 p-5 text-sm leading-relaxed text-slate-ink">
-          <p className="font-semibold text-navy">All your purchases in one place</p>
-          <p className="mt-1">
-            <Link href="/library" className="font-semibold text-harbour hover:text-navy">
-              Log in or sign up
-            </Link>{" "}
-            with <span className="font-medium text-navy">{order.buyerEmail}</span> to see everything you&apos;ve bought on {brand.name}.
-          </p>
-        </div>
+      <div className="mt-6"><Keep email={order.buyerEmail} files={files.length > 0 && downloadsLeftToday < 10 ? `${downloadsLeftToday} downloads left today.` : null} /></div>
+    </div>
+  );
+}
+
+/** How to get back here */
+function Keep({ email, files }: { email: string; files: string | null }) {
+  return (
+    <div className="grid gap-4 sm:grid-cols-2">
+      <div className="rounded-3xl bg-frost/70 p-5 text-sm leading-relaxed text-slate-ink">
+        <p className="font-semibold text-navy">Keep this link</p>
+        <p className="mt-1">
+          It&apos;s yours and works on any phone or laptop. Bookmark it, or find it again in your email.{" "}
+          {files}
+        </p>
+      </div>
+      <div className="rounded-3xl bg-frost/70 p-5 text-sm leading-relaxed text-slate-ink">
+        <p className="font-semibold text-navy">All your purchases in one place</p>
+        <p className="mt-1">
+          <Link href="/library" className="font-semibold text-harbour hover:text-navy">
+            Log in or sign up
+          </Link>{" "}
+          with <span className="font-medium text-navy">{email}</span> to see everything you&apos;ve bought on {brand.name}.
+        </p>
       </div>
     </div>
   );
 }
 
 const lessonPath = (token: string, id: string) => `/download/${encodeURIComponent(token)}/lessons/${id}`;
-
-/** How far they've got, a button to carry on, and every lesson */
-function CourseHome({ token, lessons, storeName }: { token: string; lessons: StudentLesson[]; storeName: string }) {
-  const next = lessons.find((l) => !l.done) ?? lessons[0];
-  if (!next) return <p className="p-6 text-slate-ink">{storeName} is updating the lessons. Please check back soon.</p>;
-  const done = lessons.filter((l) => l.done).length;
-  return (
-    <div className="p-5 sm:p-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="min-w-48 flex-1">
-          <p className="font-semibold">{done === lessons.length ? "You’ve finished the course. Well done!" : `${done} of ${lessons.length} ${lessons.length === 1 ? "lesson" : "lessons"} done`}</p>
-          <div aria-hidden="true" className="mt-2 h-2 overflow-hidden rounded-full bg-mist">
-            <div className="h-full rounded-full bg-brand" style={{ width: `${(done / lessons.length) * 100}%` }} />
-          </div>
-        </div>
-        <Link href={lessonPath(token, next.id)} className="inline-flex h-12 items-center rounded-full bg-brand px-6 font-semibold text-white hover:bg-brand-dark">
-          {done === 0 ? "Start the course" : done === lessons.length ? "Go through it again" : "Continue"}
-        </Link>
-      </div>
-      <div className="-mx-3 mt-5">
-        <LessonList label="Lessons" lessons={lessons.map((l) => ({ ...l, key: l.id, href: lessonPath(token, l.id) }))} />
-      </div>
-      <p className="mt-4 text-sm text-slate-ink">Questions about a lesson? Reply to your receipt email to reach {storeName}.</p>
-    </div>
-  );
-}
 
 function InvalidLink() {
   return (

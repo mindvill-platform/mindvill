@@ -126,7 +126,7 @@ export async function sendPending() {
 
 // ---------- Event reminders ----------
 
-const lagosTime = new Intl.DateTimeFormat("en-NG", { timeZone: "Africa/Lagos", weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
+const lagosTime = new Intl.DateTimeFormat("en-NG", { timeZone: "Africa/Lagos", weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit", hour12: true });
 
 /**
  * Tells people who said they're going, a day before and an hour before. Each is written once per person

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import type { PublicProduct, PublicStore } from "@/lib/storefront";
+import { accessLabel } from "@/lib/course-access";
 import { formatNaira } from "@/lib/money";
 import { Logo } from "@/components/marketing/logo";
 import { productPath } from "@/lib/site";
@@ -98,7 +99,7 @@ export function ProductCard({ storeSlug, product }: { storeSlug: string; product
           <h3 className="line-clamp-2 font-semibold leading-snug">{product.title}</h3>
           {product.kind !== "digital" && <p className="mt-1 text-sm text-slate-ink">{product.kind === "service" ? "Service" : "Online course"}</p>}
         </div>
-        <p className="font-display tabular shrink-0 text-lg font-medium">{formatNaira(product.price)}</p>
+        <p className="font-display tabular max-w-[45%] shrink-0 text-right text-lg font-medium leading-snug">{product.courseAccess ? accessLabel(product.courseAccess, product.price) : formatNaira(product.price)}</p>
       </div>
     </Link>
   );

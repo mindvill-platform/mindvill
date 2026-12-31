@@ -7,7 +7,7 @@ import { getCurrentUser } from "@/lib/auth";
 import { Appearance } from "@/components/dashboard/appearance";
 import { brand } from "@/lib/brand";
 import { getMyStore, getProfile, getProPlan, initials } from "@/lib/data";
-import { ArrowIcon, BookIcon, ChatIcon, DownloadIcon, LogoutIcon, SparkIcon, StarIcon, StoreIcon, UploadIcon } from "@/components/dashboard/icons";
+import { ArrowIcon, BookIcon, ChatIcon, DownloadIcon, LogoutIcon, PeopleIcon, PlayIcon, SparkIcon, StarIcon, StoreIcon, UploadIcon } from "@/components/dashboard/icons";
 
 export const metadata: Metadata = { title: "More" };
 
@@ -22,6 +22,20 @@ export default function MorePage() {
         <Suspense fallback={null}>
           <ProLink />
         </Suspense>
+        <li className="border-b border-sand">
+          <Link href="/dashboard/courses" className="flex items-center gap-4 px-5 py-4 hover:bg-sand/40">
+            <PlayIcon className="text-forest" />
+            <span className="flex-1 font-medium">Courses</span>
+            <ArrowIcon width={17} height={17} className="text-dust" />
+          </Link>
+        </li>
+        <li className="border-b border-sand">
+          <Link href="/dashboard/community" className="flex items-center gap-4 px-5 py-4 hover:bg-sand/40">
+            <PeopleIcon className="text-forest" />
+            <span className="flex-1 font-medium">Community</span>
+            <ArrowIcon width={17} height={17} className="text-dust" />
+          </Link>
+        </li>
         <li className="border-b border-sand">
           <Link href="/dashboard/builder" className="flex items-center gap-4 px-5 py-4 hover:bg-sand/40">
             <SparkIcon className="text-forest" />
@@ -52,6 +66,13 @@ export default function MorePage() {
         </li>
         <li className="border-t border-sand">
           <Appearance />
+        </li>
+        <li className="border-t border-sand">
+          <Link href="/community" className="flex items-center gap-4 px-5 py-4 hover:bg-sand/40">
+            <PeopleIcon className="text-forest" />
+            <span className="flex-1 font-medium">Communities I’m in</span>
+            <ArrowIcon width={17} height={17} className="text-dust" />
+          </Link>
         </li>
         <li className="border-t border-sand">
           <Link href="/library" className="flex items-center gap-4 px-5 py-4 hover:bg-sand/40">

@@ -4,10 +4,13 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowIcon } from "@/components/dashboard/icons";
 import { CourseCover, CoverArt, CoverFan } from "@/components/academy/cover";
+import { CreatorCourseCard, CreatorCourses } from "@/components/academy/creator-courses";
 import { CourseShelf, Progress } from "@/components/academy/outline";
 import type { AcademyCourse } from "@/lib/api";
 import { getCurrentUser } from "@/lib/auth";
-import { coursePath, getAcademy, getProfile, lessonPath } from "@/lib/data";
+import { brand } from "@/lib/brand";
+import { coursePath, getAcademy, getProfile, getTeaching, lessonPath } from "@/lib/data";
+import { secondary } from "@/lib/looks";
 import { startAction } from "./actions";
 
 export const metadata: Metadata = { title: "Academy" };
@@ -22,20 +25,42 @@ export default function AcademyPage() {
 
 async function Academy() {
   await getCurrentUser();
-  const { welcome, courses } = await getAcademy();
+  const [{ welcome, courses, creators, started }, teaching] = await Promise.all([getAcademy(), getTeaching()]);
   if (welcome && courses.length > 0) return <Welcome courses={courses} />;
   return (
     <div className="space-y-10">
-      <div>
-        <h1 className="font-display text-[1.9rem] font-medium leading-tight tracking-tight sm:text-[2.2rem]">Academy</h1>
-        <p className="mt-2 max-w-2xl text-dust">Learn a skill, then turn it into something you can sell. Every lesson is free.</p>
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 className="font-display text-[1.9rem] font-medium leading-tight tracking-tight sm:text-[2.2rem]">Academy</h1>
+          <p className="mt-2 max-w-2xl text-dust">Learn a skill, then turn it into something you can sell.</p>
+        </div>
+        <Link href="/dashboard/courses" className={secondary}>{teaching.allowed ? "Your own courses" : "Teach a course"}</Link>
       </div>
-      {courses.length === 0 ? (
+      {started.length > 0 && (
+        <section>
+          <h2 className="mb-4 text-xl font-semibold">Courses you’ve started</h2>
+          <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{started.slice(0, 6).map((c) => <li key={c.id} className="flex"><CreatorCourseCard course={c} done={c.done} inside /></li>)}</ul>
+        </section>
+      )}
+      {courses.length === 0 && creators.length === 0 ? (
         <p className="rounded-2xl border border-dashed border-sand p-8 text-center text-dust">The first lessons are on their way.</p>
       ) : (
         <>
           <CarryOn courses={courses} />
-          <CourseShelf courses={courses} href={(c) => coursePath(c.slug)} progress />
+          {courses.length > 0 && (
+            <section>
+              <h2 className="mb-1 text-xl font-semibold">Free from {brand.name}</h2>
+              <p className="mb-4 text-dust">Short courses on skills people pay for, and how to sell them.</p>
+              <CourseShelf courses={courses} href={(c) => coursePath(c.slug)} progress />
+            </section>
+          )}
+          {creators.length > 0 && (
+            <section>
+              <h2 className="mb-1 text-xl font-semibold">From creators</h2>
+              <p className="mb-4 text-dust">Taught by people who sell on {brand.name}. Each creator chooses who can join.</p>
+              <CreatorCourses courses={creators} inside />
+            </section>
+          )}
         </>
       )}
     </div>

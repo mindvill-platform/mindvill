@@ -1,10 +1,11 @@
 // The modules and lessons (pages) of a creator's course: the creator writes them, buyers open them with
 // the private link from their purchase, everyone else with their account (learning.ts), and anyone can
 // open the ones marked as a free preview.
-import { and, asc, count, desc, eq, gt, isNotNull, isNull, lt, max, or, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, inArray, isNotNull, isNull, max, or, sql } from "drizzle-orm";
 import { db } from "../db/index.js";
 import { courseLessons, courseModules, courseProgress, learnerProgress, orders, productFiles, products, stores, type CourseLesson, type Product } from "../db/schema.js";
 import { HttpError } from "../lib/errors.js";
+import { groupBy } from "../lib/group.js";
 import { BUCKETS, removeObjects } from "../lib/storage.js";
 import { parseQuiz, type LessonInput } from "../lib/lesson.js";
 import { getOwnedProduct } from "./products.js";
@@ -14,15 +15,18 @@ type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 export const MAX_LESSONS = 200;
 export const MAX_MODULES = 40;
 
-// Pages outside any module come first, then each module's pages
-const lessonOrder = [sql`(select m.position from course_modules m where m.id = "course_lessons"."module_id") asc nulls first`, asc(courseLessons.position), asc(courseLessons.createdAt)] as const;
+// Pages outside any module come first, then each module's pages. Pages of the same chapter stay together,
+// where the first of them stands, even when one was added later.
+const chapterStarts = sql`(select min(o.position) from course_lessons o where o.product_id = "course_lessons"."product_id" and o.module_id is not distinct from "course_lessons"."module_id"
+  and coalesce(o.chapter, o.id::text) = coalesce("course_lessons"."chapter", "course_lessons"."id"::text)) asc`;
+const lessonOrder = [sql`(select m.position from course_modules m where m.id = "course_lessons"."module_id") asc nulls first`, chapterStarts, asc(courseLessons.position), asc(courseLessons.createdAt)] as const;
 const published = isNotNull(courseLessons.publishedAt);
 const outline = {
   id: courseLessons.id, title: courseLessons.title, chapter: courseLessons.chapter, freePreview: courseLessons.freePreview,
   module: sql<string | null>`(select m.title from course_modules m where m.id = "course_lessons"."module_id")`,
   hasVideo: sql<boolean>`${courseLessons.videoUrl} is not null`, hasQuiz: sql<boolean>`${courseLessons.quiz} <> ''`,
 };
-const notFound = () => new HttpError(404, "Lesson not found", "not_found");
+const notFound = () => new HttpError(404, "Page not found", "not_found");
 
 /** A lesson as a student reads it */
 const forReading = (l: CourseLesson) => ({ id: l.id, title: l.title, body: l.body, videoUrl: l.videoUrl, quiz: parseQuiz(l.quiz).questions });
@@ -53,7 +57,7 @@ export function lessonsForOwner(productId: string) {
 
 async function ownedCourse(ownerId: string, productId: string) {
   const product = await getOwnedProduct(ownerId, productId);
-  if (product.kind !== "course") throw new HttpError(409, "Only a course has lessons", "not_a_course");
+  if (product.kind !== "course") throw new HttpError(409, "Only a course has pages", "not_a_course");
   return product;
 }
 
@@ -90,7 +94,7 @@ export function createLesson(ownerId: string, productId: string, { published: li
   return changeCourse(ownerId, productId, async (tx) => {
     await assertModule(tx, productId, input.moduleId);
     const now = await lastPosition(tx, productId);
-    if ((now?.n ?? 0) >= MAX_LESSONS) throw new HttpError(400, `A course can have up to ${MAX_LESSONS} lessons`, "too_many_lessons");
+    if ((now?.n ?? 0) >= MAX_LESSONS) throw new HttpError(400, `A course can have up to ${MAX_LESSONS} pages`, "too_many_lessons");
     const [lesson] = await tx
       .insert(courseLessons)
       .values({ ...input, productId, position: (now?.last ?? 0) + 1, publishedAt: live ? new Date() : null })
@@ -104,11 +108,11 @@ async function assertCanGo(tx: Tx, product: Product, lesson: CourseLesson) {
   if (!lesson.publishedAt) return;
   const [bought] = await tx.select({ n: count() }).from(orders).where(eq(orders.productId, product.id));
   if (bought?.n) {
-    throw new HttpError(409, "People have bought this course or started paying for it, so its published lessons stay. You can still change what's in this one.", "has_students");
+    throw new HttpError(409, "People have bought this course or started paying for it, so its published pages stay. You can still change what's in this one.", "has_students");
   }
   const [others] = await tx.select({ n: count() }).from(courseLessons).where(and(eq(courseLessons.productId, product.id), published));
   if (product.status === "published" && (others?.n ?? 0) <= 1) {
-    throw new HttpError(409, "This is the course's only published lesson. Publish another one first, or unpublish the course.", "last_lesson");
+    throw new HttpError(409, "This is the course's only published page. Publish another one first, or unpublish the course.", "last_lesson");
   }
 }
 
@@ -144,20 +148,58 @@ export async function deleteLesson(ownerId: string, productId: string, lessonId:
   await removeObjects(BUCKETS.files, files.map((f) => f.path));
 }
 
-/** Swaps places with the one above or below in its module. At the end it does nothing. */
+/** The pages of one part of a course (a module, or the pages outside any), as the blocks they're shown in: each chapter, and each page without one */
+async function blocksIn(tx: Tx, productId: string, moduleId: string | null) {
+  const pages = await tx.select({ id: courseLessons.id, chapter: courseLessons.chapter, position: courseLessons.position }).from(courseLessons)
+    .where(and(eq(courseLessons.productId, productId), moduleId ? eq(courseLessons.moduleId, moduleId) : isNull(courseLessons.moduleId))).orderBy(...lessonOrder);
+  return groupBy(pages, (p) => p.chapter ?? p.id);
+}
+
+/** Gives the pages these blocks hold their old places in the new order */
+async function reorder(tx: Tx, blocks: { id: string; position: number }[][]) {
+  const pages = blocks.flat();
+  const places = pages.map((p) => p.position).sort((a, b) => a - b);
+  for (const [i, page] of pages.entries()) if (page.position !== places[i]) await tx.update(courseLessons).set({ position: places[i]! }).where(eq(courseLessons.id, page.id));
+}
+
+function swap<T>(list: T[], at: number, direction: "up" | "down") {
+  const to = at + (direction === "up" ? -1 : 1);
+  if (at < 0 || to < 0 || to >= list.length) return false;
+  [list[at], list[to]] = [list[to]!, list[at]!];
+  return true;
+}
+
+/** Up or down one place in its chapter, or past the chapter or page next to it when it isn't in one. At the end it does nothing. */
 export function moveLesson(ownerId: string, productId: string, lessonId: string, direction: "up" | "down") {
   return changeCourse(ownerId, productId, async (tx) => {
     const lesson = await lessonIn(tx, productId, lessonId);
-    const up = direction === "up";
-    const [other] = await tx
-      .select({ id: courseLessons.id, position: courseLessons.position })
-      .from(courseLessons)
-      .where(and(eq(courseLessons.productId, productId), lesson.moduleId ? eq(courseLessons.moduleId, lesson.moduleId) : isNull(courseLessons.moduleId), up ? lt(courseLessons.position, lesson.position) : gt(courseLessons.position, lesson.position)))
-      .orderBy(up ? desc(courseLessons.position) : asc(courseLessons.position))
-      .limit(1);
-    if (!other) return;
-    await tx.update(courseLessons).set({ position: other.position }).where(eq(courseLessons.id, lesson.id));
-    await tx.update(courseLessons).set({ position: lesson.position }).where(eq(courseLessons.id, other.id));
+    const blocks = await blocksIn(tx, productId, lesson.moduleId);
+    const at = blocks.findIndex((b) => b.some((p) => p.id === lessonId));
+    if (lesson.chapter ? swap(blocks[at]!, blocks[at]!.findIndex((p) => p.id === lessonId), direction) : swap(blocks, at, direction)) await reorder(tx, blocks);
+  });
+}
+
+type Chapter = { moduleId: string | null; chapter: string };
+
+async function chapterIn(tx: Tx, productId: string, { moduleId, chapter }: Chapter) {
+  const blocks = await blocksIn(tx, productId, moduleId);
+  const at = blocks.findIndex((b) => b[0]!.chapter === chapter);
+  if (at < 0) throw new HttpError(404, "Chapter not found", "not_found");
+  return { blocks, at };
+}
+
+export function moveChapter(ownerId: string, productId: string, chapter: Chapter, direction: "up" | "down") {
+  return changeCourse(ownerId, productId, async (tx) => {
+    const { blocks, at } = await chapterIn(tx, productId, chapter);
+    if (swap(blocks, at, direction)) await reorder(tx, blocks);
+  });
+}
+
+/** title null: takes the chapter away and leaves its pages */
+export function renameChapter(ownerId: string, productId: string, chapter: Chapter, title: string | null) {
+  return changeCourse(ownerId, productId, async (tx) => {
+    const { blocks, at } = await chapterIn(tx, productId, chapter);
+    await tx.update(courseLessons).set({ chapter: title }).where(inArray(courseLessons.id, blocks[at]!.map((p) => p.id)));
   });
 }
 

@@ -8,8 +8,9 @@ import { Alert } from "@/components/ui/alert";
 import { NetPreview } from "@/components/dashboard/net-preview";
 import type { FeeTerms, ProductKind } from "@/lib/api";
 
+type Kind = Exclude<ProductKind, "course">; // courses have their own forms, in dashboard/courses
 type Props = {
-  kind: ProductKind;
+  kind: Kind;
   isNew?: boolean;
   action: (prev: ProductFormState, formData: FormData) => Promise<ProductFormState>;
   initial?: { title: string; price: string; description: string; nextSteps?: string };
@@ -19,10 +20,9 @@ type Props = {
   fees?: FeeTerms | null | undefined;
 };
 
-const WORDS: Record<ProductKind, { title: string; example: string; price: string; about: string }> = {
+const WORDS: Record<Kind, { title: string; example: string; price: string; about: string }> = {
   digital: { title: "Title", example: "e.g. Social media template pack", price: "5,000", about: "What’s in it? Who is it for? What can they do with it?" },
   service: { title: "Name of the service", example: "e.g. Logo and brand kit", price: "50,000", about: "What’s included? How long does it take? What do you need from the client?" },
-  course: { title: "Name of the course", example: "e.g. Bread baking for beginners", price: "15,000", about: "What will they be able to do at the end? Who is it for? What do they need to start?" },
 };
 
 export function ProductForm({ kind, isNew = false, action, initial, submitLabel, pendingLabel, fees }: Props) {
