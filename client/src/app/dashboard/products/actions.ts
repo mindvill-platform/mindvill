@@ -116,7 +116,7 @@ export async function requestUploadAction(
 }
 
 /** Step 3: after the browser has uploaded it, record the file on the product. */
-export async function confirmFileAction(id: string, file: { path: string; fileName: string; mimeType: string }): Promise<ActionResult> {
+export async function confirmFileAction(id: string, file: { path: string; fileName: string; mimeType: string; lessonId?: string }): Promise<ActionResult> {
   await getCurrentUser();
   try {
     await apiFetch(`/products/${productId.parse(id)}/files`, { method: "POST", body: JSON.stringify(file) });

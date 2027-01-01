@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type ComponentType, type KeyboardEvent, type SVGProps } from "react";
 import { productsToFind } from "@/app/dashboard/find-action";
-import { BookIcon, BoxIcon, ChartIcon, ChatIcon, CloseIcon, DotsIcon, DownloadIcon, HomeIcon, MoonIcon, PlayIcon, PlusIcon, SearchIcon, SparkIcon, StarIcon, StoreIcon, UploadIcon, WalletIcon } from "./icons";
+import { BookIcon, BoxIcon, ChartIcon, ChatIcon, CloseIcon, DotsIcon, DownloadIcon, HomeIcon, MoonIcon, PeopleIcon, PlayIcon, PlusIcon, SearchIcon, SparkIcon, StarIcon, StoreIcon, UploadIcon, WalletIcon } from "./icons";
 import { brand } from "@/lib/brand";
 
 const OPEN = "mv:find";
@@ -13,7 +13,8 @@ type Place = { href: string; title: string; more: string; icon: ComponentType<SV
 // `more` is shown beside the name and searched too, so other words for the same thing work
 const PLACES: Place[] = [
   { href: "/dashboard/products/new", title: "New product", more: "Add something to sell", icon: PlusIcon },
-  { href: "/dashboard/products/new?type=course", title: "New online course", more: "Lessons, video, quizzes, teach", icon: PlayIcon },
+  { href: "/dashboard/courses", title: "Courses", more: "Teach, modules, pages, video, quizzes", icon: PlayIcon },
+  { href: "/dashboard/community", title: "Community", more: "Members, posts, events, invites", icon: PeopleIcon },
   { href: "/dashboard/builder", title: brand.ai, more: "AI product builder, turn an idea into a digital product", icon: SparkIcon },
   { href: "/dashboard/sales", title: "Sales", more: "Orders, record a bank transfer, give access", icon: ChartIcon },
   { href: "/dashboard/payouts", title: "Earnings", more: "Money, fees, statements, bank account", icon: WalletIcon },
@@ -24,6 +25,7 @@ const PLACES: Place[] = [
   { href: "/dashboard/support", title: "Support", more: "Tickets, help", icon: ChatIcon },
   { href: "/dashboard/more", title: "Appearance", more: "Light or dark mode", icon: MoonIcon },
   { href: "/dashboard/pro", title: "Pro", more: "Plan, AI, online courses", icon: StarIcon },
+  { href: "/community", title: "Communities I’m in", more: "Feed, events, courses", icon: PeopleIcon },
   { href: "/library", title: "My purchases", more: "Things you bought", icon: DownloadIcon },
   { href: "/dashboard", title: "Home", more: "Overview", icon: HomeIcon },
   { href: "/dashboard/more", title: "More", more: "Account, log out", icon: DotsIcon },

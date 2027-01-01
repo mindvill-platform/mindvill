@@ -1,6 +1,6 @@
 import "server-only";
 import { cache } from "react";
-import { apiFetch, type AcademyCourse, type EarningsTotals, type FeeTerms, type Insights, type PayoutAccount, type ProductSummary, type ProPlan, type Profile, type Store, type Teaching } from "./api";
+import { apiFetch, type AcademyCourse, type CreatorCourse, type EarningsTotals, type FeeTerms, type Insights, type PayoutAccount, type ProductSummary, type ProPlan, type Profile, type Store, type Teaching } from "./api";
 
 // Deduplicated per request: the layout and the page can both ask without a second API call.
 export const getProfile = cache(async () => (await apiFetch<{ profile: Profile }>("/me")).profile);
@@ -55,8 +55,8 @@ export const getTeaching = cache(async (): Promise<Teaching> => {
   const pro = await getProPlan();
   return pro ? { allowed: pro.courses.allowed, until: pro.courses.closeAt } : { allowed: true, until: null };
 });
-/** The Academy's courses. welcome: they're opening it for the first time. */
-export const getAcademy = cache(() => apiFetch<{ welcome: boolean; courses: AcademyCourse[] }>("/academy"));
+/** The Academy's own courses, Pro creators' courses, and the creators' ones this person has started. welcome: they're opening it for the first time. */
+export const getAcademy = cache(() => apiFetch<{ welcome: boolean; courses: AcademyCourse[]; creators: CreatorCourse[]; started: (CreatorCourse & { done: number })[] }>("/academy"));
 export const coursePath = (course: string) => `/dashboard/academy/${course}`;
 export const lessonPath = (course: string, lesson: string) => `/dashboard/academy/${course}/${lesson}`;
 export const getMyProducts = cache(async () => (await apiFetch<{ products: ProductSummary[] }>("/products")).products);

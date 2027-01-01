@@ -1,12 +1,13 @@
 // What buyers can see. Only published products that no admin took down, from stores that
 // aren't on hold (a held store reads as not found), and only fields that are safe to show:
 // no owner ids, no storage paths, no file names.
-import { and, asc, desc, eq, isNull } from "drizzle-orm";
+import { and, asc, desc, eq, isNull, sql } from "drizzle-orm";
 import { db } from "../db/index.js";
 import { productFiles, products, stores } from "../db/schema.js";
 import { HttpError } from "../lib/errors.js";
 import { checkoutInfo } from "./checkout.js";
-import { publicOutline } from "./courses.js";
+import { courseFile, publicOutline } from "./courses.js";
+import { waysIn } from "./learning.js";
 
 const storeFields = { name: stores.name, slug: stores.slug, bio: stores.bio, logoUrl: stores.logoUrl };
 const productFields = {
@@ -18,7 +19,11 @@ const productFields = {
   price: products.price,
   currency: products.currency,
   coverImageUrl: products.coverImageUrl,
+  courseAccess: products.courseAccess, // null unless it's a course
 };
+
+// A private course is only for people the creator adds, so it isn't in any list
+export const notPrivate = sql`${products.courseAccess} is distinct from 'private'`;
 
 async function findStore(slug: string) {
   const [store] = await db.select({ id: stores.id, ...storeFields }).from(stores).where(and(eq(stores.slug, slug), isNull(stores.heldAt))).limit(1);
@@ -31,7 +36,7 @@ export async function getStorefront(slug: string) {
   const items = await db
     .select(productFields)
     .from(products)
-    .where(and(eq(products.storeId, id), eq(products.status, "published"), isNull(products.blockedAt)))
+    .where(and(eq(products.storeId, id), eq(products.status, "published"), isNull(products.blockedAt), notPrivate))
     .orderBy(desc(products.createdAt));
   return { store, products: items };
 }
@@ -55,19 +60,20 @@ export async function getStorefrontProduct(storeSlug: string, productSlug: strin
   const files = await db
     .select({ fileName: productFiles.fileName, sizeBytes: productFiles.sizeBytes, mimeType: productFiles.mimeType })
     .from(productFiles)
-    .where(and(eq(productFiles.productId, product.id), eq(productFiles.isActive, true)))
+    .where(and(eq(productFiles.productId, product.id), eq(productFiles.isActive, true), courseFile))
     .orderBy(asc(productFiles.createdAt));
 
   const more = await db
     .select(productFields)
     .from(products)
-    .where(and(eq(products.storeId, id), eq(products.status, "published"), isNull(products.blockedAt)))
+    .where(and(eq(products.storeId, id), eq(products.status, "published"), isNull(products.blockedAt), notPrivate))
     .orderBy(desc(products.createdAt))
     .limit(5);
 
   return {
     store,
     checkout: await checkoutInfo(id, product),
+    waysIn: product.kind === "course" ? await waysIn(product.id) : null,
     product: {
       ...product,
       // What's included, without revealing file names before purchase

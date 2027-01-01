@@ -19,7 +19,7 @@ export async function ProBanner() {
       <p className="min-w-0 flex-1 basis-72">
         {pro.active ? "Your Pro plan ends on " : "Your Pro plan ended on "}
         <strong className="font-semibold">{longDate.format(new Date(pro.until))}</strong>.
-        {closeAt && closeAt.getTime() > now && ` You can still add lessons and take new students until ${longDate.format(closeAt)}.`}
+        {closeAt && closeAt.getTime() > now && ` Your courses stay open until ${longDate.format(closeAt)}.`}
       </p>
       <Link href="/dashboard/pro" className="inline-flex h-10 items-center rounded-full bg-accent px-4 text-sm font-semibold text-white hover:bg-accent-dark">
         {pro.active ? "Add more time" : "Go Pro again"}

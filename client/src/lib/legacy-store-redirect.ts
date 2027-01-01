@@ -6,7 +6,7 @@
 // (mirrors RESERVED in server/src/lib/slug.ts). A new top-level page (like /admin) must be
 // in one of these lists, or the proxy would send it to /creator/<page>.
 const APP_ROUTES = new Set([
-  "academy", "admin", "auth", "check-email", "creator", "dashboard", "download", "forgot-password", "library",
+  "academy", "admin", "auth", "check-email", "creator", "dashboard", "download", "forgot-password", "library", "learn", "community", "communities", "unsubscribe",
   "login", "reset-password", "signup",
   // Reserved store names: pages the app has or will have
   "about", "account", "api", "app", "billing", "blog", "cart", "checkout", "contact", "creators", "docs",

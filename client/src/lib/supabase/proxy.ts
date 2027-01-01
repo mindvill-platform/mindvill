@@ -3,7 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { getSupabaseConfig } from "./config";
 
 // Pages that need a signed-in user
-const PROTECTED_PREFIXES = ["/dashboard", "/reset-password", "/library", "/admin"];
+const PROTECTED_PREFIXES = ["/dashboard", "/reset-password", "/library", "/admin", "/learn"];
 // Pages a signed-in user has no reason to see
 const AUTH_PAGES = ["/login", "/signup"];
 
@@ -44,7 +44,8 @@ export async function updateSession(request: NextRequest) {
     return redirectKeepingCookies(new URL(`/dashboard${pathname}`, request.url), response);
   }
 
-  if (!isSignedIn && PROTECTED_PREFIXES.some((p) => matches(pathname, p))) {
+  // A community has a front door anyone can see; the list of your own needs you
+  if (!isSignedIn && (pathname === "/community" || PROTECTED_PREFIXES.some((p) => matches(pathname, p)))) {
     const loginUrl = new URL("/login", request.url);
     loginUrl.searchParams.set("next", pathname + search);
     return redirectKeepingCookies(loginUrl, response);

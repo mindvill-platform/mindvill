@@ -120,6 +120,13 @@
       "when": 1798679084400,
       "tag": "0016_free_academy",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1798703728586,
+      "tag": "0017_communities",
+      "breakpoints": true
     }
   ]
 }

@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { LessonPage } from "@/components/academy/lesson-page";
+import { PageFiles } from "@/components/academy/page-files";
 import { StorefrontShell } from "@/components/storefront/parts";
 import { finishDeliveredLesson, getDeliveredLesson } from "@/lib/delivery";
 
@@ -39,11 +40,13 @@ async function Lesson({ params }: Pick<Props, "params">) {
   return (
     <div className="pt-6 text-ink sm:pt-8">
       <LessonPage
+        noun="Page"
         courseTitle={product.title}
         crumb={<Link href={coursePath(token)} className="font-semibold text-accent">← {product.title}</Link>}
         lesson={lesson}
         lessons={lessons.map((l) => ({ ...l, key: l.id, href: `${coursePath(token)}/lessons/${l.id}` }))}
         current={lesson.id}
+        files={<PageFiles files={lesson.files} title="Files on this page" href={(f) => `${coursePath(token)}/files/${f.id}`} />}
         finish={(next) => finish.bind(null, token, lesson.id, next)}
       />
     </div>

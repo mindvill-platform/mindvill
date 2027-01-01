@@ -16,9 +16,9 @@ export const metadata: Metadata = { title: "Pro" };
 
 // What Pro gives. Creators pay because of this list, so a feature is ready only once it's live.
 const included = (builder: boolean): { title: string; text: string; ready: boolean; href?: string }[] => [
-  { title: "Online courses", text: "Teach what you know with text, video and quizzes, and sell the course from your store. If you stop paying, students keep what they bought.", ready: true, href: "/dashboard/products/new?type=course" },
+  { title: "Online courses", text: "Teach with modules, pages, video, files and quizzes. Make a course free, sell it, or keep it for your community. If you stop paying, students keep what they have.", ready: true, href: "/dashboard/courses" },
   { title: brand.ai, text: "Describe who you want to help. It finds the idea, writes the product and puts it in your store. There's a limit on how much it writes each day and each month.", ready: builder, href: "/dashboard/builder" },
-  { title: "Your own community", text: "A place for the people who follow your work to talk, ask questions and learn together.", ready: false },
+  { title: "Your own community", text: "A place for your buyers to talk, take your courses and join live events. Free to join, or it comes with what you sell. If you stop paying, members can still read everything.", ready: true, href: "/dashboard/community" },
 ];
 
 export default function ProPage({ searchParams }: PageProps<"/dashboard/pro">) {

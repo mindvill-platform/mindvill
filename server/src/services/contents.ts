@@ -7,7 +7,7 @@ export type Contents = { fileCount: number; lessonCount: number };
 
 /** Columns for any query that selects from products */
 export const contentCounts = {
-  fileCount: sql<number>`(select count(*) from product_files pf where pf.product_id = "products"."id" and pf.is_active)`.mapWith(Number),
+  fileCount: sql<number>`(select count(*) from product_files pf where pf.product_id = "products"."id" and pf.is_active and pf.lesson_id is null)`.mapWith(Number),
   lessonCount: sql<number>`(select count(*) from course_lessons cl where cl.product_id = "products"."id" and cl.published_at is not null)`.mapWith(Number),
 };
 

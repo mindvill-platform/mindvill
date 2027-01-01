@@ -167,3 +167,40 @@ export const MenuIcon = (p: P) => (
 export const NewChatIcon = (p: P) => (
   <svg {...base(p)}><path d="M12 5H7a2.5 2.5 0 0 0-2.5 2.5v9A2.5 2.5 0 0 0 7 19h9a2.5 2.5 0 0 0 2.5-2.5V12" /><path d="m10 14 .6-2.8 7.1-7.1a1.3 1.3 0 0 1 1.9 0l.3.3a1.3 1.3 0 0 1 0 1.9l-7.1 7.1L10 14Z" /></svg>
 );
+// Courses and communities
+export const HeartIcon = (p: P) => (
+  <svg {...base(p)}><path d="M12 19.5S4.5 15.2 4.5 9.6A4.1 4.1 0 0 1 12 7.3a4.1 4.1 0 0 1 7.5 2.3c0 5.6-7.5 9.9-7.5 9.9Z" /></svg>
+);
+export const PinIcon = (p: P) => (
+  <svg {...base(p)}><path d="M9 4h6l-.8 5.6 3.3 3.4h-11l3.3-3.4L9 4ZM12 13v7" /></svg>
+);
+export const PeopleIcon = (p: P) => (
+  <svg {...base(p)}><circle cx="9" cy="8.5" r="3.2" /><path d="M3.5 19a5.5 5.5 0 0 1 11 0M15.5 5.6a3.2 3.2 0 0 1 0 5.8M17 14.2a5.5 5.5 0 0 1 3.5 4.8" /></svg>
+);
+export const BellIcon = (p: P) => (
+  <svg {...base(p)}><path d="M6.5 16.5V11a5.5 5.5 0 0 1 11 0v5.5l1.5 1.5H5l1.5-1.5ZM10 20.5h4" /></svg>
+);
+export const TrophyIcon = (p: P) => (
+  <svg {...base(p)}><path d="M7.5 4.5h9V10a4.5 4.5 0 0 1-9 0V4.5ZM7.5 6H4.5v1.5A3 3 0 0 0 7.6 10.5M16.5 6h3v1.5a3 3 0 0 1-3.1 3M12 14.5V18M8.5 19.5h7" /></svg>
+);
+export const FlagIcon = (p: P) => (
+  <svg {...base(p)}><path d="M6 20.5V4.5h11l-2 4 2 4H6" /></svg>
+);
+export const GearIcon = (p: P) => (
+  <svg {...base(p)}><path d="M4 7.5h9M17 7.5h3M4 16.5h3M11 16.5h9" /><circle cx="15" cy="7.5" r="2" /><circle cx="9" cy="16.5" r="2" /></svg>
+);
+export const ImageIcon = (p: P) => (
+  <svg {...base(p)}><rect x="4" y="5" width="16" height="14" rx="2.5" /><circle cx="9" cy="10" r="1.5" /><path d="m5 17 4.5-4 3 2.5L16 12l4 4" /></svg>
+);
+export const FileIcon = (p: P) => (
+  <svg {...base(p)}><path d="M7 3.5h7l4 4v13H7a1.5 1.5 0 0 1-1.5-1.5V5A1.5 1.5 0 0 1 7 3.5ZM14 3.5v4h4" /></svg>
+);
+export const TrashIcon = (p: P) => (
+  <svg {...base(p)}><path d="M5 7h14M10 7V4.5h4V7M7 7l.8 12.5h8.4L17 7" /></svg>
+);
+export const LinkIcon = (p: P) => (
+  <svg {...base(p)}><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" /></svg>
+);
+export const MegaphoneIcon = (p: P) => (
+  <svg {...base(p)}><path d="M4.5 10v4H8l8.5 4V6L8 10H4.5ZM8.5 14.5l1.2 5H12l-1-4M19 10.5a2 2 0 0 1 0 3" /></svg>
+);

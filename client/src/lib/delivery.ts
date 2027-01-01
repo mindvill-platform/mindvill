@@ -1,7 +1,7 @@
 import "server-only";
 import { brand } from "@/lib/brand";
 import { cache } from "react";
-import type { AcademyLesson, LessonTitle, ProductKind } from "@/lib/api";
+import type { AcademyLesson, LessonFile, LessonTitle, ProductKind } from "@/lib/api";
 
 // What a buyer paid for. The secret token in the link is the only key: no session needed.
 
@@ -17,7 +17,7 @@ export type Delivery = {
   lessons: StudentLesson[];
 };
 export type StudentLesson = LessonTitle & { done: boolean };
-export type DeliveredLesson = { store: { name: string; slug: string }; product: { title: string }; lesson: AcademyLesson; lessons: StudentLesson[] };
+export type DeliveredLesson = { store: { name: string; slug: string }; product: { title: string }; lesson: AcademyLesson & { files: LessonFile[] }; lessons: StudentLesson[] };
 
 function apiBase() {
   const base = (process.env.NEXT_PUBLIC_API_URL ?? "").replace(/\/+$/, "");

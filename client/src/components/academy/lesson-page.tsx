@@ -20,7 +20,7 @@ export function LessonContent({ lesson }: { lesson: AcademyLesson }) {
 }
 
 /** A lesson with the course's other lessons beside it. The Academy and creators' courses both use it. */
-export function LessonPage({ courseTitle, crumb, lesson, lessons, current, finish }: {
+export function LessonPage({ courseTitle, crumb, lesson, lessons, current, finish, noun = "Lesson", files }: {
   courseTitle: string;
   /** Above the title: the way back to the course */
   crumb: ReactNode;
@@ -29,11 +29,16 @@ export function LessonPage({ courseTitle, crumb, lesson, lessons, current, finis
   current: string;
   /** Records it as done and opens the next lesson, or the course after the last one */
   finish: (nextPath: string | null) => () => Promise<void>;
+  /** What one of these is called. Creators' courses have pages. */
+  noun?: "Lesson" | "Page";
+  /** Things to download from this page */
+  files?: ReactNode;
 }) {
+  const what = noun.toLowerCase();
   const at = lessons.findIndex((l) => l.key === current);
   const previous = lessons[at - 1];
   const next = lessons[at + 1];
-  const list = <LessonList label={`Lessons in ${courseTitle}`} lessons={lessons} current={current} />;
+  const list = <LessonList label={`${noun}s in ${courseTitle}`} lessons={lessons} current={current} />;
   const before = previous ? (
     <Link href={previous.href} className={`${button} border border-sand bg-paper hover:bg-sand/50`}>← Previous</Link>
   ) : (
@@ -46,7 +51,7 @@ export function LessonPage({ courseTitle, crumb, lesson, lessons, current, finis
         <div className="sticky top-8 max-h-[calc(100dvh-4rem)] overflow-y-auto">{list}</div>
       </aside>
       <details className="rounded-2xl border border-sand bg-paper p-4 lg:hidden">
-        <summary className="cursor-pointer font-semibold">Lesson {at + 1} of {lessons.length}: all lessons</summary>
+        <summary className="cursor-pointer font-semibold">{noun} {at + 1} of {lessons.length}: all {what}s</summary>
         <div className="mt-3">{list}</div>
       </details>
 
@@ -54,7 +59,7 @@ export function LessonPage({ courseTitle, crumb, lesson, lessons, current, finis
         <header>
           <p className="text-sm text-dust">{crumb}</p>
           <div className="mt-4 flex items-center gap-3 text-sm text-dust">
-            <span className="shrink-0">Lesson {at + 1} of {lessons.length}</span>
+            <span className="shrink-0">{noun} {at + 1} of {lessons.length}</span>
             <div aria-hidden="true" className="h-1.5 max-w-60 flex-1 overflow-hidden rounded-full bg-sand"><div className="h-full rounded-full bg-brand" style={{ width: `${((at + 1) / lessons.length) * 100}%` }} /></div>
           </div>
           <h1 className="font-display mt-2 text-[2.2rem] font-medium leading-[1.08] tracking-tight [overflow-wrap:anywhere] sm:text-[2.8rem]">{lesson.title}</h1>
@@ -64,10 +69,11 @@ export function LessonPage({ courseTitle, crumb, lesson, lessons, current, finis
           </div>
         </header>
         <LessonContent lesson={lesson} />
+        {files}
         <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-sand pt-6">
           {before}
           <form action={finish(next?.href ?? null)}>
-            <button type="submit" className={`${button} bg-brand text-white hover:bg-brand-dark`}>{next ? "Done, next lesson →" : "Finish the course"}</button>
+            <button type="submit" className={`${button} bg-brand text-white hover:bg-brand-dark`}>{next ? `Done, next ${what} →` : "Finish the course"}</button>
           </form>
         </footer>
       </article>

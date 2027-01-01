@@ -1,22 +1,21 @@
 import { PageWorking } from "@/components/ui/working";
 import { Suspense } from "react";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import type { Metadata } from "next";
 import { ProductForm } from "../product-form";
 import { createProductAction } from "../actions";
 import { PRODUCT_TYPES, TypePicker } from "./type-picker";
-import { getFeeTerms, getProPlan, getTeaching } from "@/lib/data";
+import { getFeeTerms } from "@/lib/data";
 import type { ProductKind } from "@/lib/api";
-import { CoursePitch } from "./course-pitch";
 import { ArrowIcon, SparkIcon } from "@/components/dashboard/icons";
 import { getCurrentUser } from "@/lib/auth";
 
 export const metadata: Metadata = { title: "New product" };
 
-const NEW: Record<ProductKind, { title: string; next: string }> = {
+const NEW: Record<Exclude<ProductKind, "course">, { title: string; next: string }> = {
   digital: { title: "New digital product", next: "Start with the basics. You’ll upload your files and a cover next." },
   service: { title: "New service", next: "Describe the work, set your price and say what happens after someone pays. You can add a cover next." },
-  course: { title: "New course", next: "Start with the name and the price. You’ll write your lessons and add a cover next." },
 };
 
 export default function NewProductPage({ searchParams }: PageProps<"/dashboard/products/new">) {
@@ -57,10 +56,7 @@ async function NewProduct({ searchParams }: Pick<PageProps<"/dashboard/products/
   }
 
   const kind = chosen.id as ProductKind;
-  if (kind === "course") {
-    const [pro, teaching] = await Promise.all([getProPlan(), getTeaching()]);
-    if (!teaching.allowed) return <CoursePitch open={Boolean(pro?.open)} ended={teaching.until !== null} />;
-  }
+  if (kind === "course") redirect("/dashboard/courses/new"); // courses have their own workspace
   const words = NEW[kind];
   return (
     <div className="mx-auto max-w-lg">

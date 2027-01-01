@@ -3,7 +3,8 @@ import { z } from "zod";
 import { requireAuth, getAuth } from "../middleware/auth.js";
 import { HttpError } from "../lib/errors.js";
 import { lessonInput } from "../lib/lesson.js";
-import { createLesson, deleteLesson, getOwnLesson, lessonsForOwner, moveLesson, updateLesson } from "../services/courses.js";
+import { createLesson, createModule, deleteLesson, deleteModule, getOwnLesson, lessonsForOwner, modulesOf, moveChapter, moveLesson, moveModule, renameChapter, renameModule, updateLesson } from "../services/courses.js";
+import { studentsOf } from "../services/learning.js";
 import { teachingFor } from "../services/teaching.js";
 import {
   MIN_PRICE_KOBO, confirmFile, createProduct, createUpload, deleteFile, deleteProduct, fileDownloadUrl,
@@ -31,6 +32,14 @@ const productInput = z.object({
     .transform((v) => (v ? v : null)),
 });
 
+// Who can open a course. Checked against each other in services/products.ts.
+const courseRules = z.object({
+  courseAccess: z.enum(["open", "purchase", "members", "level", "time", "product", "private"]).optional(),
+  courseLevel: z.number().int().min(2, "Choose level 2 or higher").max(9).nullable().optional(),
+  courseDays: z.number({ error: "Enter a number of days" }).int("Use a whole number").min(1, "Use at least 1 day").max(365, "Use 365 days or fewer").nullable().optional(),
+  courseProductId: z.uuid("Choose a product").nullable().optional(),
+});
+
 const id = z.uuid();
 function params(req: { params: Record<string, string | undefined> }) {
   const productId = id.safeParse(req.params.productId);
@@ -39,7 +48,9 @@ function params(req: { params: Record<string, string | undefined> }) {
   if (fileId && !fileId.success) throw new HttpError(404, "File not found", "not_found");
   const lessonId = req.params.lessonId === undefined ? undefined : id.safeParse(req.params.lessonId);
   if (lessonId && !lessonId.success) throw new HttpError(404, "Lesson not found", "not_found");
-  return { productId: productId.data, fileId: fileId?.data, lessonId: lessonId?.data };
+  const moduleId = req.params.moduleId === undefined ? undefined : id.safeParse(req.params.moduleId);
+  if (moduleId && !moduleId.success) throw new HttpError(404, "Module not found", "not_found");
+  return { productId: productId.data, fileId: fileId?.data, lessonId: lessonId?.data, moduleId: moduleId?.data };
 }
 
 // GET /products: the seller's products
@@ -49,7 +60,7 @@ productsRouter.get("/", async (req, res) => {
 
 // POST /products: create a draft
 productsRouter.post("/", async (req, res) => {
-  const input = productInput.extend({ kind: z.enum(["digital", "service", "course"]).default("digital") }).parse(req.body ?? {});
+  const input = productInput.extend(courseRules.shape).extend({ kind: z.enum(["digital", "service", "course"]).default("digital") }).parse(req.body ?? {});
   const product = await createProduct(getAuth(req).id, input);
   res.status(201).json({ product: await productDetail(product) });
 });
@@ -64,6 +75,7 @@ productsRouter.get("/:productId", async (req, res) => {
 productsRouter.patch("/:productId", async (req, res) => {
   const changes = productInput
     .partial()
+    .extend(courseRules.shape)
     .extend({ status: z.enum(["draft", "published", "archived"]).optional() })
     .strict()
     .parse(req.body ?? {});
@@ -94,7 +106,7 @@ productsRouter.post("/:productId/uploads", async (req, res) => {
 // POST /products/:productId/files: record a file after it's uploaded
 productsRouter.post("/:productId/files", async (req, res) => {
   const input = z
-    .object({ path: z.string().min(1).max(500), fileName: z.string().trim().min(1).max(200), mimeType: z.string().max(200).nullable().default(null) })
+    .object({ path: z.string().min(1).max(500), fileName: z.string().trim().min(1).max(200), mimeType: z.string().max(200).nullable().default(null), lessonId: z.uuid().nullable().optional() })
     .parse(req.body ?? {});
   res.status(201).json({ file: await confirmFile(getAuth(req).id, params(req).productId, input) });
 });
@@ -125,16 +137,16 @@ productsRouter.delete("/:productId/cover", async (req, res) => {
   res.json({ product: await productDetail(product) });
 });
 
-// ---------- A course's lessons ----------
-const courseLesson = z.object({ freePreview: z.boolean().default(false) });
+// ---------- A course's modules and lessons ----------
+const courseLesson = z.object({ freePreview: z.boolean().default(false), moduleId: z.uuid().nullable().default(null) });
 const readLessonBody = (body: unknown) => ({ ...lessonInput.parse(body ?? {}), ...courseLesson.parse(body ?? {}) });
 
-// GET /products/:productId/lessons → { lessons, teaching: { allowed, until } }
+// GET /products/:productId/lessons → { modules, lessons, students, teaching: { allowed, until } }
 productsRouter.get("/:productId/lessons", async (req, res) => {
   const ownerId = getAuth(req).id;
   const product = await getOwnedProduct(ownerId, params(req).productId);
-  const [lessons, teaching] = await Promise.all([lessonsForOwner(product.id), teachingFor(ownerId)]);
-  res.json({ lessons, teaching });
+  const [modules, lessons, students, teaching] = await Promise.all([modulesOf(product.id), lessonsForOwner(product.id), studentsOf(product.id), teachingFor(ownerId)]);
+  res.json({ modules, lessons, students, teaching });
 });
 
 productsRouter.post("/:productId/lessons", async (req, res) => {
@@ -164,5 +176,48 @@ productsRouter.post("/:productId/lessons/:lessonId/move", async (req, res) => {
   const { productId, lessonId } = params(req);
   const { direction } = z.object({ direction: z.enum(["up", "down"]) }).parse(req.body ?? {});
   await moveLesson(getAuth(req).id, productId, lessonId!, direction);
+  res.json({ ok: true });
+});
+
+const moduleTitle = z.object({ title: z.string().trim().min(2, "Use at least 2 characters").max(100, "Use 100 characters or fewer") });
+
+productsRouter.post("/:productId/modules", async (req, res) => {
+  const { title } = moduleTitle.parse(req.body ?? {});
+  res.status(201).json({ module: await createModule(getAuth(req).id, params(req).productId, title) });
+});
+
+productsRouter.patch("/:productId/modules/:moduleId", async (req, res) => {
+  const { productId, moduleId } = params(req);
+  const { title } = moduleTitle.parse(req.body ?? {});
+  res.json({ module: await renameModule(getAuth(req).id, productId, moduleId!, title) });
+});
+
+// DELETE …/modules/:moduleId: its pages stay in the course, outside any module
+productsRouter.delete("/:productId/modules/:moduleId", async (req, res) => {
+  const { productId, moduleId } = params(req);
+  await deleteModule(getAuth(req).id, productId, moduleId!);
+  res.status(204).end();
+});
+
+productsRouter.post("/:productId/modules/:moduleId/move", async (req, res) => {
+  const { productId, moduleId } = params(req);
+  const { direction } = z.object({ direction: z.enum(["up", "down"]) }).parse(req.body ?? {});
+  await moveModule(getAuth(req).id, productId, moduleId!, direction);
+  res.json({ ok: true });
+});
+
+// A chapter is a name shared by some pages of a module, so it's found by that name
+const chapterOf = z.object({ moduleId: z.uuid().nullable(), chapter: z.string().min(1).max(200) });
+
+// PUT …/chapters: rename one, or with a null title take it away and keep its pages
+productsRouter.put("/:productId/chapters", async (req, res) => {
+  const { title, ...chapter } = chapterOf.extend({ title: z.string().trim().min(2, "Use at least 2 characters").max(80, "Use 80 characters or fewer").nullable() }).parse(req.body ?? {});
+  await renameChapter(getAuth(req).id, params(req).productId, chapter, title);
+  res.json({ ok: true });
+});
+
+productsRouter.post("/:productId/chapters/move", async (req, res) => {
+  const { direction, ...chapter } = chapterOf.extend({ direction: z.enum(["up", "down"]) }).parse(req.body ?? {});
+  await moveChapter(getAuth(req).id, params(req).productId, chapter, direction);
   res.json({ ok: true });
 });

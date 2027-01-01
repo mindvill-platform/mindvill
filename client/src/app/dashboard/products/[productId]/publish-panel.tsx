@@ -6,9 +6,9 @@ import { deleteProductAction, setStatusAction } from "../actions";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 
-type Props = { productId: string; status: ProductStatus; problems: string[]; note?: string };
+type Props = { productId: string; status: ProductStatus; problems: string[] };
 
-export function PublishPanel({ productId, status, problems, note = "People can see and buy this." }: Props) {
+export function PublishPanel({ productId, status, problems }: Props) {
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const published = status === "published";
@@ -26,7 +26,7 @@ export function PublishPanel({ productId, status, problems, note = "People can s
       {error && <Alert>{error}</Alert>}
       {published ? (
         <>
-          <p className="text-sm text-neutral-600">{note}</p>
+          <p className="text-sm text-neutral-600">People can see and buy this.</p>
           <Button variant="secondary" disabled={pending} onClick={() => setStatus("draft")}>
             {pending ? "Unpublishing…" : "Unpublish"}
           </Button>

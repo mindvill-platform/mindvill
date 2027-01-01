@@ -19,9 +19,10 @@ export default function LibraryPage() {
             <p className="text-sm font-semibold uppercase tracking-[0.14em] text-harbour">Library</p>
             <h1 className="font-display mt-2 text-[2.4rem] font-medium leading-none tracking-tight sm:text-5xl">Your purchases</h1>
           </div>
-          <Link href="/dashboard" className="text-sm font-semibold text-harbour hover:text-navy">
-            Seller dashboard →
-          </Link>
+          <p className="flex flex-wrap gap-x-5 gap-y-2 text-sm font-semibold text-harbour">
+            <Link href="/community" className="hover:text-navy">Your communities →</Link>
+            <Link href="/dashboard" className="hover:text-navy">Seller dashboard →</Link>
+          </p>
         </div>
         <Suspense fallback={<Skeleton />}>
           <Purchases />

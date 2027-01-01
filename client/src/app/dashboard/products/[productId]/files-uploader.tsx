@@ -6,11 +6,13 @@ import type { ProductFile } from "@/lib/api";
 import { formatBytes } from "@/lib/money";
 import { uploadToSignedUrl } from "@/lib/upload";
 import { confirmFileAction, deleteFileAction, fileDownloadAction, requestUploadAction } from "../actions";
+import { FileIcon } from "@/components/dashboard/icons";
 import { Alert } from "@/components/ui/alert";
 
 type Uploading = { name: string; progress: number };
 
-export function FilesUploader({ productId, files, maxMb }: { productId: string; files: ProductFile[]; maxMb: number }) {
+/** lessonId: these files go with one page of a course. readOnly: shows them without a way to add or remove. */
+export function FilesUploader({ productId, files, maxMb, lessonId, readers = "Buyers", readOnly = false }: { productId: string; files: Pick<ProductFile, "id" | "fileName" | "sizeBytes">[]; maxMb: number; lessonId?: string; readers?: string; readOnly?: boolean }) {
   const input = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState<Uploading | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -45,6 +47,7 @@ export function FilesUploader({ productId, files, maxMb }: { productId: string; 
         path: ticket.upload.path,
         fileName: file.name,
         mimeType: file.type || "application/octet-stream",
+        ...(lessonId ? { lessonId } : {}),
       });
       if (!saved.ok) setError(saved.error);
     }
@@ -52,8 +55,8 @@ export function FilesUploader({ productId, files, maxMb }: { productId: string; 
     if (input.current) input.current.value = "";
   }
 
-  function remove(file: ProductFile) {
-    if (!confirm(`Remove "${file.fileName}"? Buyers will no longer get it.`)) return;
+  function remove(file: { id: string; fileName: string }) {
+    if (!confirm(`Remove "${file.fileName}"? ${readers} will no longer get it.`)) return;
     setBusyId(file.id);
     startTransition(async () => {
       const res = await deleteFileAction(productId, file.id);
@@ -62,7 +65,7 @@ export function FilesUploader({ productId, files, maxMb }: { productId: string; 
     });
   }
 
-  async function download(file: ProductFile) {
+  async function download(file: { id: string }) {
     setBusyId(file.id);
     const res = await fileDownloadAction(productId, file.id);
     setBusyId(null);
@@ -78,7 +81,7 @@ export function FilesUploader({ productId, files, maxMb }: { productId: string; 
         <ul className="divide-y divide-neutral-200 rounded-lg border border-neutral-200">
           {files.map((file) => (
             <li key={file.id} className="flex items-center gap-3 px-3 py-2.5">
-              <span aria-hidden="true" className="text-lg">📄</span>
+              <FileIcon className="shrink-0 text-dust" />
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-medium text-neutral-900">{file.fileName}</p>
                 <p className="text-xs text-neutral-500">{formatBytes(file.sizeBytes)}</p>
@@ -91,20 +94,20 @@ export function FilesUploader({ productId, files, maxMb }: { productId: string; 
               >
                 Download
               </button>
-              <button
+              {!readOnly && <button
                 type="button"
                 onClick={() => remove(file)}
                 disabled={busyId === file.id}
                 className="rounded px-2 py-1 text-xs font-medium text-red-600 hover:bg-red-50 disabled:opacity-50"
               >
                 Remove
-              </button>
+              </button>}
             </li>
           ))}
         </ul>
       )}
 
-      {uploading ? (
+      {readOnly ? null : uploading ? (
         <div className="rounded-lg border border-neutral-200 p-3" aria-live="polite">
           <div className="flex justify-between text-xs text-neutral-600">
             <span className="truncate pr-2">Uploading {uploading.name}</span>
@@ -128,10 +131,10 @@ export function FilesUploader({ productId, files, maxMb }: { productId: string; 
           />
         </label>
       )}
-      <p className="text-xs text-neutral-500">
+      {!readOnly && <p className="text-xs text-neutral-500">
         By uploading, you confirm that you made this or have the right to sell it. See what{" "}
         <Link href="/legal/prohibited" target="_blank" className="font-medium text-brand underline-offset-2 hover:underline">can&apos;t be sold</Link>.
-      </p>
+      </p>}
     </div>
   );
 }

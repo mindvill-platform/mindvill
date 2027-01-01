@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import type { ProductStatus, ProductSummary } from "@/lib/api";
+import { accessLabel } from "@/lib/course-access";
 import { formatNaira } from "@/lib/money";
 import { productUrl } from "@/lib/site";
 import { BoxIcon, CheckIcon, PencilIcon, SearchIcon, ShareIcon } from "@/components/dashboard/icons";
@@ -46,7 +47,7 @@ export function ProductGrid({ products, storeSlug }: { products: ProductSummary[
       </div>
       {shown.length ? (
         <ul className="grid gap-3 sm:grid-cols-2 lg:gap-4 xl:grid-cols-3">
-          {shown.map((p) => <ProductCard key={p.id} product={p} link={storeSlug && p.status === "published" && !p.blockedAt ? productUrl(storeSlug, p.slug) : null} />)}
+          {shown.map((p) => <ProductCard key={p.id} product={p} link={storeSlug && p.status === "published" && !p.blockedAt && p.courseAccess !== "private" ? productUrl(storeSlug, p.slug) : null} />)}
         </ul>
       ) : (
         <p className="rounded-2xl border border-dashed border-sand p-8 text-center text-dust">No products match that.</p>
@@ -56,7 +57,7 @@ export function ProductGrid({ products, storeSlug }: { products: ProductSummary[
 }
 
 const plural = (n: number, noun: string) => `${n} ${n === 1 ? noun : `${noun}s`}`;
-const contentsText = (p: ProductSummary) => (p.kind === "service" ? "Service" : p.kind === "course" ? `Course, ${plural(p.lessonCount, "lesson")}` : plural(p.fileCount, "file"));
+const contentsText = (p: ProductSummary) => (p.kind === "service" ? "Service" : p.kind === "course" ? `Course, ${plural(p.lessonCount, "page")}` : plural(p.fileCount, "file"));
 
 /** The product as a folder, with its cover tucked inside. Pointing at it lifts the cover out. */
 function ProductCard({ product: p, link }: { product: ProductSummary; link: string | null }) {
@@ -79,10 +80,10 @@ function ProductCard({ product: p, link }: { product: ProductSummary; link: stri
         <StatusBadge status={p.status} blocked={!!p.blockedAt} />
       </div>
       <h2 className="mt-4 line-clamp-2 font-semibold leading-snug [overflow-wrap:anywhere]">
-        <Link href={`/dashboard/products/${p.id}`} className="after:absolute after:inset-0 after:rounded-2xl focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-accent">{p.title}</Link>
+        <Link href={p.kind === "course" ? `/dashboard/courses/${p.id}` : `/dashboard/products/${p.id}`} className="after:absolute after:inset-0 after:rounded-2xl focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-accent">{p.title}</Link>
       </h2>
       <p className="mb-4 mt-1 text-sm text-dust">
-        <span className="font-semibold text-ink">{formatNaira(p.price)}</span> · {contentsText(p)}{p.importId && " · Imported"}
+        <span className="font-semibold text-ink">{p.courseAccess ? accessLabel(p.courseAccess, p.price) : formatNaira(p.price)}</span> · {contentsText(p)}{p.importId && " · Imported"}
       </p>
       <div className="mt-auto flex gap-2">
         {link && <ShareLink title={p.title} url={link} />}

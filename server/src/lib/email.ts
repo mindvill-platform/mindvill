@@ -1,6 +1,6 @@
 import { env } from "../env.js";
 
-export type Email = { to: string; subject: string; html: string; text: string; replyTo?: string | undefined };
+export type Email = { to: string; subject: string; html: string; text: string; replyTo?: string | undefined; headers?: Record<string, string> };
 
 /**
  * Sends an email through Resend. Returns false (never throws) when it can't, so a failed
@@ -56,7 +56,7 @@ export async function sendEmails(emails: Email[]): Promise<number> {
         body: JSON.stringify(
           chunk.map((e) => ({
             from: env.emailFrom, to: [e.to], subject: e.subject, html: e.html, text: e.text,
-            ...(e.replyTo ? { reply_to: e.replyTo } : {}),
+            ...(e.replyTo ? { reply_to: e.replyTo } : {}), ...(e.headers ? { headers: e.headers } : {}),
           })),
         ),
         signal: AbortSignal.timeout(20_000),

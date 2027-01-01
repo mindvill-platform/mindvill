@@ -2,8 +2,10 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { PlayIcon } from "@/components/dashboard/icons";
-import { getStorefrontProduct, summary, type PublicProductDetail } from "@/lib/storefront";
+import { CourseMap, mapFacts } from "@/components/academy/course-map";
+import { accessLabel, howToGetIn, type Ways } from "@/lib/course-access";
+import { learnPath } from "@/lib/learn";
+import { getStorefrontProduct, summary, type PublicProduct } from "@/lib/storefront";
 import { formatBytes, formatNaira } from "@/lib/money";
 import { productPath, productUrl, storePath } from "@/lib/site";
 import { Cover, ProductCard, StoreMark, StorefrontShell } from "@/components/storefront/parts";
@@ -12,6 +14,9 @@ import { brand } from "@/lib/brand";
 import { createClient } from "@/lib/supabase/server";
 import { BuyForm } from "./buy-form";
 
+/** Courses that aren’t sold on their own say who they’re for, where a price would be */
+const priceText = (p: PublicProduct) => (p.courseAccess ? accessLabel(p.courseAccess, p.price) : formatNaira(p.price));
+
 export async function generateMetadata({ params }: PageProps<"/creator/[store]/[product]">): Promise<Metadata> {
   const { store: s, product: p } = await params;
   const data = await getStorefrontProduct(s, p);
@@ -19,7 +24,7 @@ export async function generateMetadata({ params }: PageProps<"/creator/[store]/[
   // Browsers get the streamed page with the not-found UI and a noindex tag.
   if (!data) notFound();
   const { store, product } = data;
-  const title = `${product.title} · ${formatNaira(product.price)}`;
+  const title = `${product.title} · ${priceText(product)}`;
   const description = summary(product.description) ?? `${product.title} by ${store.name} on ${brand.name}.`;
   const url = productUrl(store.slug, product.slug);
   return {
@@ -51,13 +56,12 @@ async function Product({ params }: Pick<PageProps<"/creator/[store]/[product]">,
   const { store: s, product: p } = await params;
   const data = await getStorefrontProduct(s, p);
   if (!data) notFound();
-  const { store, product, checkout, moreFromStore } = data;
+  const { store, product, checkout, waysIn, moreFromStore } = data;
   const supabase = await createClient();
   const { data: claims } = await supabase.auth.getClaims();
   const email = typeof claims?.claims.email === "string" ? claims.claims.email : "";
   const { fileCount, totalBytes, kinds, lessons } = product.contents;
   const free = product.price === 0;
-  const videos = lessons.filter((l) => l.hasVideo).length;
   const { kind } = product;
   const ready = kind === "service" || (kind === "course" ? lessons.length > 0 : fileCount > 0);
   const noun = kind === "digital" ? "product" : kind;
@@ -83,10 +87,12 @@ async function Product({ params }: Pick<PageProps<"/creator/[store]/[product]">,
 
         <div className="animate-rise" style={{ animationDelay: "120ms" }}>
           <h1 className="font-display text-[2.3rem] font-medium leading-[1.05] tracking-tight sm:text-5xl">{product.title}</h1>
-          <p className="font-display tabular mt-4 text-4xl font-medium text-harbour">{formatNaira(product.price)}</p>
+          <p className="font-display tabular mt-4 text-4xl font-medium text-harbour">{priceText(product)}</p>
 
           <div className="mt-7 rounded-3xl border border-ice bg-frost/80 p-5 backdrop-blur">
-            {checkout.open && ready ? (
+            {waysIn && waysIn.access !== "purchase" ? (
+              <GetIn ways={waysIn} course={product.id} store={store} closed={Boolean(checkout.courseClosed)} />
+            ) : checkout.open && ready ? (
               <BuyForm kind={kind} productId={product.id} price={product.price} total={checkout.total} fee={checkout.fee} email={email} />
             ) : (
               <>
@@ -144,10 +150,12 @@ async function Product({ params }: Pick<PageProps<"/creator/[store]/[product]">,
           {kind === "course" && lessons.length > 0 && (
             <section className="mt-8">
               <h2 className="font-semibold">What you&apos;ll learn</h2>
-              <p className="mt-1 text-sm text-slate-ink">
-                {[`${lessons.length} ${lessons.length === 1 ? "lesson" : "lessons"}`, videos && `${videos} with video`, fileCount && `${fileCount} ${fileCount === 1 ? "file" : "files"} to download`].filter(Boolean).join(" · ")}
-              </p>
-              <Curriculum lessons={lessons} path={productPath(store.slug, product.slug)} />
+              <p className="mb-4 mt-1 text-sm text-slate-ink">{[mapFacts(lessons), fileCount && `${fileCount} ${fileCount === 1 ? "file" : "files"} to download`].filter(Boolean).join(" · ")}</p>
+              <CourseMap
+                pages={lessons}
+                href={(l) => (lessons.find((x) => x.id === l.id)?.freePreview ? `${productPath(store.slug, product.slug)}/lessons/${l.id}` : null)}
+                note={(l) => lessons.find((x) => x.id === l.id)?.freePreview && <span className="shrink-0 text-sm font-semibold text-brand">Try it free</span>}
+              />
             </section>
           )}
 
@@ -180,21 +188,19 @@ async function Product({ params }: Pick<PageProps<"/creator/[store]/[product]">,
   );
 }
 
-/** The lesson titles. Free previews can be opened straight away. */
-function Curriculum({ lessons, path }: { lessons: PublicProductDetail["contents"]["lessons"]; path: string }) {
+/** For a course that isn't bought on its own: one button that starts it, or goes to what opens it. The course page checks who can come in. */
+function GetIn({ ways, course, store, closed }: { ways: Ways; course: string; store: { name: string; slug: string }; closed: boolean }) {
+  const button = "flex min-h-14 w-full items-center justify-center rounded-full px-6 py-3 text-center text-base font-semibold";
+  const main = `${button} bg-navy text-frost transition-colors hover:bg-harbour`;
+  if (closed) return <p className="text-center text-slate-ink">{store.name} isn’t taking new students right now. Already started? <Link href={learnPath(course)} className="font-semibold text-harbour">Open the course</Link></p>;
+  if (ways.access === "open") return <><Link href={learnPath(course)} className={main}>Start learning free</Link><p className="mt-3 text-center text-sm text-slate-ink">You need a free account, so your place is saved.</p></>;
   return (
-    <ol className="mt-4 divide-y divide-ice rounded-3xl border border-ice bg-frost/60 px-5 py-1">
-      {lessons.map((l, i) => (
-        <li key={l.id} className="py-3">
-          {l.chapter && l.chapter !== lessons[i - 1]?.chapter && <p className="pb-1.5 text-sm font-semibold text-harbour">{l.chapter}</p>}
-          <p className="flex items-center gap-2">
-            <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{l.title}</span>
-            {l.hasVideo && <PlayIcon width={14} height={14} role="img" aria-label="Has a video" className="shrink-0 text-slate-ink" />}
-            {l.freePreview && <Link href={`${path}/lessons/${l.id}`} aria-label={`Try ${l.title} free`} className="shrink-0 text-sm font-semibold text-brand hover:text-brand-dark">Try it free</Link>}
-          </p>
-        </li>
-      ))}
-    </ol>
+    <div className="space-y-3">
+      <p className="text-lg font-semibold leading-snug">{howToGetIn(ways)}</p>
+      {ways.community && <Link href={`/community/${ways.community.slug}`} className={main}>Go to {ways.community.name}</Link>}
+      {ways.product?.slug && <Link href={productPath(store.slug, ways.product.slug)} className={main}>See {ways.product.title}</Link>}
+      <Link href={learnPath(course)} className={`${button} border border-ice hover:bg-mist/60`}>I already have access</Link>
+    </div>
   );
 }
 

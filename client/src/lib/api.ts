@@ -1,6 +1,7 @@
 import "server-only";
 import { brand } from "@/lib/brand";
 import { createClient } from "./supabase/server";
+import type { CourseAccess } from "./course-access";
 import type { ProductDoc } from "./document";
 import type { FeeConfig, FeePayer } from "./fees";
 
@@ -217,12 +218,17 @@ export type CourseOutline = { slug: string; title: string; subject: string; summ
 export type AcademyCourse = CourseOutline & { lastDoneAt: string | null };
 export type QuizQuestion = { question: string; options: string[]; answer: number; why: string | null };
 export type AcademyLesson = { id: string; title: string; body: string; videoUrl: string | null; quiz: QuizQuestion[] };
+/** A Pro creator's course on a shelf */
+export type CreatorCourse = {
+  id: string; title: string; slug: string; description: string | null; coverImageUrl: string | null; price: number; access: CourseAccess; lessonCount: number;
+  store: { name: string; slug: string; logoUrl: string | null };
+};
 export type PayoutAccount = { bankCode: string; bankName: string; accountLast4: string; accountName: string; updatedAt: string };
 export type Wallet = { totals: EarningsTotals; sales: EarningSale[]; terms: FeeTerms; storeHeld: boolean; holdReason: string | null };
 
 export type ProductStatus = "draft" | "published" | "archived";
 
-export type ProductFile = {
+export type ProductFile = { /** Set when it belongs to one page of a course */ lessonId?: string | null;
   id: string;
   productId: string;
   fileName: string;
@@ -255,6 +261,11 @@ export type Product = {
   blockReason: string | null;
   /** Set when it came from a CSV import */
   importId: string | null;
+  /** For a course: who can open it, and what that rule needs. null for everything else. */
+  courseAccess: CourseAccess | null;
+  courseLevel: number | null;
+  courseDays: number | null;
+  courseProductId: string | null;
   createdAt: string;
   updatedAt: string;
 };
@@ -273,11 +284,14 @@ export const hasContents = (p: ProductSummary) => (p.kind === "service" ? !!p.ne
 /** Whether a creator can change lessons and take students. until: when that ends (null: never on Pro). */
 export type Teaching = { allowed: boolean; until: string | null };
 /** A lesson in a list */
-export type LessonTitle = { id: string; title: string; chapter: string | null; hasVideo: boolean; hasQuiz: boolean };
-export type OwnLessonTitle = LessonTitle & { freePreview: boolean; publishedAt: string | null; finished: number };
+export type LessonTitle = { id: string; title: string; module: string | null; chapter: string | null; hasVideo: boolean; hasQuiz: boolean };
+/** A lesson in the creator's own list, where they're called pages */
+export type OwnLessonTitle = LessonTitle & { moduleId: string | null; freePreview: boolean; publishedAt: string | null; finished: number };
+export type CourseModule = { id: string; title: string };
+export type LessonFile = { id: string; fileName: string; sizeBytes: number };
 export type OwnLesson = {
   id: string; title: string; chapter: string | null; body: string; videoUrl: string | null; quiz: string; questions: QuizQuestion[];
-  freePreview: boolean; publishedAt: string | null;
+  freePreview: boolean; publishedAt: string | null; moduleId: string | null; files: LessonFile[];
 };
 
 export type OrderStatus = "pending" | "paid" | "refunded" | "revoked";

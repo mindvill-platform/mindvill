@@ -6,6 +6,7 @@ import { env } from "../env.js";
 import { HttpError } from "../lib/errors.js";
 import { escapeHtml, formatNaira, sendEmail, type Email } from "../lib/email.js";
 import { contentsOf, isDeliverable } from "./contents.js";
+import { syncOrder } from "./membership.js";
 import { requireTeaching } from "./teaching.js";
 
 /** 32 random bytes: the secret in <site>/download/<token>. */
@@ -178,6 +179,7 @@ export async function createManualOrder(ownerId: string, input: ManualOrderInput
     })
     .returning();
 
+  await syncOrder(order!.id);
   const emailSent = input.sendEmail ? await sendDeliveryEmail(order!.id) : false;
   return { order: sellerView(order!, product, 0), emailSent };
 }
@@ -229,6 +231,7 @@ export async function revokeOrder(ownerId: string, orderId: string) {
   if (order.source !== "manual") throw new HttpError(409, "Paid orders are refunded, not revoked", "not_manual");
   if (order.status === "revoked") return;
   await db.update(orders).set({ status: "revoked" }).where(eq(orders.id, order.id));
+  await syncOrder(order.id);
 }
 
 /** Gives access back after a revoke, with a new link so the old one stays dead. */
@@ -236,6 +239,7 @@ export async function restoreOrder(ownerId: string, orderId: string) {
   const order = await ownedOrder(ownerId, orderId);
   if (order.status !== "revoked") throw new HttpError(409, "Only revoked orders can be restored", "not_revoked");
   await db.update(orders).set({ status: "paid", accessToken: newAccessToken() }).where(eq(orders.id, order.id));
+  await syncOrder(order.id);
 }
 
 export async function productHasOrders(productId: string) {

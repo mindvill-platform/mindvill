@@ -4,7 +4,7 @@ import { downloads, orders, productFiles, products, stores } from "../db/schema.
 import { HttpError } from "../lib/errors.js";
 import { takeTurns } from "../lib/limit.js";
 import { BUCKETS, storage } from "../lib/storage.js";
-import { markLesson, readLesson, studentOutline } from "./courses.js";
+import { courseFile, markLesson, readLesson, studentOutline } from "./courses.js";
 import { downloadsInLastDay } from "./orders.js";
 import { getSetting } from "./settings.js";
 
@@ -28,9 +28,9 @@ async function paidOrderByToken(token: string) {
 
 function activeFiles(productId: string) {
   return db
-    .select({ id: productFiles.id, fileName: productFiles.fileName, sizeBytes: productFiles.sizeBytes, mimeType: productFiles.mimeType, storagePath: productFiles.storagePath })
+    .select({ id: productFiles.id, fileName: productFiles.fileName, sizeBytes: productFiles.sizeBytes, mimeType: productFiles.mimeType, storagePath: productFiles.storagePath, lessonId: productFiles.lessonId })
     .from(productFiles)
-    .where(and(eq(productFiles.productId, productId), eq(productFiles.isActive, true)))
+    .where(and(eq(productFiles.productId, productId), eq(productFiles.isActive, true), courseFile))
     .orderBy(asc(productFiles.createdAt));
 }
 
@@ -43,8 +43,8 @@ export async function getDelivery(token: string) {
     store: { name: store.name, slug: store.slug, logoUrl: store.logoUrl },
     product: { kind: product.kind, title: product.title, slug: product.slug, coverImageUrl: product.coverImageUrl, description: product.description, isListed: product.status === "published" && !product.blockedAt && !store.heldAt },
     nextSteps: product.kind === "service" ? product.nextSteps : null,
-    files: files.map(({ storagePath: _, ...f }) => f),
-    lessons: product.kind === "course" ? await studentOutline(product.id, order.id) : [],
+    files: files.filter((f) => !f.lessonId).map(({ storagePath: _, lessonId: __, ...f }) => f), // a page's files are on the page
+    lessons: product.kind === "course" ? await studentOutline(product.id, { orderId: order.id }) : [],
     downloadsLeftToday: Math.max(0, (await getSetting("downloads.maxPerDay")) - (await downloadsInLastDay(order.id))),
   };
 }
@@ -74,13 +74,13 @@ export async function createDownload(token: string, fileId: string) {
 /** One lesson of a course they bought, with the list of the others */
 export async function getDeliveredLesson(token: string, lessonId: string) {
   const { order, product, store } = await paidOrderByToken(token);
-  const [lesson, lessons] = await Promise.all([readLesson(product.id, lessonId), studentOutline(product.id, order.id)]);
+  const [lesson, lessons] = await Promise.all([readLesson(product.id, lessonId), studentOutline(product.id, { orderId: order.id })]);
   return { store: { name: store.name, slug: store.slug }, product: { title: product.title }, lesson, lessons };
 }
 
 export async function markDeliveredLesson(token: string, lessonId: string, done: boolean) {
   const { order, product } = await paidOrderByToken(token);
-  await markLesson(product.id, order.id, lessonId, done);
+  await markLesson(product.id, { orderId: order.id }, lessonId, done);
 }
 
 /** Every paid purchase made with this email, newest first. */
